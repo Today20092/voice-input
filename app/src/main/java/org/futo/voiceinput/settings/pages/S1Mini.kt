@@ -1,20 +1,14 @@
 package org.futo.voiceinput.settings.pages
 
-import org.futo.voiceinput.settings.SettingsCard
-import org.futo.voiceinput.settings.SettingsSeparator
 import android.widget.Toast
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -31,9 +26,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.futo.voiceinput.R
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.s1.S1MiniBenchmark
 import org.futo.voiceinput.s1.S1MiniClient
 import org.futo.voiceinput.s1.S1MiniDiagnostics
@@ -41,35 +39,39 @@ import org.futo.voiceinput.s1.S1MiniModel
 import org.futo.voiceinput.s1.S1MiniTranscriptCapture
 import org.futo.voiceinput.s1.S1MiniTranscriptCaptureLoadResult
 import org.futo.voiceinput.s1.S1MiniTranscriptStageStatus
-import org.futo.voiceinput.settings.S1_MINI_CONTEXT
-import org.futo.voiceinput.settings.S1_MINI_ENABLED
-import org.futo.voiceinput.settings.S1_MINI_SKIP_SHORT_TRANSCRIPTS
-import org.futo.voiceinput.settings.S1_MINI_RUNTIME
-import org.futo.voiceinput.settings.S1_MINI_STRUCTURE
-import org.futo.voiceinput.settings.S1_MINI_STYLING
-import org.futo.voiceinput.settings.S1_MINI_TRANSCRIPT_DIAGNOSTICS
-import org.futo.voiceinput.settings.S1_MINI_WARM_DURATION
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.ContentCard
+import org.futo.voiceinput.settings.MoreDetails
 import org.futo.voiceinput.settings.S1MiniContext
 import org.futo.voiceinput.settings.S1MiniRuntime
 import org.futo.voiceinput.settings.S1MiniStructure
 import org.futo.voiceinput.settings.S1MiniStyling
 import org.futo.voiceinput.settings.S1MiniWarmDuration
+import org.futo.voiceinput.settings.S1_MINI_CONTEXT
+import org.futo.voiceinput.settings.S1_MINI_ENABLED
+import org.futo.voiceinput.settings.S1_MINI_RUNTIME
+import org.futo.voiceinput.settings.S1_MINI_SKIP_SHORT_TRANSCRIPTS
+import org.futo.voiceinput.settings.S1_MINI_STRUCTURE
+import org.futo.voiceinput.settings.S1_MINI_STYLING
+import org.futo.voiceinput.settings.S1_MINI_TRANSCRIPT_DIAGNOSTICS
+import org.futo.voiceinput.settings.S1_MINI_WARM_DURATION
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.SecondaryButton
 import org.futo.voiceinput.settings.SettingItem
 import org.futo.voiceinput.settings.SettingRadio
-import org.futo.voiceinput.settings.SettingToggleRaw
-import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.settings.SettingToggleDataStore
-import org.futo.voiceinput.settings.VERBOSE_PROGRESS
+import org.futo.voiceinput.settings.SettingToggleRaw
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsSeparator
+import org.futo.voiceinput.settings.TextAction
 import org.futo.voiceinput.settings.Tip
-import org.futo.voiceinput.settings.useDataStore
-import org.futo.voiceinput.settings.useModelSelection
+import org.futo.voiceinput.settings.VERBOSE_PROGRESS
 import org.futo.voiceinput.settings.toS1MiniContext
 import org.futo.voiceinput.settings.toS1MiniStructure
 import org.futo.voiceinput.settings.toS1MiniStyling
-import java.text.DateFormat
-import java.util.Date
+import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useModelSelection
 
 @Composable
 fun S1MiniOptions(showTitle: Boolean = true) {
@@ -112,7 +114,7 @@ fun S1MiniOptions(showTitle: Boolean = true) {
     val styling = useDataStore(S1_MINI_STYLING).value.toS1MiniStyling()
     val structure = useDataStore(S1_MINI_STRUCTURE).value.toS1MiniStructure()
     val rewriteContext = useDataStore(S1_MINI_CONTEXT).value.toS1MiniContext()
-    CleanupCard {
+    ContentCard {
         CleanupToggle("AI rewrite", enabled.value) { newValue ->
             if (newValue && !installed) {
                 enabled.setValue(false)
@@ -122,45 +124,35 @@ fun S1MiniOptions(showTitle: Boolean = true) {
                 if (!newValue) lifecycleOwner.lifecycleScope.launch { S1MiniClient.unload(context) }
             }
         }
-        CleanupText("Rewrites English transcripts for grammar, tone, and structure. May change your wording.")
+        BodyText("Rewrites English transcripts for grammar, tone, and structure. May change your wording.")
         Text("S1-mini by Superwhisper · Experimental", style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        CleanupText(if (installed) "Model installed and verified" else "484.2 MB model download required")
+        BodyText(if (installed) "Model installed and verified" else "484.2 MB model download required")
         if (installed) {
-            TextButton(colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface), onClick = {
+            TextAction("Delete model", danger = true, onClick = {
                 lifecycleOwner.lifecycleScope.launch {
                     enabled.setValue(false)
                     S1MiniModel.delete(context)
                     refresh.value += 1
                 }
-            }) { Text("Delete model") }
+            })
         } else {
-            Button(
-                onClick = { S1MiniModel.startDownload(context) }, modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Text("Download S1-mini")
-            }
+            SecondaryButton("Download S1-mini", { S1MiniModel.startDownload(context) }, icon = painterResource(R.drawable.ph_download))
         }
-        CleanupDetails("What can it rewrite?") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CleanupText("Runs once after you stop recording. Can rewrite grammar and wording using the preferences below.")
-                CleanupText("English only. Assumes English when no language is reported; known non-English input is skipped. Works without Basic text cleanup.")
-                CleanupText("Model: Q4_K_M · v1. Processing stays on your device.")
-            }
+        MoreDetails("What can it rewrite?") {
+            BodyText("Runs once after you stop recording. Can rewrite grammar and wording using the preferences below.")
+            BodyText("English only. Assumes English when no language is reported; known non-English input is skipped. Works without Basic text cleanup.")
+            BodyText("Model: Q4_K_M · v1. Processing stays on your device.")
         }
-        CleanupText("${styling.label} · ${structure.label} · ${rewriteContext.label}")
-        CleanupDetails("Rewrite preferences") {
+        BodyText("${styling.label} · ${structure.label} · ${rewriteContext.label}")
+        MoreDetails("Rewrite preferences") {
             CleanupToggle("Skip short transcripts", skipShort.value) { skipShort.setValue(it) }
-            CleanupText("Skips AI rewrite for fewer than 10 words unless they contain a filler, a correction phrase, or a repeated word. May miss other useful edits. Off by default.")
+            BodyText("Skips AI rewrite for fewer than 10 words unless they contain a filler, a correction phrase, or a repeated word. May miss other useful edits. Off by default.")
             CleanupRadio("Tone", S1MiniStyling.entries.map { it.id to it.label }, S1_MINI_STYLING)
             CleanupRadio("Structure", S1MiniStructure.entries.map { it.id to it.label }, S1_MINI_STRUCTURE)
             CleanupRadio("Context", S1MiniContext.entries.map { it.id to it.label }, S1_MINI_CONTEXT)
         }
-        if (benchmarking.value) CleanupText("Optimizing S1-mini…")
+        if (benchmarking.value) BodyText("Optimizing S1-mini…")
     }
 }
 

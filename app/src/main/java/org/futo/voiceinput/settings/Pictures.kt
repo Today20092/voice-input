@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,8 +16,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -109,5 +110,22 @@ fun AutoStopPicture(seconds: Int?, modifier: Modifier = Modifier) {
         )
         box(colors.tertiary, 250f, 13f, 34f, 34f, 10f)
         box(colors.onTertiary, 261f, 24f, 12f, 12f, 2.5f)
+    }
+}
+
+/** A small app page in [colors]: a title, a card and the microphone button. */
+@Composable
+fun ThemePicture(colors: ColorScheme, modifier: Modifier = Modifier) {
+    Picture(modifier.fillMaxWidth().aspectRatio(150f / 92f), 150f) {
+        box(colors.background, 0f, 0f, 150f, 92f, 10f)
+        drawRoundRect(colors.outlineVariant, Offset.Zero, Size(150f, 92f), CornerRadius(10f), style = Stroke(1.5f))
+        box(colors.onBackground, 12f, 12f, 46f, 6f, 3f)
+        box(cardColor(colors), 12f, 27f, 126f, 53f, 9f)
+        box(colors.onSurface, 22f, 38f, 52f, 5f, 2.5f)
+        box(colors.onSurfaceVariant, 22f, 50f, 40f, 4f, 2f)
+        box(colors.secondaryContainer, 22f, 62f, 28f, 9f, 4.5f)
+        drawCircle(colors.primary, 17f, Offset(112f, 53.5f))
+        box(colors.onPrimary, 108.5f, 44f, 7f, 12f, 3.5f)
+        line(colors.onPrimary, 2f, 112f, 59f, 112f, 62f)
     }
 }

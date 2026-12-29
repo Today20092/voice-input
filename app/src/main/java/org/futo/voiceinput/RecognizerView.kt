@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,18 +30,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -54,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -82,6 +75,10 @@ import org.futo.voiceinput.settings.VERBOSE_PROGRESS
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.theme.Typography
+import org.futo.voiceinput.settings.InnerBox
+import org.futo.voiceinput.settings.PrimaryButton
+import org.futo.voiceinput.settings.SecondaryButton
+import androidx.compose.foundation.layout.Arrangement
 
 fun Modifier.recognizerSurfaceClickable(disabled: Boolean, onPauseVAD: (Boolean) -> Unit, onFinish: () -> Unit): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
@@ -185,16 +182,7 @@ fun SelectLanguage(languages: Set<String>, onSelected: (String) -> Unit) {
 
     LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 140.dp), modifier = Modifier.fillMaxWidth()) {
         items(languageItems.size) {
-            Button(onClick = {
-                onSelected(languageItems[it].id)
-            }, modifier = Modifier
-                .fillMaxSize()
-                .padding(4.dp), colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )) {
-                Text(languageItems[it].name,  modifier = Modifier.padding(0.dp, 16.dp), color = MaterialTheme.colorScheme.onSurface)
-            }
+            SecondaryButton(languageItems[it].name, { onSelected(languageItems[it].id) }, Modifier.fillMaxWidth().padding(4.dp))
         }
     }
 }
@@ -212,14 +200,9 @@ fun ColumnScope.RecognizeLoadingCircle(text: String = "Initializing...") {
 @Composable
 fun ColumnScope.PartialDecodingResult(text: String = "I am speaking [...]") {
     val provisionalLabel = stringResource(R.string.recognizer_provisional_transcript)
-    Text(provisionalLabel, style = Typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp))
-    Surface(
-        modifier = Modifier
-            .padding(4.dp)
-            .fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = RoundedCornerShape(4.dp)
-    ) {
+    Text(provisionalLabel, style = Typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    InnerBox(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth(), MaterialTheme.colorScheme.primaryContainer) {
         Text(
             text,
             modifier = Modifier
@@ -227,7 +210,7 @@ fun ColumnScope.PartialDecodingResult(text: String = "I am speaking [...]") {
                 .heightIn(max = 144.dp)
                 .verticalScroll(rememberScrollState())
                 .semantics { stateDescription = provisionalLabel }
-                .padding(8.dp)
+                .padding(12.dp)
                 .defaultMinSize(0.dp, 64.dp),
             textAlign = TextAlign.Start,
             style = Typography.bodyMedium,
@@ -265,81 +248,32 @@ fun RecognitionContent(state: RecognitionUiState, compact: Boolean = false,
     }
 }
 
+/** A message in the recording window, with one button when there is something to do about it. */
 @Composable
-fun ColumnScope.RecognizeMicError(openSettings: () -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Text(
-            stringResource(R.string.grant_microphone_permission_to_use_voice_input),
-            modifier = Modifier
-                .padding(8.dp, 2.dp)
-                .align(Alignment.CenterHorizontally),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        IconButton(
-            onClick = { openSettings() },
-            modifier = Modifier
-                .padding(4.dp)
-                .align(Alignment.CenterHorizontally)
-                .size(64.dp)
-        ) {
-            Icon(
-                Icons.Default.Settings,
-                contentDescription = stringResource(R.string.open_voice_input_settings),
-                modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.onSurface
-            )
-        }
+private fun RecognizeMessage(text: String, action: String? = null, onAction: () -> Unit = {}) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = Typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface)
+        action?.let { PrimaryButton(it, onAction) }
     }
 }
 
 @Composable
-fun ColumnScope.RecognizeFailure(message: String, onModelOptions: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Text(
-            message,
-            modifier = Modifier
-                .padding(12.dp, 8.dp)
-                .align(Alignment.CenterHorizontally),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        onModelOptions?.let {
-            Button(
-                onClick = it,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp)
-            ) {
-                Text(stringResource(R.string.model_options))
-            }
-        }
-    }
-}
+fun RecognizeMicError(openSettings: () -> Unit) = RecognizeMessage(
+    stringResource(R.string.grant_microphone_permission_to_use_voice_input),
+    stringResource(R.string.open_voice_input_settings), openSettings)
 
 @Composable
-fun ColumnScope.RecognizeModelDownloadRequired(body: String, onDownload: () -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Text(
-            body,
-            modifier = Modifier
-                .padding(12.dp, 2.dp)
-                .align(Alignment.CenterHorizontally),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+fun RecognizeFailure(message: String, onModelOptions: (() -> Unit)?) =
+    if (onModelOptions == null) RecognizeMessage(message)
+    else RecognizeMessage(message, stringResource(R.string.model_options), onModelOptions)
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = onDownload,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(8.dp)
-        ) {
-            Text(stringResource(R.string.download_model))
-        }
-    }
-}
+@Composable
+fun RecognizeModelDownloadRequired(body: String, onDownload: () -> Unit) =
+    RecognizeMessage(body, stringResource(R.string.download_model), onDownload)
 
 /**
  * Only Whisper/GGML decodes in the picked language, so only it asks by default. Other recognizers

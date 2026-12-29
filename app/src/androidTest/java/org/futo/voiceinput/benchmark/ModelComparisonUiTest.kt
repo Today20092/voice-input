@@ -26,6 +26,7 @@ import org.futo.voiceinput.settings.THEME_KEY
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.settings.setSetting
 import org.futo.voiceinput.theme.ThemeOption
+import org.futo.voiceinput.theme.ThemeOptions
 import org.futo.voiceinput.theme.presets.ClassicMaterialLight
 import org.futo.voiceinput.theme.presets.DevThemeYellow
 import org.futo.voiceinput.theme.presets.VoiceInputTheme
@@ -238,16 +239,17 @@ class ModelComparisonUiTest {
         compose.onNodeWithText("Compare selected models").performScrollTo().assertIsNotEnabled()
     }
 
-    @Test fun comparisonTextMeetsContrastInBothThemes() {
+    @Test fun textMeetsContrastInEveryTheme() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        for (theme in listOf(DevThemeYellow, ClassicMaterialLight, VoiceInputTheme)) {
+        for (theme in ThemeOptions.values.filterNot { it.dynamic }) {
             val colors = theme.obtainColors(context)
             for ((foreground, background) in listOf(colors.onSurface to colors.surfaceContainer,
                 colors.onSurfaceVariant to colors.surfaceContainer, colors.onSurfaceVariant to colors.background,
                 colors.onSecondaryContainer to colors.secondaryContainer, colors.onErrorContainer to colors.errorContainer,
-                colors.onSecondary to colors.secondary)) {
+                colors.onSecondary to colors.secondary, colors.onPrimary to colors.primary,
+                colors.primary to colors.background, colors.primary to colors.surface)) {
                 val a = foreground.luminance(); val b = background.luminance()
-                assertTrue("Insufficient comparison text contrast in ${theme.key}",
+                assertTrue("Insufficient text contrast in ${theme.key}",
                     (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f) >= 4.5f)
             }
         }

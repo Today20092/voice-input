@@ -6,124 +6,122 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.key
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.BuildConfig
+import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.LANGUAGE_LIST
 import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.ModelData
 import org.futo.voiceinput.R
-import org.futo.voiceinput.modelNeedsDownloading
-import org.futo.voiceinput.openURI
 import org.futo.voiceinput.downloader.startRecognitionModelDownloadActivity
 import org.futo.voiceinput.migration.ConditionalModelUpdate
 import org.futo.voiceinput.migration.NeedsMigration
+import org.futo.voiceinput.modelNeedsDownloading
+import org.futo.voiceinput.openURI
+import org.futo.voiceinput.recognition.AUTO_LANGUAGE
+import org.futo.voiceinput.recognition.CatalogRefreshFailureKind
+import org.futo.voiceinput.recognition.CatalogRefreshResult
+import org.futo.voiceinput.recognition.CatalogSource
+import org.futo.voiceinput.recognition.PerformanceClass
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
+import org.futo.voiceinput.recognition.RecognitionModel
+import org.futo.voiceinput.recognition.RecognitionModelCard
+import org.futo.voiceinput.recognition.RecognitionModelLifecycle
+import org.futo.voiceinput.recognition.RecognitionModelReadiness
+import org.futo.voiceinput.recognition.RecognitionModelRepairReason
+import org.futo.voiceinput.recognition.RecognitionModelSelection
+import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
+import org.futo.voiceinput.recognition.updateRecognitionModelSelection
 import org.futo.voiceinput.settings.DISMISS_MIGRATION_TIP
 import org.futo.voiceinput.settings.ENABLE_MULTILINGUAL
 import org.futo.voiceinput.settings.ENGLISH_MODEL_INDEX
 import org.futo.voiceinput.settings.MODELS_MIGRATED
 import org.futo.voiceinput.settings.MULTILINGUAL_MODEL_INDEX
 import org.futo.voiceinput.settings.NavigationItem
+import org.futo.voiceinput.settings.PrimaryButton
 import org.futo.voiceinput.settings.RowIcon
 import org.futo.voiceinput.settings.ScreenTitle
+import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.SecondaryButton
 import org.futo.voiceinput.settings.SettingItem
 import org.futo.voiceinput.settings.SettingsCard
 import org.futo.voiceinput.settings.SettingsDestination
 import org.futo.voiceinput.settings.SettingsKey
 import org.futo.voiceinput.settings.SettingsSeparator
-import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.useDataStore
 import org.futo.voiceinput.settings.useModelLanguage
 import org.futo.voiceinput.settings.useModelSelection
 import org.futo.voiceinput.startModelDownloadActivity
-import org.futo.voiceinput.recognition.AUTO_LANGUAGE
-import org.futo.voiceinput.recognition.CatalogRefreshFailureKind
-import org.futo.voiceinput.recognition.CatalogRefreshResult
-import org.futo.voiceinput.recognition.CatalogSource
-import org.futo.voiceinput.recognition.RecognitionCatalogRepository
-import org.futo.voiceinput.recognition.PerformanceClass
-import org.futo.voiceinput.recognition.RecognitionModelCard
-import org.futo.voiceinput.recognition.RecognitionModelLifecycle
-import org.futo.voiceinput.recognition.RecognitionModel
-import org.futo.voiceinput.recognition.RecognitionModelSelection
-import org.futo.voiceinput.recognition.RecognitionModelReadiness
-import org.futo.voiceinput.recognition.RecognitionModelRepairReason
-import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
-import org.futo.voiceinput.recognition.updateRecognitionModelSelection
 import org.futo.voiceinput.transcribecpp.LocalGgufImportResult
 import org.futo.voiceinput.transcribecpp.LocalGgufImportStore
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 private fun observeModelReadinessChanges(): Long {
@@ -294,7 +292,7 @@ private fun LoadMeter(load: PerformanceClass) {
     ) {
         repeat(3) { index ->
             Box(Modifier.size(width = 5.dp, height = (8 + index * 4).dp)
-                .background(if (index < bars) on else off, RoundedCornerShape(2.dp)))
+                .background(if (index < bars) on else off, CircleShape))
         }
     }
 }
@@ -371,18 +369,14 @@ private fun ManagedRecognitionModelItem(
         onDismiss = { showDetails = false }
     ) {
         readiness?.optionalUpgrade?.let { successor ->
-            Button(onClick = { context.startRecognitionModelDownloadActivity(successor) },
-                modifier = Modifier.fillMaxWidth()) { Text("Update") }
+            PrimaryButton("Update", { context.startRecognitionModelDownloadActivity(successor) })
         }
         if (needsImport) Text("The file is missing or damaged. Use Import a model file at the end of the page to add it again.",
             style = MaterialTheme.typography.bodyMedium)
         if ((installed || model.localImported) && !bundled) {
             if (selected) Text("You are using this model. Choose another one before you delete it.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                onClick = {
+            else SecondaryButton("Delete from this phone", danger = true, onClick = {
                     deleteError = null
                     lifecycleOwner.lifecycleScope.launch {
                         try {
@@ -393,8 +387,7 @@ private fun ManagedRecognitionModelItem(
                             deleteError = "The model could not be deleted. It may be in use. Try again later."
                         }
                     }
-                }
-            ) { Text("Delete from this phone") }
+                })
         }
         deleteError?.let {
             Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -474,10 +467,7 @@ private fun ModelDetailsDialog(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         actions()
                         presentation.informationLinks.forEach { link ->
-                            OutlinedButton(
-                                onClick = { context.openURI(link.url) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(link.label) }
+                            SecondaryButton(link.label, { context.openURI(link.url) })
                         }
                     }
                     HorizontalDivider()
@@ -569,17 +559,14 @@ private fun SelectedModelCard(navController: NavHostController) {
                 Text("Use Import a model file at the end of this page to add the file again.",
                     style = MaterialTheme.typography.bodyMedium)
             } else if (needsDownload) {
-                Button(onClick = {
+                PrimaryButton("${if (repair) "Repair" else "Download"} $title", {
                     if (readiness != null) context.startRecognitionModelDownloadActivity(readiness.model)
                     else context.startModelDownloadActivity(legacyDownloads)
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${if (repair) "Repair" else "Download"} $title")
-                }
+                })
             } else if (successor != null && !dismissed.value) {
                 Text("An optional update is available. Your installed model is still usable.",
                     style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { context.startRecognitionModelDownloadActivity(successor) },
-                    modifier = Modifier.fillMaxWidth()) { Text("Update model") }
+                PrimaryButton("Update model", { context.startRecognitionModelDownloadActivity(successor) })
                 TextButton(onClick = {
                     dismissed.value = true
                     key?.let { preferences.edit().putBoolean(it, true).apply() }

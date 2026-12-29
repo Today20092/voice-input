@@ -1,5 +1,6 @@
 package org.futo.voiceinput.settings.pages
 
+import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -7,12 +8,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import java.nio.charset.CharacterCodingException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,11 +27,32 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.DictionaryImport
 import org.futo.voiceinput.R
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.ContentCard
+import org.futo.voiceinput.settings.InnerBox
+import org.futo.voiceinput.settings.InnerShape
+import org.futo.voiceinput.settings.MoreDetails
 import org.futo.voiceinput.settings.PERSONAL_DICTIONARY
+import org.futo.voiceinput.settings.PageActions
+import org.futo.voiceinput.settings.PageText
 import org.futo.voiceinput.settings.ScreenTitle
+import org.futo.voiceinput.settings.SecondaryButton
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.settings.setSetting
-import java.nio.charset.CharacterCodingException
+
+/** Shows what a correction does: the wrong word, then the right one. */
+@Composable
+private fun DictionaryExample() {
+    val description = stringResource(R.string.dictionary_example)
+    InnerBox(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
+        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+            Text("photo", style = MaterialTheme.typography.titleMedium, textDecoration = TextDecoration.LineThrough,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("→", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text("FUTO", style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
 
 @Composable
 fun PersonalDictionaryEditor(disabled: Boolean, showTitle: Boolean = true) {
@@ -97,27 +124,27 @@ fun PersonalDictionaryEditor(disabled: Boolean, showTitle: Boolean = true) {
     }
 
     if (showTitle) ScreenTitle(stringResource(R.string.personal_dictionary))
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.dictionary_help), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.personal_dictionary_placeholder),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PageText(stringResource(R.string.dictionary_help))
+    ContentCard {
+        DictionaryExample()
         OutlinedTextField(value = value, onValueChange = { value = it; save(it) },
             label = { Text(stringResource(R.string.dictionary_entries)) },
-            modifier = Modifier.fillMaxWidth(), minLines = 5, maxLines = 12,
+            supportingText = { Text(stringResource(R.string.personal_dictionary_placeholder)) },
+            modifier = Modifier.fillMaxWidth(), minLines = 5, maxLines = 12, shape = InnerShape,
             enabled = loaded && !disabled && !reading && bulk == null)
         if (reading || !loaded && error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (saving > 0) Text(stringResource(R.string.dictionary_saving), style = MaterialTheme.typography.bodySmall)
+        if (saving > 0) BodyText(stringResource(R.string.dictionary_saving))
         error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
         if (error == R.string.dictionary_save_failed) {
-            TextButton(onClick = { save(value) }, enabled = saving == 0) { Text(stringResource(R.string.dictionary_retry_save)) }
+            SecondaryButton(stringResource(R.string.dictionary_retry_save), { save(value) }, enabled = saving == 0)
         }
-        Button(onClick = { bulk = ""; preview = null; error = null }, enabled = loaded && !disabled && !reading && saving == 0) {
-            Text(stringResource(R.string.dictionary_add_multiple))
-        }
-        OutlinedButton(onClick = { picker.launch(arrayOf("text/plain", "text/*")) },
-            enabled = loaded && !disabled && !reading && saving == 0) {
-            Text(stringResource(R.string.dictionary_import_file))
-        }
+        MoreDetails(stringResource(R.string.dictionary_how)) { BodyText(stringResource(R.string.dictionary_how_body)) }
+    }
+    PageActions {
+        SecondaryButton(stringResource(R.string.dictionary_add_multiple), { bulk = ""; preview = null; error = null },
+            enabled = loaded && !disabled && !reading && saving == 0, icon = painterResource(R.drawable.ph_list))
+        SecondaryButton(stringResource(R.string.dictionary_import_file), { picker.launch(arrayOf("text/plain", "text/*")) },
+            enabled = loaded && !disabled && !reading && saving == 0, icon = painterResource(R.drawable.ph_import))
     }
 
     bulk?.let { text ->

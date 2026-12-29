@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -25,8 +24,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -37,9 +40,6 @@ import org.futo.voiceinput.history.AudioHistoryStore
 import org.futo.voiceinput.history.audioHistory
 import org.futo.voiceinput.history.retranscribeAudio
 import org.futo.voiceinput.settings.*
-import java.text.DateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -61,12 +61,8 @@ private fun RetentionChoices(hours: Int, enabled: Boolean, onSelect: (Int) -> Un
 
 @Composable
 private fun HistoryButton(@StringRes label: Int, @DrawableRes icon: Int, primary: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 14.dp),
-        colors = if (primary) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(label))
-    }
+    if (primary) PrimaryButton(stringResource(label), onClick, Modifier, enabled, painterResource(icon))
+    else SecondaryButton(stringResource(label), onClick, Modifier, enabled, painterResource(icon))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -160,11 +156,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
             ) {
                 Text(stringResource(R.string.audio_history_recordings), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() })
-                TextButton(
-                    enabled = !clearing,
-                    onClick = { confirmClear = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(stringResource(R.string.audio_history_clear)) }
+                TextAction(stringResource(R.string.audio_history_clear), { confirmClear = true }, enabled = !clearing, danger = true)
             }
         }
         items(entries, key = { it.id }) { entry ->
@@ -274,12 +266,10 @@ fun AudioHistoryScreen(navController: NavHostController) {
             text = { Text(stringResource(R.string.audio_history_shorten_info)) },
             dismissButton = { TextButton(onClick = { confirmHours = null }) { Text(stringResource(android.R.string.cancel)) } },
             confirmButton = {
-                TextButton(onClick = {
+                TextAction(stringResource(R.string.audio_history_delete), danger = true, onClick = {
                     confirmHours = null
                     saveRetention(hours)
-                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text(stringResource(R.string.audio_history_delete))
-                }
+                })
             })
     }
     if (confirmClear) {
@@ -290,7 +280,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                 TextButton(onClick = { confirmClear = false }) { Text(stringResource(android.R.string.cancel)) }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextAction(stringResource(R.string.audio_history_clear), danger = true, onClick = {
                     confirmClear = false
                     clearing = true
                     clearResult = null
@@ -304,9 +294,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                         } catch (failure: Exception) { error = context.getString(R.string.audio_history_clear_failed)
                         } finally { clearing = false; revision++ }
                     }
-                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text(stringResource(R.string.audio_history_clear))
-                }
+                })
             })
     }
     deleteId?.let { id ->
@@ -315,7 +303,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
             text = { Text(stringResource(R.string.audio_history_delete_info)) },
             dismissButton = { TextButton(onClick = { deleteId = null }) { Text(stringResource(android.R.string.cancel)) } },
             confirmButton = {
-                TextButton(onClick = {
+                TextAction(stringResource(R.string.audio_history_delete), danger = true, onClick = {
                     deleteId = null
                     scope.launch {
                         try {
@@ -325,7 +313,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                         } catch (failure: CancellationException) { throw failure
                         } catch (failure: Exception) { error = context.getString(R.string.audio_history_delete_failed) }
                     }
-                }) { Text(stringResource(R.string.audio_history_delete)) }
+                })
             })
     }
 }

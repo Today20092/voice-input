@@ -1,16 +1,13 @@
 package org.futo.voiceinput.settings.pages
 
-import org.futo.voiceinput.settings.CardShape
-import org.futo.voiceinput.settings.ConditionalUpdate
-import org.futo.voiceinput.settings.IS_ALREADY_PAID
-import org.futo.voiceinput.settings.NavigationItem
-import org.futo.voiceinput.settings.SettingsCard
-import org.futo.voiceinput.settings.SettingsDestination
-import org.futo.voiceinput.settings.SettingsSeparator
-import org.futo.voiceinput.settings.cardColor
-import org.futo.voiceinput.settings.useDataStore
-import org.futo.voiceinput.BuildConfig
-import android.content.Intent
+import org.futo.voiceinput.openURI
+import androidx.activity.compose.BackHandler
+import android.text.TextUtils
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -20,10 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -34,9 +32,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.R
+import org.futo.voiceinput.settings.CardSurface
+import org.futo.voiceinput.settings.ConditionalUpdate
+import org.futo.voiceinput.settings.IS_ALREADY_PAID
+import org.futo.voiceinput.settings.NavigationItem
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsDestination
+import org.futo.voiceinput.settings.SettingsSeparator
+import org.futo.voiceinput.settings.cardColor
+import org.futo.voiceinput.settings.useDataStore
 import org.futo.voiceinput.theme.Typography
 
 
@@ -44,13 +52,7 @@ import org.futo.voiceinput.theme.Typography
 fun CreditItem(name: String, thanksFor: String, link: String, license: String, copyright: String) {
     val uriHandler = LocalUriHandler.current
 
-    Surface(
-        color = cardColor(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp),
-        shape = CardShape
-    ) {
+    CardSurface(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
         ClickableText(text = buildAnnotatedString {
             val fullString =
                 "$name - $thanksFor\n$license - $copyright"
@@ -298,9 +300,33 @@ fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostContr
 
 
 @Composable
+@Preview
 fun DependenciesScreen(navController: NavHostController = rememberNavController()) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    // A notice file inside the app, opened from the list.
+    var notice by remember { mutableStateOf<String?>(null) }
+    // The build tool writes the list in plain white, so the theme's colours and card shape go on top.
+    val page = remember(colors, notice) {
+        fun css(color: Color) = "#%06X".format(color.toArgb() and 0xFFFFFF)
+        fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
+        val style = """<style>
+            * { background-color: transparent; color: ${css(colors.onSurface)}; font-family: sans-serif; }
+            html, body { background-color: ${css(colors.background)}; }
+            body { padding: 0 12px 24px; }
+            pre { white-space: pre-wrap; font-size: 14px; }
+            .card { background-color: ${css(cardColor(colors))}; box-shadow: none; border-radius: 22px; padding: 12px; margin: 0 0 12px; }
+            p.name { font-weight: 600; }
+            p.copyright, li.license { color: ${css(colors.onSurfaceVariant)}; }
+            a { color: ${css(colors.primary)}; }
+            </style></head>"""
+        notice?.let { "<html><head><meta name='viewport' content='width=device-width'>$style<body><pre>${TextUtils.htmlEncode(asset(it))}</pre></body></html>" }
+            ?: asset("license-list.html").replaceFirst("</head>", style)
+    }
+    BackHandler(notice != null) { notice = null }
     Column {
-        ScreenTitle(title = stringResource(id = R.string.dependencies), showBack = true, navController = navController)
+        ScreenTitle(title = stringResource(id = R.string.dependencies), showBack = true,
+            onBack = { if (notice != null) notice = null else navController.navigateUp() })
         AndroidView(factory = {
             WebView(it).apply {
                 layoutParams = ViewGroup.LayoutParams(
@@ -308,20 +334,18 @@ fun DependenciesScreen(navController: NavHostController = rememberNavController(
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
 
-                // Open all links in external browser
+                // Notices inside the app open here. Other links open in the browser.
                 webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView?,
-                        request: WebResourceRequest?
-                    ): Boolean {
-                        val intent = Intent(Intent.ACTION_VIEW, request!!.url)
-                        view!!.context.startActivity(intent)
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        if (request.url.scheme == "file") notice = request.url.lastPathSegment
+                        else view.context.openURI(request.url.toString())
                         return true
                     }
                 }
             }
         }, update = {
-            it.loadUrl("file:///android_asset/license-list.html")
+            it.setBackgroundColor(colors.background.toArgb())
+            it.loadDataWithBaseURL("file:///android_asset/", page, "text/html", "utf-8", null)
         })
     }
 }

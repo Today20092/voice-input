@@ -1,6 +1,5 @@
 package org.futo.voiceinput.settings.pages
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -10,24 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import org.futo.voiceinput.R
 import org.futo.voiceinput.settings.AutoStopPicture
+import org.futo.voiceinput.settings.ChoiceBox
 import org.futo.voiceinput.settings.ENABLE_SOUND
 import org.futo.voiceinput.settings.EndOfSpeechProfile
 import org.futo.voiceinput.settings.MANUAL_STOP_DRAIN_MS
@@ -56,15 +50,7 @@ import org.futo.voiceinput.settings.useAutoStop
 
 @Composable
 private fun StopChoice(title: String, label: String, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
-    Surface(
-        modifier = modifier.clip(shape).selectable(selected, role = Role.RadioButton, onClick = onSelect),
-        shape = shape,
-        color = if (selected) colors.secondaryContainer else colors.background,
-        contentColor = if (selected) colors.onSecondaryContainer else colors.onBackground,
-        border = BorderStroke(2.dp, if (selected) colors.primary else Color.Transparent)
-    ) {
+    ChoiceBox(selected, onSelect, modifier) {
         Column(
             Modifier.heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center

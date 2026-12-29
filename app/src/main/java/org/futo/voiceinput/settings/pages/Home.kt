@@ -8,14 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +32,7 @@ import org.futo.voiceinput.migration.ConditionalModelUpdate
 import org.futo.voiceinput.openURI
 import org.futo.voiceinput.settings.AUDIO_HISTORY_ENABLED
 import org.futo.voiceinput.settings.AUDIO_HISTORY_RETENTION_HOURS
-import org.futo.voiceinput.settings.CardShape
+import org.futo.voiceinput.settings.CardSurface
 import org.futo.voiceinput.settings.CleanupPicture
 import org.futo.voiceinput.settings.ConditionalUpdate
 import org.futo.voiceinput.settings.ENABLE_MULTILINGUAL
@@ -46,6 +40,7 @@ import org.futo.voiceinput.settings.HARPER_ENABLED
 import org.futo.voiceinput.settings.ModelPicture
 import org.futo.voiceinput.settings.NavigationItem
 import org.futo.voiceinput.settings.PERSONAL_DICTIONARY
+import org.futo.voiceinput.settings.PrimaryButton
 import org.futo.voiceinput.settings.S1_MINI_ENABLED
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
@@ -54,7 +49,6 @@ import org.futo.voiceinput.settings.SettingsDestination
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.THEME_KEY
 import org.futo.voiceinput.settings.VoiceToTextPicture
-import org.futo.voiceinput.settings.cardColor
 import org.futo.voiceinput.settings.isParakeetSelected
 import org.futo.voiceinput.settings.useAutoStop
 import org.futo.voiceinput.settings.useDataStore
@@ -98,17 +92,11 @@ private fun HomeHero(modelReady: Boolean, onTry: () -> Unit, onGetModel: () -> U
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = if (modelReady) onTry else onGetModel,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
-            ) {
-                Icon(
-                    painterResource(if (modelReady) R.drawable.ph_microphone else R.drawable.ph_download),
-                    contentDescription = null, modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (modelReady) R.string.home_try else R.string.home_get_model))
-            }
+            PrimaryButton(
+                stringResource(if (modelReady) R.string.home_try else R.string.home_get_model),
+                if (modelReady) onTry else onGetModel,
+                icon = painterResource(if (modelReady) R.drawable.ph_microphone else R.drawable.ph_download)
+            )
         }
     }
 }
@@ -117,10 +105,7 @@ private fun HomeHero(modelReady: Boolean, onTry: () -> Unit, onGetModel: () -> U
 private fun HomeTile(
     title: String, value: String, modifier: Modifier, onClick: () -> Unit, picture: @Composable () -> Unit
 ) {
-    Surface(
-        onClick = onClick, modifier = modifier, shape = CardShape,
-        color = cardColor(), contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
+    CardSurface(modifier, onClick) {
         Column(Modifier.padding(16.dp)) {
             picture()
             Spacer(Modifier.height(10.dp))

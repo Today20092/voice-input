@@ -97,7 +97,7 @@ Generated APK names are customized in `app/build.gradle`. Debug output is under 
 ## Development Notes
 
 - Before branch, worktree, pull request, merge or cleanup work, read [the Git workflow](docs/development.md#git-workflow).
-- Prefer existing Compose/settings patterns in `settings/Components.kt`, `settings/Hooks.kt`, and `settings/pages/*`.
+- Build every page from the shared parts in `settings/Components.kt` (`AppPage`, `ScreenTitle`, `SettingsCard`, `ContentCard`, `MessagePage`, `PrimaryButton`, `SecondaryButton`, `Tip`) and draw pictures in `settings/Pictures.kt`. A change there changes all pages. `SharedPageStyleTest` fails when a page draws its own card, button, corner or colour. `AllPagesScreenshotsTest` takes a picture of every page on a device or emulator. Data hooks are in `settings/Hooks.kt`.
 - Keep backend-agnostic recognition behavior in `AudioRecognizer` or `RecognizerView`; keep Parakeet specifics in `parakeet/*`.
 - Check each recognition model's declared `TranscriptionBehavior` before changing live or final-only transcription; Parakeet variants differ. See [the NVIDIA runtime decision](docs/adr/0001-use-sherpa-onnx-for-nvidia-streaming.md).
 - Before changing logging, transcript capture, or export, read [the vocabulary and capture boundary](CONTEXT.md), [diagnostics design and known gaps](docs/diagnostics.md), and [ADR 0003](docs/adr/0003-local-content-free-app-diagnostics.md). Keep dictated content out of standard diagnostics and Logcat; transcript capture remains a separate explicit option. Preserve separate audio-history retention.

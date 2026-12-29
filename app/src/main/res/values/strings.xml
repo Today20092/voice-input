@@ -73,13 +73,13 @@
     <string name="payment">Payment</string>
     <string name="credits">Credits</string>
     <string name="thank_you_for_using_the_paid_version_of_futo_voice_input">Thank you for using the paid version of FUTO Voice Input Moonshine!</string>
-    <string name="input_test_field">Input test field</string>
-    <string name="trigger_voice_input_intent">Trigger voice input</string>
+    <string name="input_test_field">Your words appear here</string>
+    <string name="trigger_voice_input_intent">Start talking</string>
     <string name="try_saying_something">Try saying something</string>
     <string name="no_audio_detected_is_your_microphone_blocked">No audio detected, is your microphone blocked?</string>
     <string name="listening">Listening… (Tap to stop)</string>
     <string name="grant_microphone_permission_to_use_voice_input">Grant microphone permission to use Voice Input</string>
-    <string name="open_voice_input_settings">Open Voice Input Settings</string>
+    <string name="open_voice_input_settings">Open settings</string>
     <string name="extracting_features">Extracting features…</string>
     <string name="running_encoder">Running encoder…</string>
     <string name="decoding_started">Decoding started…</string>
@@ -89,13 +89,15 @@
     <string name="initializing">Initializing…</string>
     <string name="cancel">Cancel</string>
     <string name="futo_logo">FUTO Logo</string>
-    <string name="enable_ime_body">To integrate with existing keyboards, you need to enable the Voice Input Method.</string>
-    <string name="open_input_method_settings">Open Input Method Settings</string>
+    <string name="enable_ime_body">The microphone button on your keyboard can then use this app. On the next screen, turn on “%1$s”, then come back here.</string>
+    <string name="setup_ime_title">Connect it to your keyboard</string>
+    <string name="setup_mic_title">Let it hear you</string>
+    <string name="open_input_method_settings">Open keyboard settings</string>
     <string name="step_1_of_2">Step 1 of 2</string>
     <string name="step_2_of_2">Step 2 of 2</string>
-    <string name="grant_microphone_body">In order to use Voice Input, you need to grant microphone permission.</string>
-    <string name="grant_microphone_permission">Grant Microphone</string>
-    <string name="incompatible_keyboard">Incompatible keyboard</string>
+    <string name="grant_microphone_body">Voice typing needs your microphone. Your phone turns your speech into text by itself, without the internet.</string>
+    <string name="grant_microphone_permission">Allow microphone</string>
+    <string name="incompatible_keyboard">Your keyboard does not work with this app</string>
     <string name="gboard_incompatible_details">You appear to be using Gboard. This keyboard is incompatible with FUTO Voice Input Moonshine.\n\nGboard relies on its own voice typing system and does not appear to integrate with standard Android APIs for voice input at this time. You will need to use a different keyboard if you want to use FUTO Voice Input Moonshine with your keyboard.\n\nPlease visit the Help page in settings for more information.</string>
     <string name="gboard_incompatible_accept">I understand Gboard is incompatible</string>
     <string name="typewise_incompatible_details">You appear to be using Typewise. This keyboard does not have a voice input button at this time, so you will need to use a different keyboard if you want to use FUTO Voice Input Moonshine with your keyboard.</string>
@@ -154,7 +156,7 @@
     <string name="payment_pending_body">Your payment is still pending, but it should clear soon.</string>
     <string name="purchase_will_help_body">Your purchase will help continued development of Voice Input, and other FUTO projects.</string>
     <string name="thank_you">Thank you</string>
-    <string name="payment_pending">Payment Pending</string>
+    <string name="payment_pending">Payment pending</string>
     <string name="payment_failed_body">Your payment failed. For FUTO payment help, email voiceinput@futo.org directly. The feedback button below opens the public GitHub issue tracker for this fork. Do not post payment details or license keys there.</string>
     <string name="payment_failed_body_ex">There may have been a problem with your payment. If it went through, you should receive an email with a license key. For FUTO payment help, email voiceinput@futo.org directly. The feedback button below opens the public GitHub issue tracker for this fork. Do not post payment details or license keys there.</string>
     <string name="continue_">Continue</string>
@@ -162,13 +164,12 @@
     <string name="pay">Pay</string>
     <string name="i_already_paid">I already paid</string>
     <string name="i_already_paid_2">I already paid (tap again)</string>
-    <string name="remind_me_in_x">"Remind me in "</string>
-    <string name="in_x_days">" days"</string>
     <string name="developer_mode_payment_methods">You are on the Developer release, so you are seeing all payment methods</string>
-    <string name="download_required">Download Required</string>
-    <string name="download_required_body">To continue, one or more speech recognition model resources need to be downloaded. This may incur data fees if you\'re using mobile data instead of Wi-Fi</string>
+    <string name="download_required">Download needed</string>
+    <string name="download_required_body">Voice typing needs these speech model files. Use Wi-Fi if your mobile data is limited.</string>
     <string name="import_required_body">The imported model file is missing or damaged. Import the GGUF file again on the Speech model page.</string>
     <string name="download_source">Source: %1$s</string>
+    <string name="download_files">Files (%1$d)</string>
     <string name="download_transfer_size">Download size: %1$s</string>
     <string name="download_required_space">Required free space: %1$s</string>
     <string name="download_network_cellular">Current network: cellular data</string>
@@ -179,21 +180,20 @@
     <string name="download_file_count">Downloaded %1$d of %2$d files</string>
     <string name="update_available">Update Available</string>
     <string name="update_available_notification">An update is available (<xliff:g name="versionDiff" example="v1 -> v2">%s</xliff:g>). Tap to download</string>
-    <string name="pay_now">Pay Now</string>
+    <string name="pay_now">Pay now</string>
     <string name="unpaid_indicator">Unpaid</string>
-    <string name="download_progress">Download Progress</string>
+    <string name="download_progress">Downloading</string>
     <string name="languages_title">Languages</string>
     <string name="language_tip_1">With more than one language enabled, you choose a language before each recording. Turn off manual language selection to detect it automatically.</string>
-    <string name="language_tip_2">Some languages may work better than others, depending on the amount of training data.</string>
-    <string name="language_tip_3">You can configure multilingual model switching behavior in the Input Options section</string>
+    <string name="language_tip_2">Languages with more training hours usually work better.</string>
     <string name="may_be_low_accuracy_x_hours">May be low accuracy (<xliff:g name="hourCount" example="1">%d</xliff:g>h)</string>
     <string name="trained_on_x_hours">Trained on <xliff:g name="hourCount" example="1">%d</xliff:g> hours</string>
-    <string name="payment_error">Payment Error</string>
-    <string name="payment_title">Payment</string>
+    <string name="payment_error">Payment problem</string>
+    <string name="payment_title">Pay for the app</string>
     <string name="dependencies">Dependencies</string>
     <string name="simplekeyboard_incompatible_details">You appear to be using Simple Keyboard. Unfortunately, this keyboard does not have a voice input button at this time. You will need to use a different keyboard if you want to trigger Voice Input from your keyboard.</string>
     <string name="simplekeyboard_incompatible_accept">I understand Simple Keyboard is incompatible</string>
-    <string name="change_default_voice_input">Change default Voice Input</string>
+    <string name="change_default_voice_input">Another app handles voice typing</string>
     <string name="wrong_voice_input_text">Open Android settings and turn off the other voice input</string>
     <string name="options">Options</string>
     <string name="miscellaneous">Miscellaneous</string>
@@ -202,8 +202,8 @@
     <string name="having_trouble">Having trouble?</string>
     <string name="recognize_activity">Voice Input Moonshine</string>
     <string name="voice_input">Voice Input Moonshine</string>
-    <string name="wrong_default_body">It looks like the default voice input app is set to a different app (<xliff:g name="package" example="com.example.example">%s</xliff:g>). You may wish to change this.</string>
-    <string name="clear_app_s_defaults">Clear app\'s defaults</string>
+    <string name="wrong_default_body">Your phone opens <xliff:g name="package" example="com.example.example">%s</xliff:g> when an app asks for voice typing. To use this app instead, clear the defaults of that app.</string>
+    <string name="clear_app_s_defaults">Clear its defaults</string>
     <string name="dismiss">Dismiss</string>
     <string name="samsung_keyboard_incompatible_details">You appear to be using Samsung Keyboard.\n\nUnfortunately, Samsung Keyboard is currently hardcoded to only allow the choice between Samsung Voice Input and Google Voice Input. You will need to use a different keyboard if you want to trigger FUTO Voice Input Moonshine from your keyboard.\n\nPlease visit the Help page in settings for more information.</string>
     <string name="samsung_keyboard_incompatible_accept">I understand Samsung Keyboard is incompatible</string>
@@ -237,35 +237,39 @@
     <string name="recognition_failed">Voice recognition failed. Please try again.</string>
     <string name="manually_select_language">Enable manual language selection</string>
 
-    <string name="amoled_dark_theme_name">AMOLED Dark Purple</string>
-    <string name="classic_material_dark_theme_name">AOSP Material Dark</string>
-    <string name="classic_material_light_theme_name">AOSP Material Light</string>
-    <string name="voice_input_theme_name">FUTO VI Theme</string>
-    <string name="dev_theme_name">Dev Theme Yellow</string>
+    <string name="amoled_dark_theme_name">Black and purple</string>
+    <string name="classic_material_dark_theme_name">Classic dark</string>
+    <string name="classic_material_light_theme_name">Classic light</string>
+    <string name="voice_input_theme_name">Voice Input</string>
+    <string name="dev_theme_name">Yellow (test builds)</string>
 
-    <string name="dynamic_system_theme_name">Dynamic System</string>
-    <string name="dynamic_light_theme_name">Dynamic Light</string>
-    <string name="dynamic_dark_theme_name">Dynamic Dark</string>
+    <string name="dynamic_system_theme_name">Phone colors, automatic</string>
+    <string name="dynamic_light_theme_name">Phone colors, light</string>
+    <string name="dynamic_dark_theme_name">Phone colors, dark</string>
     <string name="theme">Appearance</string>
     <string name="migration_screen">Migration Screen</string>
-    <string name="model_update_notice">Updating your models is required to continue using FUTO Voice Input Moonshine. The old inference engine has been deprecated in March 2024, and it has now been removed, while the new inference engine brings improvements.</string>
-    <string name="model_update_features_1">Better: you can teach it your own words\nFaster: up to ~6x faster depending on speaking length</string>
+    <string name="model_update_notice">Your saved model uses an older engine that this app no longer includes. The new one is faster and knows your own words.</string>
     <string name="support_thank_you_notice">Thank you for supporting FUTO Voice Input Moonshine!</string>
-    <string name="model_update_finish">Update has finished! To add your own words, open My words in settings. If you have any feedback about the update, feel free to contact us.</string>
-    <string name="model_update">Model Update</string>
+    <string name="model_update_finish">To add your own words, open My words in settings.</string>
+    <string name="model_update_finish_title">Your model is up to date</string>
+    <string name="model_update_network_error_title">No connection</string>
+    <string name="model_update">Update your speech model</string>
     <string name="update_requires_your_attention">Update requires your attention</string>
-    <string name="model_update_question">Would you like to update them now or later?\n(This may incur data fees if you\'re using mobile data instead of Wi-Fi). If updating is not possible at this time, you can also disable all languages except English and select the smallest model which is builtin.</string>
+    <string name="model_update_question">Use Wi-Fi if your mobile data is limited. If you cannot update now, turn off every language except English and choose the smallest model, which is already in the app.</string>
     <string name="update_later">Later</string>
     <string name="update_now">Update now</string>
-    <string name="model_update_network_error_1">There was a network error attempting to fetch the new model info. If you don\'t have internet right now, you can return to this screen later.</string>
-    <string name="model_update_network_error_2">If you\'ve blocked network permission for the app, please re-enable it temporarily to do the model update.</string>
+    <string name="model_update_network_error_1">The app could not reach the download server. You can come back to this page later.</string>
+    <string name="model_update_network_error_2">If you blocked network access for this app, allow it until the update is done.</string>
     <string name="check_permissions">Check permissions</string>
     <string name="use_beam_search">Use beam search</string>
     <string name="recommended">Recommended</string>
     <string name="new_model_features_tip">Models have been updated for better accuracy and faster performance. You can now also add words and phrases in My words. If you have any issues or feedback after this change please contact us.</string>
-    <string name="personal_dictionary_placeholder">One preferred word or phrase per line. Use heard phrase => preferred phrase for exact corrections, for example: photo => FUTO</string>
+    <string name="personal_dictionary_placeholder">One word or phrase per line. To replace an exact phrase, write: photo =&gt; FUTO</string>
     <string name="personal_dictionary">My words</string>
-    <string name="dictionary_help">Words and phrases are corrected after recognition and optional transcript cleanup, including with Orukeet. This does not train the recognition model. Use an exact mapping when it hears a different phrase.</string>
+    <string name="dictionary_help">Add names and words that it often gets wrong. Your spelling then replaces what it heard.</string>
+    <string name="dictionary_example">Example: photo becomes FUTO</string>
+    <string name="dictionary_how">How it works</string>
+    <string name="dictionary_how_body">Your words are corrected after speech recognition and text cleanup, with every speech model. This does not train the model. If it hears a different phrase, write an exact replacement with =&gt;.</string>
     <string name="dictionary_entries">Your entries · saved automatically</string>
     <string name="dictionary_add_multiple">Add multiple entries</string>
     <string name="dictionary_import_file">Import text file</string>
@@ -283,12 +287,13 @@
     <string name="dictionary_too_large">The dictionary import is too large. Use at most 1 MiB of text.</string>
     <string name="dictionary_import_failed">Could not read this file. Choose an accessible plain-text .txt file and try again.</string>
     <string name="manual_language_selection_toggle_subtitle">Avoids model switching delay if you have multiple languages enabled</string>
-    <string name="unpaid_futo_voice_input">Unpaid FUTO Voice Input Moonshine</string>
-    <string name="pay_for_futo_voice_input">Pay for FUTO Voice Input Moonshine</string>
+    <string name="unpaid_futo_voice_input">Do you find this app useful?</string>
+    <string name="pay_for_futo_voice_input">Support the app</string>
     <string name="already_paid_title">Already paid?</string>
     <string name="already_paid_body">If you already paid for FUTO Keyboard or FUTO Voice Input Moonshine, tap below.</string>
-    <string name="remind_later">Remind later</string>
-    <string name="remind_later_body">This will hide the reminder for the period of days entered.</string>
+    <string name="remind_later">Remind me later</string>
+    <string name="remind_days">Days</string>
+    <string name="remind_later_body">Hides the payment reminder for a number of days.</string>
     <string name="sustainable_development_title">Sustainable Development</string>
     <string name="sustainable_development_body">FUTO\'s mission is for open-source software and non-malicious software business practices to become a sustainable income source for projects and their developers. For this reason, we are in favor of users actually paying for software.</string>
     <string name="commitment_to_privacy_title">Commitment to Privacy</string>
