@@ -43,6 +43,8 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
+    env:
+      ORG_GRADLE_PROJECT_modelCatalogPublicKey: ${{ secrets.MODEL_CATALOG_PUBLIC_KEY }}
 
     steps:
       - name: Check out repository
@@ -73,6 +75,23 @@ jobs:
           EXISTING="$(git ls-remote --tags origin "refs/tags/$BETA_TAG")"
           test -z "$EXISTING"
 
+      # A published APK without the key would refuse every catalog update.
+      - name: Require the model catalog key for releases
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.beta_tag != '')
+        run: test -n "$ORG_GRADLE_PROJECT_modelCatalogPublicKey" || { echo "::error::Set the MODEL_CATALOG_PUBLIC_KEY secret."; exit 1; }
+
+      # The published catalog may move ahead of the bundled one, but never behind it.
+      - name: Validate model catalogs
+        run: |
+          python3 tools/validate_model_catalog.py app/src/main/assets/model-catalog.json
+          python3 tools/validate_model_catalog.py catalog/v1/models.json
+          python3 -c "
+          import json, sys
+          bundled, published = (json.load(open(path, encoding='utf-8'))['catalogVersion'] for path in sys.argv[1:])
+          if published < bundled:
+              sys.exit(f'Published catalog {published} is older than the bundled catalog {bundled}.')
+          " app/src/main/assets/model-catalog.json catalog/v1/models.json
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -91,8 +110,8 @@ jobs:
 
       - name: Set up pinned Rust toolchain
         run: |
-          rustup toolchain install 1.98.1 --profile minimal
-          rustup target add --toolchain 1.98.1 aarch64-linux-android
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup target add --toolchain 1.101.0 aarch64-linux-android
 
       - name: Verify Harper rules and bundle native licenses
         run: |
@@ -135,13 +154,53 @@ jobs:
             --audio app/src/androidTest/assets/redux-speech.wav > "$RUNNER_TEMP/whistle-result.json"
           jq -e '.language == "en" and (.text | contains("like the old portrait"))' "$RUNNER_TEMP/whistle-result.json"
 
+      - name: Verify Cohere Nano package and reference transcription
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/cohere-nano.gguf" \
+            'https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q4_K_M.gguf'
+          echo "96685bb54510d43e6cd7c729d02931a232466721cc4de3cec5d5d4f3438bcf81  $RUNNER_TEMP/cohere-nano.gguf" | sha256sum --check
+          cmake -S app/src/main/cpp/third_party/transcribe.cpp -B "$RUNNER_TEMP/transcribe-host" \
+            -DCMAKE_BUILD_TYPE=Release -DTRANSCRIBE_BUILD_TESTS=OFF
+          cmake --build "$RUNNER_TEMP/transcribe-host" --target transcribe-cli --parallel 4
+          "$RUNNER_TEMP/transcribe-host/bin/transcribe-cli" -m "$RUNNER_TEMP/cohere-nano.gguf" -l en \
+            app/src/androidTest/assets/redux-speech.wav | tee "$RUNNER_TEMP/cohere-nano-transcript.txt"
+          grep -qi 'like the old portrait' "$RUNNER_TEMP/cohere-nano-transcript.txt"
+          rm -rf "$RUNNER_TEMP/cohere-nano.gguf" "$RUNNER_TEMP/transcribe-host"
+
+      - name: Verify TinyASR packages and reference transcription
+        run: |
+          SOURCE=app/src/main/cpp/third_party/tinyasr
+          TINY="$RUNNER_TEMP/tinyasr"
+          mkdir -p "$TINY"
+          cargo +1.101.0 build --locked --release --features c-api --manifest-path "$SOURCE/Cargo.toml" --target-dir "$TINY/target"
+          cc -O2 -I "$SOURCE/include" tools/tinyasr_check.c "$TINY/target/release/libtinyasr.a" -lpthread -ldl -lm -o "$TINY/check"
+          fetch() {
+            curl --fail --location --retry 3 -o "$TINY/$1.gz" \
+              "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/$1.gz"
+            echo "$2  $TINY/$1.gz" | sha256sum --check
+            gunzip "$TINY/$1.gz"
+          }
+          fetch silero_vad.onnx 4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13
+          fetch en-es-it-pt.tzf 7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20
+          fetch ar.tzf ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3
+          fetch fr-de.tzf bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226
+          fetch en-ru-uk.tzf 5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53
+          SPEECH=app/src/androidTest/assets/redux-speech.wav
+          "$TINY/check" "$TINY/en-es-it-pt.tzf" "$TINY/silero_vad.onnx" "$SPEECH" en es it pt | tee "$TINY/result.txt"
+          grep -qi 'portrait' "$TINY/result.txt"
+          "$TINY/check" "$TINY/en-ru-uk.tzf" "$TINY/silero_vad.onnx" "$SPEECH" en ru uk | tee "$TINY/result.txt"
+          grep -qi 'portrait' "$TINY/result.txt"
+          # The test speech is English, so these two only prove that the packs load and offer the listed languages.
+          "$TINY/check" "$TINY/ar.tzf" "$TINY/silero_vad.onnx" "$SPEECH" ar > /dev/null
+          "$TINY/check" "$TINY/fr-de.tzf" "$TINY/silero_vad.onnx" "$SPEECH" fr de > /dev/null
+
       - name: Build APK
         env:
           ORUKEET_TEST_ARCHIVE: ${{ runner.temp }}/orukeet.tar.bz2
           WHISTLE_TEST_RUNNER: ${{ runner.temp }}/whistle-runner
           WHISTLE_TEST_MODEL: ${{ runner.temp }}/whistle.cact
         run: |
-          python3 -m unittest discover -s tools -p 'test_native_packaging.py'
+          python3 -m unittest discover -s tools -p 'test_*.py'
           ./gradlew --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' -Ps1NgramSpeculation=false :app:testStandaloneReleaseUnitTest :app:lintStandaloneRelease :app:compileDevDebugAndroidTestKotlin :app:assembleStandaloneRelease --stacktrace
           echo "APK_DIR=app/build/outputs/apk/standalone/release" >> "$GITHUB_ENV"
           echo "APK_NAME=futo-voice-input-moonshine" >> "$GITHUB_ENV"
@@ -171,6 +230,12 @@ jobs:
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/PHONON-NOTICES.txt'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libwhistle_runner.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/WHISTLE-NOTICES.txt'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtranscribe_cpp_baseline.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtranscribe_cpp_dotprod.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/COHERE-NANO-NOTICES.txt'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/model-catalog.json'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtinyasr_jni.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/TINYASR-NOTICES.txt'
           unzip -p "$APK_PATH" lib/arm64-v8a/libwhistle_runner.so > "$RUNNER_TEMP/whistle-android-runner"
           echo "02a044e15489e19fa9f4f1cd1d5943d39dc0eefc08e0ba99d36279daf2351d46  $RUNNER_TEMP/whistle-android-runner" | sha256sum --check
           printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libexecutorch.so'

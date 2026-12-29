@@ -25,8 +25,8 @@ import org.futo.voiceinput.diagnostics.DiagnosticMetric
 import org.futo.voiceinput.diagnostics.DiagnosticConfiguration
 import org.futo.voiceinput.modelNeedsDownloading
 import org.futo.voiceinput.selectedWhisperModelsForCurrentSettings
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
-import org.futo.voiceinput.recognition.RecognitionModelSelection
 import org.futo.voiceinput.recognition.RecognitionRuntimeCallbacks
 import org.futo.voiceinput.settings.*
 import java.io.File
@@ -40,8 +40,9 @@ suspend fun Context.purgeAudioHistory() = withContext(Dispatchers.IO) {
 /** Uses the current recognition model and cleanup settings, without opening the microphone. */
 suspend fun Context.retranscribeAudio(id: String, scope: LifecycleCoroutineScope): String =
     withContext(Dispatchers.IO) {
-        val selection = RecognitionModelSelection(getSetting(SPEECH_BACKEND),
-            getSetting(MOONSHINE_MODEL_VARIANT), getSetting(NEMOTRON_PROFILE), getSetting(org.futo.voiceinput.settings.ASR4ALL_VARIANT))
+        val catalog = RecognitionCatalogRepository.getInstance(this@retranscribeAudio)
+        catalog.ensureOverlayLoaded()
+        val selection = resolveSavedModelSelection(this@retranscribeAudio)
         val lifecycle = RecognitionModelLifecycle.create(filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
         val readiness = lifecycle.readiness(selection)
         val report = AppDiagnostics.session(readiness?.model?.id ?: selection.runtimeId)
@@ -64,7 +65,7 @@ suspend fun Context.retranscribeAudio(id: String, scope: LifecycleCoroutineScope
                 val loadStarted = SystemClock.elapsedRealtime()
                 runCatching { report?.event(DiagnosticEvent.MODEL_LOAD_STARTED,
                     configuration = DiagnosticConfiguration(runtime = selection.runtimeId,
-                        modelVersion = readiness?.installedModel?.version)) }
+                        modelVersion = readiness?.installedModel?.diagnosticVersion)) }
                 val backend = try {
                     lifecycle.load(this@retranscribeAudio, selection, RecognitionRuntimeCallbacks({}, {}, { null }))
                 } catch (failure: CancellationException) { throw failure
@@ -89,7 +90,7 @@ suspend fun Context.retranscribeAudio(id: String, scope: LifecycleCoroutineScope
                     check(raw.isNotBlank()) { "No speech was recognized. The audio is still saved." }
                     val finalized = TranscriptFinalizer.clean(this@retranscribeAudio, raw,
                         selection.runtimeId.toSpeechBackendType(), backend.detectedLanguage, null,
-                        getSetting(PERSONAL_DICTIONARY), report)
+                        getSetting(PERSONAL_DICTIONARY), report, catalog.resolveSelection(selection))
                     check(finalized.text.isNotBlank() || finalized.validEmpty) {
                         "No speech was recognized. The audio is still saved."
                     }

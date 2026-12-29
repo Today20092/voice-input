@@ -42,6 +42,8 @@ class TranscriptCleanupUiTest {
     @Before fun saveSettings() = runBlocking {
         saved = compose.activity.dataStore.data.first()
         compose.activity.dataStore.edit {
+            it.remove(SELECTED_MODEL_ID.key)
+            it.remove(MODEL_LANGUAGES.key)
             it[SPEECH_BACKEND.key] = "orukeet"
             it[HARPER_ENABLED.key] = false
             it[HARPER_EXPLICIT_ENGLISH.key] = false

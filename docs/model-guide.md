@@ -3,7 +3,7 @@
 [Back to the README](../README.md)
 
 
-This branch starts with included **ASR4ALL Medium** for English dictation.
+1.4.11 starts with included **ASR4ALL Medium** for English dictation.
 Orukeet remains selectable as a separate download. Existing saved choices remain
 selected. Try **Advanced settings → Model comparison**.
 We recommend comparing two or three typical passages on your own phone before
@@ -11,7 +11,7 @@ choosing a daily model. Speed, recognition quality and memory use depend on the
 device, language and speech. See the [comparison instructions](model-comparison.md).
 
 See the [bundled-model change and current S25 checks](testing/asr4all-bundled-default-2026-10-30.md)
-for this branch's offline default, migration behavior and measured comparison.
+for the offline default, migration behavior and measured comparison.
 
 ## Model Options screenshots
 
@@ -43,14 +43,23 @@ Plus models are omitted because their extra speaker features do not help this
 dictation flow. See the [implementation and S25 Ultra test report](research/ticket-26-asr4all-feasibility-2026-10-09.md)
 for pinned sources, timings and test limits.
 
+**ASR4ALL Medium Spanish** is an optional 60.1 MB download for live Spanish
+dictation. It recognizes Spanish only. It adds the closing `?` but not the opening
+`¿` or `¡`, and writes numbers as words. S1-mini and the English-only Basic text
+cleanup are skipped. It has not been tested on an Android device, and the S25
+Ultra results below cover the English models only. Developed using Basis
+Conversations 1500; see the [model card](https://huggingface.co/futo-org/asr4all-m-es/blob/0290ab55b803e8a37423a775888da10045ce933e/README.md) for the full training data list.
+
 | What you want | Try first | Next option |
 | --- | --- | --- |
 | Everyday dictation in a supported European language | Orukeet | Parakeet TDT V3 |
 | Live English text with a lighter model | Moonshine Small | Moonshine Medium, then Nemotron English |
 | Live English text with built-in formatting | ASR4ALL Small | ASR4ALL Medium or Large if your phone handles them well |
+| Live Spanish text with built-in formatting | ASR4ALL Medium Spanish, untested on Android | Nemotron 3.5 Multilingual |
 | A very small multilingual download | Whistle, experimental | Check first-run speed on your phone; it reloads each recording |
 | Live multilingual text | Nemotron 3.5 Multilingual | Orukeet if final-only text is acceptable |
 | Arabic dictation | Cohere Transcribe with Arabic selected | Whisper multilingual |
+| Arabic with a smaller download | Cohere Transcribe 2.0 Nano, experimental | TinyASR Arabic, experimental |
 | A smaller multilingual download to experiment with | Parakeet Redux | Orukeet; Redux still needs Android device validation |
 | Optional English legacy fallback | Whisper English | A live English model or Orukeet; Whisper is not required for normal English dictation |
 | Languages beyond the other models' coverage | Whisper multilingual | Check the language and model results before relying on it |
@@ -63,8 +72,9 @@ These are the options exposed by this app, not every capability of the upstream 
 | --- | --- | --- | --- | --- |
 | **Orukeet** | 25 European languages | After Stop | A Parakeet-derived model with multilingual and accent-focused adaptation; no live partials. Download separately to compare with the included English model. | [Oruk AI](https://huggingface.co/oruk/orukeet) |
 | **ASR4ALL Small** | English | Live | Smallest ASR4ALL option, with built-in PCEC punctuation, capitalization and small corrections. S1-mini is skipped. | [FUTO Small](https://huggingface.co/futo-org/asr4all-s) |
-| **ASR4ALL Medium · included default** | English | Live | Included in this branch for immediate English dictation, with built-in punctuation and capitalization. Uses more storage and processing than Small. | [FUTO Medium](https://huggingface.co/futo-org/asr4all-m) |
+| **ASR4ALL Medium · included default** | English | Live | Included by default for immediate English dictation, with built-in punctuation and capitalization. Uses more storage and processing than Small. | [FUTO Medium](https://huggingface.co/futo-org/asr4all-m) |
 | **ASR4ALL Large** | English | Live | Largest ASR4ALL option with PCEC; compare accuracy gains against the extra resource use. | [FUTO Large](https://huggingface.co/futo-org/asr4all-l) |
+| **ASR4ALL Medium Spanish** | Spanish | Live | Separate download with built-in PCEC. No opening `¿` or `¡`; numbers appear as words. S1-mini is skipped. | [FUTO Medium Spanish](https://huggingface.co/futo-org/asr4all-m-es) |
 | **Whistle, experimental** | English, German, French, Spanish, Italian, Dutch, Polish; auto-detect | After Stop | Very small download; separate CPU worker loads for every recording. Live text and manual language selection are not exposed by this app. | [Cactus Compute](https://huggingface.co/Cactus-Compute/whistle) |
 | **Phonon 2, experimental** | English | After Stop | Punctuation and capitalization; separate CPU runtime. Android performance varies and has no controlled ranking here. | [Fermion Research](https://www.fermionresearch.com/models/phonon-2/) · [app package/runtime](https://huggingface.co/eschmidbauer/phonon-2-c) |
 | **Parakeet Redux** | 25 European languages | After Stop | Compact packed ternary CPU model, about 213 MB. Android speed is unmeasured; publisher results show a noise-accuracy trade-off. | [Moondream](https://huggingface.co/moondream/parakeet-redux) · [packed GGUF](https://huggingface.co/mudler/parakeet-cpp-gguf) |
@@ -76,6 +86,8 @@ These are the options exposed by this app, not every capability of the upstream 
 | **Nemotron English** | English | Live | Choose Low latency, Balanced, or Accuracy profiles to trade update frequency against recognition context. | [NVIDIA](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) · [Sherpa-ONNX packages](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) |
 | **Nemotron 3.5 Multilingual** | 28 languages, with Auto-detect | Live | Multilingual streaming with explicit language selection or automatic detection. | [Sherpa-ONNX export](https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11) |
 | **Cohere Transcribe** | 14 languages, including Arabic and English | After Stop | Another multilingual option, particularly for Arabic. Explicit language selection; a large download and substantial memory use. | [Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026) · [INT8 export](https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01) |
+| **Cohere Transcribe 2.0 Nano, experimental** | The same 14 languages, with Auto-detect | After Stop | About one ninth of the first Cohere download. Auto-detect does not tell the app which language it heard. Android speed and accuracy are unmeasured. | [Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) · [4-bit GGUF](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) |
+| **TinyASR, experimental** | Four downloads: English/Spanish/Italian/Portuguese, Arabic, French/German, English/Russian/Ukrainian | After Stop | Small downloads. Choose one language per recording; there is no detection. Android speed and accuracy are unmeasured. | [TinyASR](https://github.com/dkaraush/tinyasr) · [model files](https://huggingface.co/TelegramMessenger/TinyASR) |
 | **Whisper · legacy** | English and multilingual options | Final after Stop; legacy decode progress may show partials | Preserves FUTO's original Whisper/GGML path as a fallback and comparison option. | [FUTO source and model integration](https://github.com/futo-org/voice-input) |
 | **S1-mini by Superwhisper** | English text | After recognition | Optional transcript cleanup, not speech recognition. Adds processing time to improve the presentation of dictated text. | [Superwhisper GGUF](https://huggingface.co/superwhisper/s1-mini-GGUF) |
 
@@ -94,8 +106,9 @@ unknown means no comparable measurement is available, not zero usage.
 | Model or variant | Download MB | Installed model files MB | Available RAM evidence |
 | --- | ---: | ---: | --- |
 | ASR4ALL Small | 38.6 | 38.6 | 273 MiB sampled app/test PSS on one S25 Ultra fixture |
-| ASR4ALL Medium | Included in this branch | 72.5 in the APK plus a recoverable private cache | 324 MiB on the same fixture |
+| ASR4ALL Medium | Included | 72.5 in the APK plus a recoverable private cache | 324 MiB on the same fixture |
 | ASR4ALL Large | 123.1 | 123.1 | 422 MiB on the same fixture |
+| ASR4ALL Medium Spanish | 60.1 | 60.1 | Unmeasured on Android |
 | Whistle | 16.9 | 16.9 | Unknown; comparison excludes its separate worker |
 | Phonon 2 | 186.6 | 255.4 | Unknown; measure sampled app RAM on your device |
 | Orukeet | 486.8 | 671.6 | Unknown across devices; use Model comparison |
@@ -107,6 +120,8 @@ unknown means no comparable measurement is available, not zero usage.
 | Parakeet Unified EN | 663.0 | 663.0 | Unknown across devices |
 | Nemotron English, each 80/160/560 ms profile | 463.9 | 661.9 | Unknown across devices; profiles have separate packages |
 | Nemotron 3.5 Multilingual | 682.2 | 682.2 | Unknown across devices |
+| Cohere Transcribe 2.0 Nano | 334.7 | 334.7 | Unmeasured on Android |
+| TinyASR, each language download | 33.2 to 35.3 | 33.2 to 35.3, unpacked to a temporary file while loading | Unmeasured on Android |
 | Whisper English-39 / -74 / -244 | Included / 81.8 / 264.5 | 43.6 / 81.8 / 264.5 | Unknown across devices |
 | Whisper multilingual tiny / base / small | 43.5 / 81.8 / 264.5 | 43.5 / 81.8 / 264.5 | Unknown across devices |
 | S1-mini, optional text cleanup | 484.2 | 484.2 | Separate from recognition; unknown across devices |
@@ -159,7 +174,7 @@ cadence, keyboard behavior, sustained heat and battery use require that check.
 
 Whistle adds a 16.9 MB final-only model for English, German, French, Spanish,
 Italian, Dutch and Polish, with automatic language detection. Download it from
-Model Options, then select it. ASR4ALL Medium is included by default in this branch.
+Model Options, then select it. ASR4ALL Medium is included by default.
 
 The app uses revision-pinned, SHA-256-checked [Cactus Whistle weights](https://huggingface.co/Cactus-Compute/whistle)
 and an unmodified [Needle ARM64 runtime](https://huggingface.co/Cactus-Compute/needle3),
@@ -176,13 +191,29 @@ recognition. The Light rating is advisory: Android speed, RAM, accuracy and
 performance on older phones have not been measured. Each recording includes a
 cold model load; the publisher's desktop timings do not measure this app.
 
+### Cohere Transcribe 2.0 Nano experimental option
+
+Nano returns text after Stop. English is selected at first; pick another of the 14
+languages, or Auto-detect, below the model in **Model Options** or in
+**Languages**. With Auto-detect, S1-mini cleanup is skipped because the app does
+not know whether the text is English. It runs on the phone's processor through
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp).
+
+### TinyASR experimental option
+
+Each TinyASR download covers one group of languages. If it has more than one,
+choose the language below the model in **Model Options** or in **Languages**.
+If you switch to a download without your saved language, the app uses the first
+language of that download. TinyASR publishes more language groups and live
+recognition; this app has four groups and final text only.
+
 ### Phonon 2 experimental option
 
 Phonon 2 produces English text after Stop, including punctuation and capitalization.
 It uses a separate pinned [phonon-2-c runtime](https://github.com/eschmidbauer/phonon-2-c)
 and [repackaged five-value weights](https://huggingface.co/eschmidbauer/phonon-2-c).
 The model card uses the same download, selection, deletion and Details controls as
-the other models. ASR4ALL Medium is included by default in this branch.
+the other models. ASR4ALL Medium is included by default.
 
 The download is 186.6 MB and the installed files total 255.4 MB. Allow at least
 442.1 MB free for installation; runtime RAM is additional. The publisher's 164 MB
@@ -204,4 +235,22 @@ Models download separately into app-private storage. The normal APK does not bun
 - **S1-mini:** about 484.2 MB for the pinned Q4_K_M model.
 - **Moonshine:** quantized assets come directly from Moonshine AI's [Small](https://download.moonshine.ai/model/small-streaming-en/quantized/streaming_config.json) and [Medium](https://download.moonshine.ai/model/medium-streaming-en/quantized/streaming_config.json) download service.
 
-The [model catalog](../app/src/main/java/org/futo/voiceinput/recognition/RecognitionModelCatalog.kt) records the app's selected packages and revisions. Linked model pages may describe newer upstream versions than the app downloads.
+### Refreshable catalog and local GGUF import
+
+Open **Model Options → Model catalog** to manage updates and local files:
+
+- **Check for new models** fetches the signed
+  [model-catalog-v1](https://github.com/Today20092/voice-input/releases/tag/model-catalog-v1)
+  prerelease over HTTPS and verifies its ECDSA P-256 signature before applying
+  new or updated entries. Unsigned, tampered, or older catalogs are rejected.
+- **Reset to built-in catalog** clears the cached remote catalog and returns to
+  the bundled baseline while keeping installed models.
+- **Import local GGUF model** probes a local `transcribe.cpp` `.gguf` file and
+  adds it to your model list. Unsupported or invalid files are rejected without
+  changing your existing models.
+
+The [canonical catalog](../catalog/v1/models.json),
+[bundled catalog](../app/src/main/assets/model-catalog.json) and
+[model catalog source](../app/src/main/java/org/futo/voiceinput/recognition/RecognitionModelCatalog.kt)
+record the app's selected packages and revisions. Linked model pages may
+describe newer upstream versions than the app downloads.

@@ -6,7 +6,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.backend.SpeechBackend
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelStore
+import org.futo.voiceinput.recognition.configString
 import java.io.File
 
 internal object ReduxNative {
@@ -16,7 +18,7 @@ internal object ReduxNative {
     external fun free(handle: Long)
 }
 
-class ReduxBackend : SpeechBackend {
+class ReduxBackend(private val model: RecognitionModel = ReduxModel.model) : SpeechBackend {
     private val mutex = Mutex()
     private var handle = 0L
 
@@ -24,16 +26,17 @@ class ReduxBackend : SpeechBackend {
         mutex.withLock {
             if (handle == 0L) {
                 val store = RecognitionModelStore(context.filesDir)
-                check(store.isInstalled(ReduxModel.model)) { "Parakeet Redux is not installed" }
-                handle = ReduxNative.load(File(store.modelDirectory(ReduxModel.model), ReduxModel.FILE_NAME).absolutePath)
-                check(handle != 0L) { "Could not load Parakeet Redux" }
+                check(store.isInstalled(model)) { "${model.displayName} is not installed" }
+                handle = ReduxNative.load(File(store.modelDirectory(model),
+                    model.configString("modelFile") ?: ReduxModel.FILE_NAME).absolutePath)
+                check(handle != 0L) { "Could not load ${model.displayName}" }
             }
         }
     }
 
     override suspend fun transcribe(samples: FloatArray): String = withContext(Dispatchers.Default) {
         mutex.withLock {
-            check(handle != 0L) { "Parakeet Redux is not loaded" }
+            check(handle != 0L) { "${model.displayName} is not loaded" }
             if (samples.isEmpty()) "" else ReduxNative.transcribe(handle, samples)
         }
     }

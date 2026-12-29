@@ -52,28 +52,29 @@ import org.futo.voiceinput.settings.ENABLE_30S_LIMIT
 import org.futo.voiceinput.settings.END_OF_SPEECH_PROFILE
 import org.futo.voiceinput.settings.IS_VAD_ENABLED
 import org.futo.voiceinput.settings.MANUAL_STOP_DRAIN_MS
-import org.futo.voiceinput.settings.MOONSHINE_MODEL_VARIANT
-import org.futo.voiceinput.settings.ASR4ALL_VARIANT
-import org.futo.voiceinput.settings.NEMOTRON_PROFILE
 import org.futo.voiceinput.settings.PARAKEET_KEEP_WARM
 import org.futo.voiceinput.settings.PARAKEET_KEEP_WARM_TIMEOUT_MS
 import org.futo.voiceinput.settings.PARAKEET_USE_VAD
 import org.futo.voiceinput.settings.PERSONAL_DICTIONARY
-import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.SpeechBackendType
 import org.futo.voiceinput.settings.getSetting
+import org.futo.voiceinput.settings.resolveSavedModelSelection
 import org.futo.voiceinput.parakeet.ParakeetEngineLease
-import org.futo.voiceinput.parakeet.parakeetUnifiedRecognitionModel
 import org.futo.voiceinput.backend.SpeechBackend
 import org.futo.voiceinput.backend.StreamingSpeechBackend
 import org.futo.voiceinput.backend.prepareRecordingFinalization
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
 import org.futo.voiceinput.recognition.RecognitionModelSelection
 import org.futo.voiceinput.recognition.RecognitionRuntimeCallbacks
+import org.futo.voiceinput.recognition.TranscriptionBehavior
 import org.futo.voiceinput.recognition.loadOrCloseOnFailure
 import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.toEndOfSpeechProfile
+import org.futo.voiceinput.settings.PREFER_BT_MIC
+import org.futo.voiceinput.settings.REQUEST_AUDIO_FOCUS
+import org.futo.voiceinput.settings.setSetting
 import java.nio.FloatBuffer
 import java.nio.ShortBuffer
 import kotlin.math.min
@@ -194,12 +195,20 @@ abstract class RecordingSession {
         failed(error)
     }
 
-    private fun observeMicrophone(activeRecorder: AudioRecord, generation: Long) {
+    private fun rememberMicrophone(preferBluetooth: Boolean) {
+        // An IME can finish right after the switch, so the write must outlive the session.
+        lifecycleScope.launch(NonCancellable) {
+            runCatching { context.setSetting(PREFER_BT_MIC, preferBluetooth) }
+        }
+    }
+
+    private fun observeMicrophone(activeRecorder: AudioRecord, generation: Long, preferBluetooth: Boolean) {
         routingHandler.post {
             if (generation != recognitionGeneration || recorder !== activeRecorder || !isRecording) return@post
             microphoneRouting?.second?.close()
             var lastCategories: List<Long>? = null
-            val routing = MicrophoneRouting(AndroidMicrophonePlatform(context, activeRecorder)) { state ->
+            val routing = MicrophoneRouting(AndroidMicrophonePlatform(context, activeRecorder),
+                ::rememberMicrophone) { state ->
                 if (generation == recognitionGeneration) {
                     // Categories only: no device IDs, names, addresses or platform exception text.
                     val categories = listOf(state.active?.kind?.ordinal?.toLong() ?: -1L,
@@ -216,7 +225,7 @@ abstract class RecordingSession {
                 }
             }
             microphoneRouting = activeRecorder to routing
-            routing.start()
+            routing.start(preferBluetooth)
         }
     }
 
@@ -489,6 +498,9 @@ abstract class RecordingSession {
         }
     }
 
+    private suspend fun modelSelection(): RecognitionModelSelection =
+        liveBenchmarkSession?.selection ?: resolveSavedModelSelection(context)
+
     internal suspend fun loadModelInner(
         loadBackend: suspend (Context, RecognitionModelSelection, RecognitionRuntimeCallbacks) -> SpeechBackend =
             { context, selection, callbacks -> modelLifecycle.load(context, selection, callbacks) }
@@ -497,18 +509,14 @@ abstract class RecordingSession {
         val report = diagnostics
         val loadStarted = SystemClock.elapsedRealtime()
         try {
-            val selection = liveBenchmarkSession?.selection ?: RecognitionModelSelection(
-                runtimeId = context.getSetting(SPEECH_BACKEND),
-                moonshineVariantId = context.getSetting(MOONSHINE_MODEL_VARIANT),
-                nemotronVariantId = context.getSetting(NEMOTRON_PROFILE),
-                asr4allVariantId = context.getSetting(ASR4ALL_VARIANT)
-            )
+            val selection = modelSelection()
             runCatching {
+                val readiness = modelLifecycle.readiness(selection)
                 report?.event(DiagnosticEvent.MODEL_LOAD_STARTED, configuration = DiagnosticConfiguration(
                     runtime = selection.runtimeId,
-                    modelVersion = modelLifecycle.readiness(selection)?.installedModel?.version,
-                    runtimeVersion = if (selection.runtimeId in setOf("parakeet", "parakeet_110m", "orukeet", "parakeet_unified", "nemotron", "cohere"))
-                        BuildConfig.SHERPA_ONNX_VERSION else null,
+                    modelVersion = readiness?.installedModel?.diagnosticVersion,
+                    runtimeVersion = BuildConfig.SHERPA_ONNX_VERSION
+                        .takeIf { readiness?.model?.engine?.startsWith("sherpa_") == true },
                     language = forcedLanguage.takeIf { selection.runtimeId == "whisper_ggml" }
                 ))
             }
@@ -604,28 +612,25 @@ abstract class RecordingSession {
         loading()
 
         lifecycleScope.launch {
-            val backendType = (liveBenchmarkSession?.selection?.runtimeId ?: context.getSetting(SPEECH_BACKEND)).toSpeechBackendType()
+            val selection = modelSelection()
+            val backendType = selection.runtimeId.toSpeechBackendType()
             diagnostics?.end(DiagnosticEvent.SESSION_RESET)
             diagnosticSamplingJob?.cancel()
             personalVocabulary = if (liveBenchmarkSession != null) "" else context.getSetting(PERSONAL_DICTIONARY)
-            val readiness = RecognitionModelLifecycle.create(
+            val lifecycle = RecognitionModelLifecycle.create(
                 context.filesDir,
                 BuildConfig.BUNDLE_PARAKEET_MODEL
-            ).readiness(
-                liveBenchmarkSession?.selection ?: RecognitionModelSelection(
-                    runtimeId = backendType.id,
-                    moonshineVariantId = context.getSetting(MOONSHINE_MODEL_VARIANT),
-                    nemotronVariantId = context.getSetting(NEMOTRON_PROFILE),
-                    asr4allVariantId = context.getSetting(ASR4ALL_VARIANT)
-                )
             )
+            var readiness = lifecycle.readiness(selection)
+            if (readiness?.isReady == false) {
+                // An older installed version is only recognized once the installed manifests are read.
+                RecognitionCatalogRepository.getInstance(context).ensureOverlayLoaded()
+                readiness = lifecycle.readiness(selection)
+            }
             selectedManagedModel = readiness?.model
-            selectedModelName = readiness?.model?.displayName?.let { name ->
-                if (backendType == SpeechBackendType.Nemotron && !name.startsWith("Nemotron")) {
-                    "Nemotron $name"
-                } else {
-                    name
-                }
+            selectedModelName = readiness?.model?.let { model ->
+                if (model.displayName.startsWith(model.familyGroup)) model.displayName
+                else "${model.familyGroup} ${model.displayName}"
             }
             val report = AppDiagnostics.session(readiness?.model?.id ?: backendType.id)
             diagnostics = report
@@ -645,10 +650,7 @@ abstract class RecordingSession {
                 return@launch
             }
             streamingAudio.reset(
-                backendType == SpeechBackendType.ParakeetUnified ||
-                    backendType == SpeechBackendType.Nemotron ||
-                    backendType == SpeechBackendType.Asr4all ||
-                    backendType == SpeechBackendType.Moonshine
+                readiness?.model?.let { it.transcription != TranscriptionBehavior.FINAL_ONLY } ?: false
             )
             if (backendType == SpeechBackendType.WhisperGGML) {
                     val requiredModels = liveBenchmarkSession?.model?.whisper?.let { listOf(it) }
@@ -699,6 +701,8 @@ abstract class RecordingSession {
     private fun startRecordingWithModelSession() {
         val generation = recognitionGeneration
         lifecycleScope.launch {
+            val preferBluetooth = context.getSetting(PREFER_BT_MIC)
+            val pauseMedia = context.getSetting(REQUEST_AUDIO_FOCUS)
             val lease = try { modelLifecycle.acquireSession(selectedManagedModel) } catch (failure: Exception) {
                 failRecognition(failure, generation)
                 return@launch
@@ -710,14 +714,14 @@ abstract class RecordingSession {
                 }
             }
             if (!current) { lease?.close(); return@launch }
-            try { startRecording() } catch (failure: Throwable) {
+            try { startRecording(preferBluetooth, pauseMedia) } catch (failure: Throwable) {
                 releaseModelSession(generation)
                 throw failure
             }
         }
     }
 
-    private fun startRecording(numTries: Int = 0) {
+    private fun startRecording(preferBluetooth: Boolean, pauseMedia: Boolean, numTries: Int = 0) {
         val report = diagnostics
         if (BuildConfig.DEBUG) Log.d("WaveformTiming", "recorder_requested t=${SystemClock.elapsedRealtime()}")
         if (isRecording) {
@@ -750,7 +754,7 @@ abstract class RecordingSession {
                     throw IllegalStateException("AudioRecord could not be initialized in 32 tries")
                 }
 
-                return startRecording(numTries + 1)
+                return startRecording(preferBluetooth, pauseMedia, numTries + 1)
             }
 
             try {
@@ -770,9 +774,9 @@ abstract class RecordingSession {
             val evidence = CaptureEvidence()
             captureEvidence = captureGeneration to evidence
 
-            focusAudio()
+            if (pauseMedia) focusAudio()
             isRecording = true
-            observeMicrophone(activeRecorder, captureGeneration)
+            observeMicrophone(activeRecorder, captureGeneration, preferBluetooth)
 
             (backend as? StreamingSpeechBackend)?.let(::startStreaming)
 
@@ -787,7 +791,7 @@ abstract class RecordingSession {
             recorderJob = lifecycleScope.launch {
                 withContext(Dispatchers.Default) {
                     canExpandSpace = context.getSetting(ENABLE_30S_LIMIT) == false
-                    val backendType = (liveBenchmarkSession?.selection?.runtimeId ?: context.getSetting(SPEECH_BACKEND)).toSpeechBackendType()
+                    val backendType = modelSelection().runtimeId.toSpeechBackendType()
                     val shouldUseVad = context.getSetting(IS_VAD_ENABLED) &&
                         (backendType != SpeechBackendType.Parakeet || context.getSetting(PARAKEET_USE_VAD))
                     val endOfSpeechProfile = context.getSetting(END_OF_SPEECH_PROFILE).toEndOfSpeechProfile()
@@ -795,7 +799,8 @@ abstract class RecordingSession {
                         "vadEnabled" to shouldUseVad.toString(), "endOfSpeechProfile" to endOfSpeechProfile.toString(),
                         "durationLimit" to if (canExpandSpace) "180 seconds for benchmark" else "30 seconds",
                         "cleanup" to "disabled; ASR4ALL inseparable built-in processing disclosed",
-                        "language" to "en", "personalVocabulary" to "disabled"))
+                        "language" to (liveBenchmarkSession?.model?.defaultLanguage ?: "en"),
+                        "personalVocabulary" to "disabled"))
 
                     var hasTalked = false
                     var anyNoiseAtAll = false
@@ -1122,7 +1127,7 @@ abstract class RecordingSession {
     ) {
         val drainMs = RecordingSessionPolicy.tailDrainMs(
             reason,
-            context.getSetting(SPEECH_BACKEND).toSpeechBackendType(),
+            resolveSavedModelSelection(context).runtimeId.toSpeechBackendType(),
             context.getSetting(MANUAL_STOP_DRAIN_MS)
         )
         captureEvidence?.takeIf { it.first == captureGeneration }?.second?.drainRequestedMs = drainMs
@@ -1222,7 +1227,8 @@ abstract class RecordingSession {
         runBackend ?: throw IllegalStateException("Model did not load for this recognition")
 
         val finalStopReason = stopReason
-        val backendType = (liveBenchmarkSession?.selection?.runtimeId ?: context.getSetting(SPEECH_BACKEND)).toSpeechBackendType()
+        val selection = modelSelection()
+        val backendType = selection.runtimeId.toSpeechBackendType()
         val vadEnabled = context.getSetting(IS_VAD_ENABLED) &&
             (backendType != SpeechBackendType.Parakeet || context.getSetting(PARAKEET_USE_VAD))
         val sampleCount = floatSamples.position()
@@ -1260,6 +1266,7 @@ abstract class RecordingSession {
             saveBackupTranscript(savedAudioId, rawText)
             val finalized = TranscriptFinalizer.clean(context, rawText, backendType,
                 runBackend.detectedLanguage, forcedLanguage, personalVocabulary, report,
+                model = RecognitionCatalogRepository.getInstance(context).resolveSelection(selection),
                 onCleaning = { withContext(Dispatchers.Main) { cleaning() } })
             validEmpty = finalized.validEmpty
             transcriptCapture = finalized.capture

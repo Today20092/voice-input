@@ -21,7 +21,8 @@ enum class DiagnosticEvent {
     DOWNLOAD_STARTED, DOWNLOAD_FAILED, DOWNLOAD_FINISHED, DOWNLOAD_CANCELLED,
     RESOURCE_SAMPLE, MANAGED_CRASH, PROCESS_EXIT, RETRANSCRIPTION_FINISHED, WAVEFORM_FIRST_FRAME,
     MICROPHONE_ROUTE_CHANGED, KEYBOARD_SWITCH_FAILED, CAPTURE_SUMMARY, NO_SPEECH,
-    HISTORY_OPERATION_FAILED, MODEL_OPERATION_FAILED
+    HISTORY_OPERATION_FAILED, MODEL_OPERATION_FAILED,
+    CATALOG_REFRESH_STARTED, CATALOG_REFRESH_FINISHED, CATALOG_REFRESH_FAILED
 }
 
 @Serializable
@@ -32,7 +33,8 @@ enum class DiagnosticMetric {
     EXIT_REASON, EXIT_STATUS, EXIT_TIMESTAMP, RSS_KB, CLEANUP_PROCESS, RETRANSCRIPTION,
     MICROPHONE_ACTIVE, MICROPHONE_PENDING, MICROPHONE_FAILURE, CAPTURED_SAMPLES, VAD_FRAMES,
     VAD_SPEECH_FRAMES, DRAIN_SAMPLES, ZERO_READS, READ_FAILURES, STOPPING_SILENCE_FRAMES,
-    OPERATION, EXPECTED_BYTES, RESOURCE_UNAVAILABLE, DRAIN_REQUESTED_MS
+    OPERATION, EXPECTED_BYTES, RESOURCE_UNAVAILABLE, DRAIN_REQUESTED_MS,
+    CATALOG_VERSION, MODEL_COUNT, SKIPPED_INCOMPATIBLE_COUNT, FAILURE_KIND
 }
 
 @Serializable
@@ -104,13 +106,15 @@ class DiagnosticStore(
     private val now: () -> Long = System::currentTimeMillis,
     private val maxBytes: Long = MAX_BYTES,
     private val retentionMs: Long = RETENTION_MS,
-    private val knownModels: Set<String> = emptySet()
+    /** Asked per record, because a downloaded catalog can add models while the app runs. */
+    private val isKnownModel: (String) -> Boolean = { false }
 ) {
     companion object {
         const val MAX_BYTES = 10L * 1024 * 1024
         const val RETENTION_MS = 7L * 24 * 60 * 60 * 1000
         const val DETAILED_MS = 30L * 60 * 1000
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+        private val modelId = Regex("^[a-z0-9][a-z0-9._-]{0,63}$")
     }
 
     private val policyFile get() = File(directory, "policy.json")
@@ -165,7 +169,7 @@ class DiagnosticStore(
             it.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))
         }
         val record = DiagnosticRecord(schemaVersion = 2, timestampMs = now(), event = event, sessionId = safeSession,
-            model = model?.takeIf(knownModels::contains), metrics = metrics,
+            model = model?.takeIf { modelId.matches(it) && isKnownModel(it) }, metrics = metrics,
             failure = error?.let(DiagnosticFailure::from), collectorId = collectorId, sequence = ++sequence,
             collectionMode = if (detailedRemainingMs() > 0) DiagnosticCollectionMode.Detailed else DiagnosticCollectionMode.Standard,
             configuration = configuration?.sanitized(),

@@ -1,5 +1,10 @@
 package org.futo.voiceinput.settings.pages
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,10 +34,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -46,7 +54,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.MULTILINGUAL_MODELS
@@ -61,27 +72,29 @@ import org.futo.voiceinput.settings.DISMISS_MIGRATION_TIP
 import org.futo.voiceinput.settings.ENABLE_MULTILINGUAL
 import org.futo.voiceinput.settings.ENGLISH_MODEL_INDEX
 import org.futo.voiceinput.settings.MODELS_MIGRATED
-import org.futo.voiceinput.settings.MOONSHINE_MODEL_VARIANT
-import org.futo.voiceinput.settings.ASR4ALL_VARIANT
-import org.futo.voiceinput.settings.NEMOTRON_PROFILE
 import org.futo.voiceinput.settings.MULTILINGUAL_MODEL_INDEX
-import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SettingsViewModel
-import org.futo.voiceinput.settings.SpeechBackendType
 import org.futo.voiceinput.settings.Tip
-import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.useDataStore
-import org.futo.voiceinput.settings.useDataStoreValueNullable
+import org.futo.voiceinput.settings.useModelSelection
 import org.futo.voiceinput.startModelDownloadActivity
-import org.futo.voiceinput.recognition.RecognitionModelCatalog
+import org.futo.voiceinput.recognition.CatalogRefreshFailureKind
+import org.futo.voiceinput.recognition.CatalogRefreshResult
+import org.futo.voiceinput.recognition.CatalogSource
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
 import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelSelection
 import org.futo.voiceinput.recognition.RecognitionModelReadiness
 import org.futo.voiceinput.recognition.RecognitionModelRepairReason
+import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
 import org.futo.voiceinput.recognition.updateRecognitionModelSelection
+import org.futo.voiceinput.transcribecpp.LocalGgufImportResult
+import org.futo.voiceinput.transcribecpp.LocalGgufImportStore
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 private fun observeModelReadinessChanges(): Long {
@@ -101,20 +114,15 @@ private fun observeModelReadinessChanges(): Long {
 fun modelsSubtitle(): String? {
     observeModelReadinessChanges()
     val context = LocalContext.current
-    val (backend, _) = useDataStore(SPEECH_BACKEND)
-    val (moonshineVariantId, _) = useDataStore(MOONSHINE_MODEL_VARIANT)
-    val (nemotronProfileId, _) = useDataStore(NEMOTRON_PROFILE)
-    val (asr4allVariantId, _) = useDataStore(ASR4ALL_VARIANT)
+    val selection = useModelSelection() ?: return null
     val (englishModelIndex, _) = useDataStore(ENGLISH_MODEL_INDEX)
     val (multilingualModelIndex, _) = useDataStore(MULTILINGUAL_MODEL_INDEX)
     val (multilingualEnabled, _) = useDataStore(ENABLE_MULTILINGUAL)
     val readiness = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
-    }.readiness(
-        RecognitionModelSelection(backend, moonshineVariantId, nemotronProfileId, asr4allVariantId)
-    )
+    }.readiness(selection)
     val selected = selectedRecognitionModelSummary(
-        runtimeId = backend,
+        runtimeId = selection.runtimeId,
         managedModel = readiness?.model,
         englishModel = ENGLISH_MODELS[englishModelIndex.coerceIn(ENGLISH_MODELS.indices)],
         multilingualModel = MULTILINGUAL_MODELS[multilingualModelIndex.coerceIn(MULTILINGUAL_MODELS.indices)],
@@ -123,7 +131,7 @@ fun modelsSubtitle(): String? {
     val updateDismissed = readiness?.optionalUpgrade?.let {
         context.getSharedPreferences("model_upgrade_notices", 0).getBoolean("${it.id}@${it.version}", false)
     } ?: false
-    return if (backend.toSpeechBackendType() != SpeechBackendType.WhisperGGML &&
+    return if (selection.runtimeId != WHISPER_MODEL_ID &&
         readiness?.isReady != true
     ) {
         "$selected • Download required"
@@ -139,30 +147,26 @@ fun ManagedRecognitionModelCatalog() {
     observeModelReadinessChanges()
     val context = LocalContext.current
     // Wait for the saved selection before initializing which family is open.
-    val backend = useDataStoreValueNullable(SPEECH_BACKEND.key, SPEECH_BACKEND.default) ?: return
-    val moonshineVariant = useDataStore(MOONSHINE_MODEL_VARIANT)
-    val nemotronProfile = useDataStore(NEMOTRON_PROFILE)
-    val asr4allVariant = useDataStore(ASR4ALL_VARIANT)
+    val selection = useModelSelection() ?: return
+    val catalog by remember(context) { RecognitionCatalogRepository.getInstance(context).current }.collectAsState()
     val englishIndex = useDataStore(ENGLISH_MODEL_INDEX).value.coerceIn(ENGLISH_MODELS.indices)
     val multilingualIndex = useDataStore(MULTILINGUAL_MODEL_INDEX).value.coerceIn(MULTILINGUAL_MODELS.indices)
     val multilingualEnabled = useDataStore(ENABLE_MULTILINGUAL).value
     val modelLifecycle = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }
-    val selectedModel = modelLifecycle.readiness(
-        RecognitionModelSelection(backend, moonshineVariant.value, nemotronProfile.value, asr4allVariant.value)
-    )?.model
+    val selectedModel = modelLifecycle.readiness(selection)?.model
     val selectedModelId = selectedModel?.id
     val selectedSummary = selectedRecognitionModelSummary(
-        backend, selectedModel, ENGLISH_MODELS[englishIndex],
+        selection.runtimeId, selectedModel, ENGLISH_MODELS[englishIndex],
         MULTILINGUAL_MODELS[multilingualIndex], multilingualEnabled
     )
 
-    modelFamiliesForDisplay().forEach { (family, cards) ->
+    modelFamiliesForDisplay(catalog.cards).forEach { (family, cards) ->
         key(family) {
             val selected = cards.any { card ->
                 card.models.any { it.id == selectedModelId } ||
-                    (card.id == "whisper" && backend == card.runtimeId)
+                    (card.id == "whisper" && selection.runtimeId == card.runtimeId)
             }
             val expanded = rememberSaveable { mutableStateOf(selected) }
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -254,10 +258,12 @@ private fun ManagedRecognitionModelItem(
     val selected = selectedModelId == model.id
     val presentation = presentRecognitionModel(readiness?.installedModel ?: model, installed, selected)
     val showDetails = remember { mutableStateOf(false) }
-    val selectOrDownload = {
+    val needsImport = !installed && model.localImported
+    var deleteError by remember(model.id) { mutableStateOf<String?>(null) }
+    val selectOrDownload: () -> Unit = {
         if (installed) {
             modelLifecycle.select(model, context::updateRecognitionModelSelection)
-        } else {
+        } else if (!needsImport) {
             context.startRecognitionModelDownloadActivity(model)
         }
     }
@@ -274,15 +280,27 @@ private fun ManagedRecognitionModelItem(
                     Text("Update")
                 }
             }
-            if (installed && !bundled) {
+            if (needsImport) Text("Import the file again in Model catalog below.", style = MaterialTheme.typography.bodyMedium)
+            if ((installed || model.localImported) && !bundled) {
                 TextButton(
                     enabled = !selected,
                     onClick = {
+                        deleteError = null
                         lifecycleOwner.lifecycleScope.launch {
-                            modelLifecycle.delete(model, selectedModelId)
+                            try {
+                                modelLifecycle.delete(model, selectedModelId)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                deleteError = "The model could not be deleted. It may be in use. Try again later."
+                            }
                         }
                     }
                 ) { Text(if (selected) "Selected" else "Delete") }
+            }
+            deleteError?.let {
+                Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -333,7 +351,7 @@ fun WhisperModelRadio(
             presentation = presentation,
             selected = whisperSelected && variantSelected && modelIndex.value == index,
             onSelect = {
-                context.updateRecognitionModelSelection(RecognitionModelSelection("whisper_ggml"))
+                context.updateRecognitionModelSelection(RecognitionModelSelection(WHISPER_MODEL_ID))
                 if (modelIndex.value == index && needsDownload) {
                     context.startModelDownloadActivity(listOf(model))
                 } else {
@@ -446,14 +464,12 @@ fun RecognitionModelNotice(
 private fun SelectedRecognitionModelNotice() {
     observeModelReadinessChanges()
     val context = LocalContext.current
-    val backend = useDataStore(SPEECH_BACKEND).value
-    val moonshine = useDataStore(MOONSHINE_MODEL_VARIANT).value
-    val nemotron = useDataStore(NEMOTRON_PROFILE).value
-    val asr4all = useDataStore(ASR4ALL_VARIANT).value
+    val selection = useModelSelection() ?: return
+    val backend = selection.runtimeId
     val lifecycle = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }
-    val readiness = lifecycle.readiness(RecognitionModelSelection(backend, moonshine, nemotron, asr4all))
+    val readiness = lifecycle.readiness(selection)
     val successor = readiness?.optionalUpgrade
     val key = successor?.let { "${it.id}@${it.version}" }
     val preferences = remember(context) { context.getSharedPreferences("model_upgrade_notices", 0) }
@@ -473,9 +489,13 @@ private fun SelectedRecognitionModelNotice() {
             val needsDownload = readiness?.isReady == false ||
                 (backend == "whisper_ggml" && legacyDownloads.isNotEmpty())
             val repair = readiness?.repairReason == RecognitionModelRepairReason.INVALID_OR_INCOMPATIBLE
-            Text(if (repair) "Repair needed" else if (needsDownload) "Download needed" else "Ready to use",
+            val needsImport = readiness != null && !readiness.isReady && readiness.model.localImported
+            Text(if (needsImport) "Import needed" else if (repair) "Repair needed"
+                else if (needsDownload) "Download needed" else "Ready to use",
                 style = MaterialTheme.typography.bodyMedium)
-            if (needsDownload) {
+            if (needsImport) {
+                Text("Import the file again in Model catalog below.")
+            } else if (needsDownload) {
                 Button(onClick = {
                     if (readiness != null) context.startRecognitionModelDownloadActivity(readiness.model)
                     else context.startModelDownloadActivity(legacyDownloads)
@@ -495,14 +515,137 @@ private fun SelectedRecognitionModelNotice() {
     }
 }
 
+private fun catalogRefreshMessage(result: CatalogRefreshResult): String = when (result) {
+    is CatalogRefreshResult.Updated -> {
+        val changes = listOfNotNull(
+            result.addedCount.takeIf { it > 0 }?.let { if (it == 1) "1 new model" else "$it new models" },
+            result.updatedCount.takeIf { it > 0 }?.let { if (it == 1) "1 changed model" else "$it changed models" })
+        if (changes.isEmpty()) "The catalog is up to date. There are no new models."
+        else "Catalog updated: ${changes.joinToString(" and ")}."
+    }
+    is CatalogRefreshResult.NotModified -> "The catalog is up to date. There are no new models."
+    is CatalogRefreshResult.Failed -> when (result.kind) {
+        CatalogRefreshFailureKind.NETWORK ->
+            "Could not reach the model catalog. Check your connection and try again."
+        CatalogRefreshFailureKind.HTTP -> "The model catalog is not available right now. Try again later."
+        CatalogRefreshFailureKind.SIZE_LIMIT -> "The downloaded catalog is too large, so it was not used."
+        CatalogRefreshFailureKind.SIGNATURE ->
+            "The downloaded catalog could not be verified, so it was not used."
+        CatalogRefreshFailureKind.SCHEMA -> "This app version cannot use the downloaded catalog."
+        CatalogRefreshFailureKind.IO -> "The catalog could not be saved. Check your free storage and try again."
+        CatalogRefreshFailureKind.UNAVAILABLE -> "Catalog updates are not available in this app."
+    }
+}
+
+private fun Context.documentName(uri: Uri): String? = runCatching {
+    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+}.getOrNull()
+
+@Composable
+private fun ModelCatalogSection() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val repository = remember(context) { RecognitionCatalogRepository.getInstance(context) }
+    val catalog by repository.current.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun runTask(progress: String, failure: String, action: suspend () -> String) {
+        if (busy) return
+        busy = true
+        message = progress
+        lifecycleOwner.lifecycleScope.launch {
+            try {
+                message = action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                message = failure
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runTask("Importing the model. Keep this screen open.", "The selected file could not be imported.") {
+            val result = withContext(Dispatchers.IO) {
+                LocalGgufImportStore(context.filesDir).importFromUri(context, uri, context.documentName(uri))
+            }
+            when (result) {
+                is LocalGgufImportResult.Imported -> {
+                    repository.reloadInstalledModels()
+                    RecognitionModelLifecycle.publishChange()
+                    "Imported ${result.model.displayName}. You can find it under ${result.model.familyGroup}."
+                }
+                is LocalGgufImportResult.Rejected -> "The model was not imported. ${result.reason}"
+            }
+        }
+    }
+
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Model catalog", modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium)
+        val source = if (catalog.source == CatalogSource.BUNDLED) "Built-in" else "Updated"
+        Text("$source catalog (v${catalog.catalogVersion})", style = MaterialTheme.typography.bodyMedium)
+        catalog.lastCheckedEpochMs?.let {
+            Text("Last checked: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val skipped = catalog.skippedIncompatibleCount
+        if (skipped > 0) {
+            Text(if (skipped == 1) "1 newer model requires an app update."
+                else "$skipped newer models require an app update.", style = MaterialTheme.typography.bodyMedium)
+        }
+        OutlinedButton(
+            enabled = !busy,
+            onClick = {
+                runTask("Checking for new models.", "The check did not finish. Try again.") {
+                    val result = repository.refresh()
+                    RecognitionModelLifecycle.publishChange()
+                    catalogRefreshMessage(result)
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Check for new models") }
+        OutlinedButton(
+            enabled = !busy,
+            onClick = {
+                // Some devices have no app that can open documents.
+                runCatching { importer.launch(arrayOf("*/*")) }
+                    .onFailure { message = "No file picker is available on this device." }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Import local GGUF model") }
+        if (catalog.source != CatalogSource.BUNDLED) {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    runTask("Resetting the catalog.", "The catalog could not be reset. Try again.") {
+                        repository.clearRemoteCache()
+                        RecognitionModelLifecycle.publishChange()
+                        "Using the built-in catalog. Installed models were kept."
+                    }
+                }
+            ) { Text("Reset to built-in catalog") }
+        }
+        message?.let {
+            Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
 @Composable
 @Preview
 fun ModelsScreen(
     settingsViewModel: SettingsViewModel = viewModel(),
     navController: NavHostController = rememberNavController()
 ) {
-    val (backend, _) = useDataStore(SPEECH_BACKEND)
-    val whisperSelected = backend.toSpeechBackendType() == SpeechBackendType.WhisperGGML
+    val whisperSelected = useModelSelection()?.runtimeId == WHISPER_MODEL_ID
 
     NeedsMigration()
 
@@ -523,6 +666,7 @@ fun ModelsScreen(
         }
 
         ManagedRecognitionModelCatalog()
+        ModelCatalogSection()
     }
 }
 

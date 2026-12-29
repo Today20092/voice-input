@@ -13,14 +13,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.backend.SpeechBackend
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.recognition.RecognitionModelStore
-import org.futo.voiceinput.settings.COHERE_LANGUAGE
-import org.futo.voiceinput.settings.getSetting
+import org.futo.voiceinput.recognition.configFile
+import org.futo.voiceinput.recognition.configFlag
+import org.futo.voiceinput.recognition.configInt
+import org.futo.voiceinput.settings.getModelLanguage
 import java.io.File
 
 private const val SAMPLE_RATE = 16_000
-private const val MAX_CHUNK_SAMPLES = 35 * SAMPLE_RATE
+private const val DEFAULT_CHUNK_SECONDS = 35
 
 internal interface CohereDecoder {
     fun transcribe(samples: FloatArray): String
@@ -28,13 +31,15 @@ internal interface CohereDecoder {
 }
 
 class CohereBackend internal constructor(
+    private val model: RecognitionModel = RecognitionModelCatalog.cohereTranscribe,
     private val languageOverride: String? = null,
     private val decoderFactory: (File, String) -> CohereDecoder = { directory, language ->
-        SherpaCohereDecoder(directory, language)
+        SherpaCohereDecoder(directory, language, model)
     }
 ) : SpeechBackend {
     private val mutex = Mutex()
     private var decoder: CohereDecoder? = null
+    private val chunkSamples = (model.configInt("chunkSeconds") ?: DEFAULT_CHUNK_SECONDS) * SAMPLE_RATE
 
     // Cohere does not detect language. Report the explicit language used for this run
     // so English-only transcript cleanup also behaves correctly for saved recordings.
@@ -43,13 +48,12 @@ class CohereBackend internal constructor(
 
     override suspend fun load(context: Context) {
         val store = RecognitionModelStore(context.filesDir)
-        load(store.modelDirectory(RecognitionModelCatalog.cohereTranscribe),
-            languageOverride ?: context.getSetting(COHERE_LANGUAGE))
+        load(store.modelDirectory(model), languageOverride ?: context.getModelLanguage(model))
     }
 
     internal suspend fun load(directory: File, language: String) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            val languageCode = language.toCohereLanguage().id
+            val languageCode = model.languagePolicy.normalizeLanguage(language)
             if (decoder != null && detectedLanguage != languageCode) {
                 decoder?.close()
                 decoder = null
@@ -63,20 +67,7 @@ class CohereBackend internal constructor(
     override suspend fun transcribe(samples: FloatArray): String = withContext(Dispatchers.Default) {
         mutex.withLock {
             val activeDecoder = checkNotNull(decoder) { "Cohere Transcribe is not loaded" }
-            val text = StringBuilder()
-            var start = 0
-            while (start < samples.size) {
-                currentCoroutineContext().ensureActive()
-                val end = cohereChunkEnd(samples, start)
-                val chunk = if (start == 0 && end == samples.size) samples else samples.copyOfRange(start, end)
-                val result = activeDecoder.transcribe(chunk).trim()
-                if (result.isNotEmpty()) {
-                    if (text.isNotEmpty()) text.append(' ')
-                    text.append(result)
-                }
-                start = end
-            }
-            text.toString()
+            transcribeInChunks(samples, chunkSamples) { activeDecoder.transcribe(it) }
         }
     }
 
@@ -90,15 +81,35 @@ class CohereBackend internal constructor(
     }
 }
 
+/** Splits audio that is longer than [maxSamples] and joins the text. transcribe.cpp models use this too. */
+internal suspend fun transcribeInChunks(
+    samples: FloatArray, maxSamples: Int, transcribe: suspend (FloatArray) -> String
+): String {
+    val text = StringBuilder()
+    var start = 0
+    while (start < samples.size) {
+        currentCoroutineContext().ensureActive()
+        val end = quietChunkEnd(samples, start, maxSamples)
+        val chunk = if (start == 0 && end == samples.size) samples else samples.copyOfRange(start, end)
+        val result = transcribe(chunk).trim()
+        if (result.isNotEmpty()) {
+            if (text.isNotEmpty()) text.append(' ')
+            text.append(result)
+        }
+        start = end
+    }
+    return text.toString()
+}
+
 // Match the reference processor's bounded input length, preferring a quiet 100 ms
 // window in the last five seconds. Adjacent chunks preserve every sample exactly once.
-internal fun cohereChunkEnd(samples: FloatArray, start: Int): Int {
-    if (samples.size - start <= MAX_CHUNK_SAMPLES) return samples.size
-    val limit = start + MAX_CHUNK_SAMPLES
+internal fun quietChunkEnd(samples: FloatArray, start: Int, maxSamples: Int): Int {
+    if (samples.size - start <= maxSamples) return samples.size
+    val limit = start + maxSamples
     val window = SAMPLE_RATE / 10
     var quietest = Double.POSITIVE_INFINITY
     var split = limit
-    for (offset in limit - 5 * SAMPLE_RATE until limit step window) {
+    for (offset in limit - minOf(5 * SAMPLE_RATE, maxSamples / 2) until limit step window) {
         var energy = 0.0
         for (index in offset until offset + window) {
             energy += samples[index].toDouble() * samples[index]
@@ -111,19 +122,19 @@ internal fun cohereChunkEnd(samples: FloatArray, start: Int): Int {
     return split
 }
 
-private class SherpaCohereDecoder(directory: File, language: String) : CohereDecoder {
+private class SherpaCohereDecoder(directory: File, language: String, model: RecognitionModel) : CohereDecoder {
     private val recognizer = OfflineRecognizer(
         config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 128, dither = 0.0f),
             modelConfig = OfflineModelConfig(
                 cohereTranscribe = OfflineCohereTranscribeModelConfig(
-                    encoder = File(directory, "encoder.int8.onnx").absolutePath,
-                    decoder = File(directory, "decoder.int8.onnx").absolutePath,
+                    encoder = File(directory, model.configFile("encoder")).absolutePath,
+                    decoder = File(directory, model.configFile("decoder")).absolutePath,
                     language = language,
-                    usePunct = true,
-                    useItn = true
+                    usePunct = model.configFlag("usePunct") ?: true,
+                    useItn = model.configFlag("useItn") ?: true
                 ),
-                tokens = File(directory, "tokens.txt").absolutePath,
+                tokens = File(directory, model.configFile("tokens")).absolutePath,
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
                 provider = "cpu"
             )

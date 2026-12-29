@@ -5,6 +5,7 @@ import android.os.SystemClock
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeout
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.settings.LANGUAGE_TOGGLES
 import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
 import org.futo.voiceinput.settings.NEMOTRON_PROFILE
@@ -18,6 +19,7 @@ import org.futo.voiceinput.settings.S1_MINI_STRUCTURE
 import org.futo.voiceinput.settings.S1_MINI_STYLING
 import org.futo.voiceinput.settings.S1_MINI_WARM_DURATION
 import org.futo.voiceinput.settings.SpeechBackendType
+import org.futo.voiceinput.settings.getModelLanguage
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.settings.toS1MiniContext
 import org.futo.voiceinput.settings.toS1MiniRuntime
@@ -45,14 +47,18 @@ object S1MiniTranscriptCleaner {
         backend: SpeechBackendType,
         detectedLanguage: String?,
         forcedLanguage: String?,
+        model: RecognitionModel? = null,
         onCleaning: suspend () -> Unit
     ): S1MiniCleanupResult {
-        if (backend == SpeechBackendType.Asr4all) {
+        if (model?.hasBuiltInCleanup ?: (backend == SpeechBackendType.Asr4all)) {
             return S1MiniCleanupResult(rawTranscript, false, fallbackCategory = "built_in_cleanup_bypass")
         }
-        if (!context.getSetting(S1_MINI_ENABLED)) return S1MiniCleanupResult(rawTranscript, false)
+        // Never prompt the model with nothing: any text it returned would be inserted as dictation.
+        if (rawTranscript.isBlank() || !context.getSetting(S1_MINI_ENABLED)) return S1MiniCleanupResult(rawTranscript, false)
 
-        val english = S1MiniEnglishGate.isEstablishedEnglish(
+        val english = if (model != null) S1MiniEnglishGate.isEstablishedEnglish(
+            model, detectedLanguage, forcedLanguage, context.getModelLanguage(model)
+        ) else S1MiniEnglishGate.isEstablishedEnglish(
             backend = backend,
             detectedLanguage = detectedLanguage,
             forcedLanguage = forcedLanguage,

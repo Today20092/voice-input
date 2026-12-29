@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
@@ -56,7 +57,7 @@ import org.futo.voiceinput.diagnostics.DiagnosticEvent
 import org.futo.voiceinput.diagnostics.DiagnosticMetric
 import org.futo.voiceinput.diagnostics.DiagnosticSession
 import org.futo.voiceinput.recognition.RecognitionModel
-import org.futo.voiceinput.recognition.RecognitionModelCatalog
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
 import org.futo.voiceinput.recognition.updateRecognitionModelSelection
 import org.futo.voiceinput.s1.EXTRA_ENABLE_S1_MINI_AFTER_DOWNLOAD
@@ -115,9 +116,15 @@ fun Intent.putRecognitionModel(model: RecognitionModel) {
     }
 }
 
-internal fun Intent.refreshRecognitionModel(): RecognitionModel? =
+/** Null when the catalog does not list the model; the request then keeps the verified files it already names. */
+internal fun Intent.refreshRecognitionModel(context: Context): RecognitionModel? =
     getStringExtra(EXTRA_MODEL_ID)?.let { id ->
-        RecognitionModelCatalog.models.firstOrNull { it.id == id }
+        val repository = RecognitionCatalogRepository.getInstance(context)
+        // After Android restarts the app here, a downloaded catalog has not been read from storage yet.
+        repository.modelById(id) ?: runBlocking {
+            repository.ensureOverlayLoaded()
+            repository.modelById(id)
+        }
     }?.also { putRecognitionModel(it) }
 
 fun Context.recognitionModelDownloadIntent(model: RecognitionModel) =
@@ -810,7 +817,7 @@ class DownloadActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // A restored activity may still contain a manifest from an older app version.
-        managedModel = intent.refreshRecognitionModel()
+        managedModel = intent.refreshRecognitionModel(this)
         allRequestedFiles = explicitDownloadRequests() ?: legacyDownloadRequests()
         intent.getStringExtra(EXTRA_DOWNLOAD_SOURCE)?.let { source ->
             val transferBytes = archiveToDownload?.expectedSize

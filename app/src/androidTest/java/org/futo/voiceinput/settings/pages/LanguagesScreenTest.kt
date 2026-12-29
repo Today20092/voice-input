@@ -45,6 +45,8 @@ class LanguagesScreenTest {
     fun saveSettings() = runBlocking {
         saved = compose.activity.dataStore.data.first()
         compose.activity.dataStore.edit {
+            it.remove(SELECTED_MODEL_ID.key)
+            it.remove(MODEL_LANGUAGES.key)
             it[SPEECH_BACKEND.key] = "orukeet"
             it[LANGUAGE_TOGGLES.key] = setOf("en", "fr")
             it[ENABLE_MULTILINGUAL.key] = true
@@ -85,11 +87,7 @@ class LanguagesScreenTest {
         showNavigation()
         RecognitionModelCatalog.models.forEach { model ->
             runBlocking {
-                compose.activity.dataStore.edit {
-                    it[SPEECH_BACKEND.key] = model.runtimeId
-                    it[MOONSHINE_MODEL_VARIANT.key] = model.variantId ?: "small"
-                    it[NEMOTRON_PROFILE.key] = model.variantId ?: "balanced"
-                }
+                compose.activity.dataStore.edit { it[SELECTED_MODEL_ID.key] = model.id }
             }
             compose.onNodeWithText("Open languages").performClick()
             compose.onNodeWithText(recognitionLanguageGuidance(model)).assertIsDisplayed()

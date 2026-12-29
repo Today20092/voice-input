@@ -3,6 +3,8 @@ package org.futo.voiceinput.benchmark
 import android.content.Context
 import kotlinx.serialization.Serializable
 import org.futo.voiceinput.recognition.RecognitionModelSelection
+import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
+import org.futo.voiceinput.recognition.selection
 import java.io.File
 
 @Serializable
@@ -18,9 +20,8 @@ data class LiveBenchmarkReading(
 )
 
 class LiveBenchmarkSession(val model: BenchmarkModel, val reading: LiveBenchmarkReading, internal val report: BenchmarkReport, private val store: BenchmarkStore) {
-    val selection = RecognitionModelSelection(model.managed?.runtimeId ?: "whisper_ggml",
-        moonshineVariantId = model.managed?.variantId,
-        nemotronVariantId = model.managed?.variantId, asr4allVariantId = model.managed?.variantId)
+    val selection: RecognitionModelSelection =
+        model.managed?.selection() ?: RecognitionModelSelection(WHISPER_MODEL_ID)
 
     @Synchronized fun milestone(name: String) { reading.milestones.putIfAbsent(name, System.nanoTime()); persist() }
     @Synchronized fun speech() { reading.milestones["lastVadSpeech"] = System.nanoTime() }

@@ -37,6 +37,9 @@ REQUIRED = {
     "libphonon_jni.so",
     "libs1mini.so",
     "libsherpa-onnx-jni.so",
+    "libtinyasr_jni.so",
+    "libtranscribe_cpp_baseline.so",
+    "libtranscribe_cpp_dotprod.so",
     "libvad_jni.so",
     "libvoiceinput.so",
     "libwhistle_runner.so",
@@ -58,6 +61,9 @@ PROJECT_SYMBOLS = {
     "libs1mini.so",
     "libharper.so",
     "libphonon_jni.so",
+    "libtranscribe_cpp_baseline.so",
+    "libtranscribe_cpp_dotprod.so",
+    "libtinyasr_jni.so",
 }
 
 

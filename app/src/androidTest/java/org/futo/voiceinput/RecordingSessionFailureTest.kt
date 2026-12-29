@@ -40,6 +40,7 @@ class RecordingSessionFailureTest {
         val retiring = CompletableDeferred<Unit>()
         val session = newSession(context)
         try {
+            base.setSetting(SELECTED_MODEL_ID, "")
             base.setSetting(SPEECH_BACKEND, "orukeet")
             base.setSetting(S1_MINI_ENABLED, true)
             base.setSetting(S1_MINI_TRANSCRIPT_DIAGNOSTICS, true)
@@ -72,6 +73,7 @@ class RecordingSessionFailureTest {
         }
         val session = newSession(context)
         try {
+            base.setSetting(SELECTED_MODEL_ID, "")
             base.setSetting(SPEECH_BACKEND, "orukeet")
             base.setSetting(S1_MINI_ENABLED, true)
             base.setSetting(S1_MINI_TRANSCRIPT_DIAGNOSTICS, true)

@@ -1,11 +1,13 @@
 package org.futo.voiceinput.settings.pages
 
 import org.futo.voiceinput.ModelData
+import org.futo.voiceinput.recognition.LanguagePolicy
 import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.recognition.RecognitionModelCard
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
+import org.futo.voiceinput.recognition.isIncludedInApp
 import java.util.Locale
 
 data class ModelPresentation(
@@ -28,16 +30,13 @@ data class ModelPresentation(
 
 data class ModelInformationLink(val label: String, val url: String)
 
-fun modelFamiliesForDisplay(): Map<String, List<RecognitionModelCard>> =
-    modelCardsForDisplay().groupBy { card ->
-        when (card.runtimeId) {
-            "parakeet", "parakeet_110m", "parakeet_unified", "parakeet_redux" -> "Parakeet"
-            "nemotron" -> "Nemotron"
-            else -> card.displayName
-        }
-    }
+fun modelFamiliesForDisplay(
+    cards: List<RecognitionModelCard> = RecognitionModelCatalog.cards
+): Map<String, List<RecognitionModelCard>> = modelCardsForDisplay(cards).groupBy { it.familyGroup }
 
-fun modelCardsForDisplay(): List<RecognitionModelCard> = RecognitionModelCatalog.cards
+fun modelCardsForDisplay(
+    cards: List<RecognitionModelCard> = RecognitionModelCatalog.cards
+): List<RecognitionModelCard> = cards
     .sortedWith(compareBy<RecognitionModelCard> { it.transcription.ordinal }.thenBy { card ->
         if (card.models.isEmpty()) {
             (ENGLISH_MODELS + MULTILINGUAL_MODELS).minOf {
@@ -52,22 +51,6 @@ fun modelCardsForDisplay(): List<RecognitionModelCard> = RecognitionModelCatalog
     }
 
 private fun modelInformationLinks(model: RecognitionModel): List<ModelInformationLink> {
-    val publisher = when (model.runtimeId) {
-        "moonshine" -> "https://github.com/moonshine-ai/moonshine"
-        "nemotron" -> if (model.variantId == "multilingual")
-            "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11"
-        else "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b"
-        "parakeet" -> "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
-        "parakeet_110m" -> "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m"
-        "orukeet" -> "https://huggingface.co/oruk/orukeet"
-        "parakeet_redux" -> "https://huggingface.co/moondream/parakeet-redux"
-        "phonon" -> "https://www.fermionresearch.com/models/phonon-2/"
-        "whistle" -> "https://huggingface.co/Cactus-Compute/whistle"
-        "parakeet_unified" -> "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms"
-        "cohere" -> "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026"
-        "asr4all" -> "https://huggingface.co/futo-org/${model.id}"
-        else -> return emptyList()
-    }
     val artifactUrl = (model.archive ?: model.artifacts.first()).url
     val packagePage = when {
         artifactUrl.startsWith("https://huggingface.co/") && artifactUrl.contains("/resolve/") ->
@@ -78,20 +61,22 @@ private fun modelInformationLinks(model: RecognitionModel): List<ModelInformatio
                 artifactUrl.substringAfter("/releases/download/").substringBefore('/')
         else -> null
     }
-    return listOf(ModelInformationLink("Model info", publisher)) +
-        listOfNotNull(packagePage?.let { ModelInformationLink("App model package", it) })
+    return listOfNotNull(
+        model.infoUrl?.let { ModelInformationLink("Model info", it) },
+        packagePage?.let { ModelInformationLink("App model package", it) }
+    )
 }
 
-fun recognitionLanguageGuidance(model: RecognitionModel): String = when {
-    model.runtimeId == "cohere" ->
+fun recognitionLanguageGuidance(model: RecognitionModel): String = when (model.languagePolicy) {
+    is LanguagePolicy.SelectRequired ->
         "${model.recognitionLanguages}. Choose the language before dictating. " +
             "Automatic language detection is not available, and mixed-language speech may be inaccurate."
-    model.runtimeId == "nemotron" && model.variantId == "multilingual" ->
+    is LanguagePolicy.SelectOrAuto ->
         "${model.recognitionLanguages}. Choose a recognition language or Auto-detect."
-    model.runtimeId in setOf("parakeet", "orukeet", "parakeet_redux", "whistle") ->
+    is LanguagePolicy.AutoOnly ->
         "${model.recognitionLanguages}. The model recognizes the spoken language automatically; " +
             "no manual language selector is available."
-    else -> "${model.recognitionLanguages} only. " +
+    is LanguagePolicy.Fixed -> "${model.recognitionLanguages} only. " +
         "Language selection and automatic language detection are not available."
 }
 
@@ -101,8 +86,7 @@ fun presentRecognitionModel(
     selected: Boolean
 ): ModelPresentation {
     val installedBytes = model.artifacts.sumOf { it.sizeBytes }
-    val downloadSize = if (model == org.futo.voiceinput.asr4all.Asr4allModels.bundled)
-        "Included in app" else model.transferBytes.megabytes()
+    val downloadSize = if (model.isIncludedInApp) "Included in app" else model.transferBytes.megabytes()
     val status = modelStatus(installed, selected)
     return ModelPresentation(
         title = model.displayName,
@@ -116,17 +100,14 @@ fun presentRecognitionModel(
             model.version, "${model.artifacts.size} model " +
                 if (model.artifacts.size == 1) "artifact" else "artifacts",
             recognitionLanguageGuidance(model)
-        ) + if (model.runtimeId == "asr4all") listOf(
-            "Runtime" to "ExecuTorch 1.2.0, XNNPACK INT8, one CPU thread",
-            "Streaming profile" to "stream_c16r4, the publisher's default",
-            "Text cleanup" to "Built-in punctuation, capitalization, and error correction. S1-mini is skipped."
-        ) else if (model.runtimeId == "whistle") listOf(
-            "Runtime" to "Cactus Needle, ARM64 CPU, two threads; model memory released after each recording",
-            "Release status" to "Experimental; Android speed, memory use and accuracy have not been verified"
-        ) else if (model.runtimeId == "phonon") listOf(
-            "Runtime" to "phonon-2-c, ARM64 CPU, four threads; dot-product acceleration when supported",
-            "Release status" to "Experimental; Android speed and accuracy have not been verified"
-        ) else emptyList(),
+        ) + listOfNotNull(
+            model.runtimeSummary?.let { "Runtime" to it },
+            ("Streaming profile" to "stream_c16r4, the publisher's default").takeIf { model.engine == "asr4all" },
+            ("Text cleanup" to "Built-in punctuation, capitalization, and error correction. S1-mini is skipped.")
+                .takeIf { model.hasBuiltInCleanup },
+            ("Release status" to "Experimental; Android speed, memory use and accuracy have not been verified")
+                .takeIf { model.experimental }
+        ),
         informationLinks = modelInformationLinks(model)
     )
 }
@@ -216,8 +197,8 @@ fun selectedRecognitionModelSummary(
         }
     }
 } else {
-    if (managedModel?.runtimeId == "nemotron" && managedModel.variantId != "multilingual") {
-        "Nemotron • ${managedModel.displayName}"
+    if (managedModel != null && !managedModel.displayName.startsWith(managedModel.familyGroup)) {
+        "${managedModel.familyGroup} • ${managedModel.displayName}"
     } else {
         managedModel?.displayName ?: runtimeId
     }

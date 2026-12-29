@@ -48,6 +48,7 @@ class DiagnosticEvidenceTest {
         store.record(DiagnosticEvent.MODEL_LOAD_STARTED, configuration = DiagnosticConfiguration(
             runtime = "SECRET/path", modelVersion = "SECRET/path", language = "SECRET", threads = -1),
             reportId = "SECRET")
+        assertEquals("local_import", DiagnosticConfiguration(modelVersion = "local_import").sanitized().modelVersion)
         val records = store.snapshot().records
         assertEquals("a".repeat(40), records.first().configuration?.modelVersion)
         assertEquals(report, records[1].reportId)

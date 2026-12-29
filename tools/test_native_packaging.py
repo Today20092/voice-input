@@ -9,6 +9,13 @@ from unittest.mock import patch
 import verify_native_packaging as packaging
 
 
+class LibrarySetTest(unittest.TestCase):
+    def test_both_transcribe_cpp_tiers_ship_with_symbols(self):
+        tiers = {"libtranscribe_cpp_baseline.so", "libtranscribe_cpp_dotprod.so"}
+        self.assertLessEqual(tiers, packaging.PROJECT_SYMBOLS)
+        self.assertLessEqual(packaging.PROJECT_SYMBOLS, packaging.REQUIRED)
+
+
 class PinnedRuntimeTest(unittest.TestCase):
     def test_missing_build_id_is_only_allowed_when_requested(self):
         output = "LOAD 0x0 0x0 0x0 0x100 0x100 R E 0x4000\n"

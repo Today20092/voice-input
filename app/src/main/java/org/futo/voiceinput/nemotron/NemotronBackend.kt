@@ -19,11 +19,19 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.backend.StreamingSpeechBackend
+import org.futo.voiceinput.recognition.AUTO_LANGUAGE
+import org.futo.voiceinput.recognition.LanguagePolicy
+import org.futo.voiceinput.recognition.RecognitionModel
+import org.futo.voiceinput.recognition.RecognitionModelCatalog
+import org.futo.voiceinput.recognition.RecognitionModelStore
+import org.futo.voiceinput.recognition.configFile
+import org.futo.voiceinput.recognition.configInt
+import org.futo.voiceinput.recognition.configString
+import org.futo.voiceinput.settings.getModelLanguage
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 private const val SAMPLE_RATE = 16_000
-private val LANGUAGE_TAG = Regex("\\s*<([A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?)>\\s*$")
 
 internal interface SherpaStreamingDecoder {
     fun reset() {}
@@ -34,13 +42,19 @@ internal interface SherpaStreamingDecoder {
 }
 
 class SherpaStreamingBackend internal constructor(
-    private val modelDirectory: (Context) -> File = { it.nemotronModelDirectory() },
-    private val backendName: String = "Nemotron",
-    private val decoderFactory: (File) -> SherpaStreamingDecoder = { SherpaOnlineDecoder(it) },
+    private val model: RecognitionModel = RecognitionModelCatalog.nemotronMultilingual,
+    private val modelDirectory: (Context) -> File = { RecognitionModelStore(it.filesDir).modelDirectory(model) },
+    private val decoderFactory: (File) -> SherpaStreamingDecoder = { SherpaOnlineDecoder(it, model) },
     private val catchingUpSamples: Int = SAMPLE_RATE,
     private var decoder: SherpaStreamingDecoder? = null,
-    private val languageOverride: String? = null
+    private val languageOverride: String? = null,
+    // Single-language models never detect a language. English ones report nothing, as they always have.
+    private val fixedLanguage: String? =
+        (model.languagePolicy as? LanguagePolicy.Fixed)?.code?.takeIf { it != "en" }
 ) : StreamingSpeechBackend {
+    private val backendName = model.displayName
+    // Some models end the text with a tag for the language they detected.
+    private val languageTag = model.configString("languageTagRegex")?.let { Regex(it) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val queuedSamples = AtomicLong()
     private var audio: Channel<FloatArray>? = null
@@ -54,12 +68,15 @@ class SherpaStreamingBackend internal constructor(
         private set
 
     override suspend fun load(context: Context) = withContext(Dispatchers.IO) {
-        load(modelDirectory(context), languageOverride ?: context.selectedNemotronLanguageCode())
+        val policy = model.languagePolicy
+        val language = policy.normalizeLanguage(languageOverride ?: context.getModelLanguage(model))
+        // Only models that offer a choice accept the runtime's language option.
+        load(modelDirectory(context), language.takeIf { it in policy.selectableCodes() })
     }
 
     internal fun load(modelDirectory: File, languageCode: String?) {
-        autoDetectLanguage = languageCode == "auto"
-        detectedLanguage = null
+        autoDetectLanguage = languageCode == AUTO_LANGUAGE || model.languagePolicy is LanguagePolicy.AutoOnly
+        detectedLanguage = fixedLanguage
         if (decoder == null) {
             decoder = decoderFactory(modelDirectory).also { decoder ->
                 languageCode?.let(decoder::setLanguage)
@@ -111,8 +128,8 @@ class SherpaStreamingBackend internal constructor(
         updateCatchingUp(false)
         val result = decoderOrThrow().finish().trim()
         if (!autoDetectLanguage) return result
-        val tag = LANGUAGE_TAG.find(result) ?: return result
-        detectedLanguage = tag.groupValues[1]
+        val tag = languageTag?.find(result) ?: return result
+        detectedLanguage = tag.groupValues.getOrNull(1)?.ifBlank { null }
         return result.removeRange(tag.range).trim()
     }
 
@@ -146,22 +163,22 @@ class SherpaStreamingBackend internal constructor(
         decoder ?: throw IllegalStateException("$backendName backend is not loaded")
 }
 
-internal class SherpaOnlineDecoder(modelDirectory: File, featureDim: Int = 80) : SherpaStreamingDecoder {
+internal class SherpaOnlineDecoder(modelDirectory: File, model: RecognitionModel) : SherpaStreamingDecoder {
     private val recognizer: OnlineRecognizer
     private var stream: OnlineStream
     private var language: String? = null
 
     init {
-        fun model(name: String) = File(modelDirectory, name).absolutePath
+        fun file(key: String) = File(modelDirectory, model.configFile(key)).absolutePath
         val config = OnlineRecognizerConfig(
-            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = featureDim, dither = 0.0f),
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = model.configInt("featureDim") ?: 80, dither = 0.0f),
             modelConfig = OnlineModelConfig(
                 transducer = OnlineTransducerModelConfig(
-                    encoder = model("encoder.int8.onnx"),
-                    decoder = model("decoder.int8.onnx"),
-                    joiner = model("joiner.int8.onnx")
+                    encoder = file("encoder"),
+                    decoder = file("decoder"),
+                    joiner = file("joiner")
                 ),
-                tokens = model("tokens.txt"),
+                tokens = file("tokens"),
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
                 provider = "cpu"
             ),

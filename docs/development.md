@@ -39,7 +39,7 @@ After the applicable CI checks pass, publish the signed APK as a GitHub prerelea
 Install JDK 21, Android SDK platform 36, build tools `36.0.0`, NDK `28.2.13676358`, and CMake `3.22.1`. Initialize the repository's submodules. Point `local.properties` at your Android SDK, or set `ANDROID_HOME`. On Windows, use `git -c core.longpaths=true submodule update --init --recursive` to check out the nested native dependencies.
 
 The Gradle wrapper and Android Gradle Plugin follow the upstream integration documented in [the merge record](testing/upstream-master-integration-2026-10-30.md). The app keeps its existing target SDK, package IDs, version sequence, model defaults, and native-runtime pins.
-Native Harper builds also require Rust `1.98.1` with the `aarch64-linux-android` target. Install them with `rustup toolchain install 1.98.1 --profile minimal` and `rustup target add --toolchain 1.98.1 aarch64-linux-android`. Install Python 3 and run `python3 tools/harper_notices.py` before packaging outside CI (use `python` on Windows if that is your Python 3 command). See [Harper's notice](third-party/Harper-NOTICE.md) for the native integration.
+Native Harper builds also require Rust `1.101.0` with the `aarch64-linux-android` target. Install them with `rustup toolchain install 1.101.0 --profile minimal` and `rustup target add --toolchain 1.101.0 aarch64-linux-android`. Install Python 3 and run `python3 tools/harper_notices.py` before packaging outside CI (use `python` on Windows if that is your Python 3 command). See [Harper's notice](third-party/Harper-NOTICE.md) for the native integration.
 
 On macOS or Linux:
 
@@ -55,6 +55,57 @@ Debug APKs are written to `app/build/outputs/apk/dev/debug/`. For a development 
 
 Standalone builds use `:app:assembleStandaloneRelease` and write to `app/build/outputs/apk/standalone/release/`. GitHub Actions supplies the release signing configuration, runs release unit tests, and verifies the APK signature and ARM64 native libraries.
 
+## Model catalog publishing and signing
+
+The app reads its list of downloadable models from a JSON catalog:
+
+- `app/src/main/assets/model-catalog.json` is bundled in the APK.
+- `catalog/v1/models.json` is the copy that installed apps can download with **Check for new models**.
+
+Both files must be valid, and the `catalogVersion` of `catalog/v1/models.json` must not be lower than that of the bundled asset; the release workflow and a unit test check this. Between releases, `catalog/v1/models.json` can move ahead, and phones get the new models without a new APK. Before the next release, copy it over the bundled asset and update the matching Kotlin declarations.
+
+The app accepts a downloaded catalog only with a valid ECDSA P-256 signature. A build without a public key still works, but it refuses every downloaded catalog and keeps the bundled one.
+
+### Create the signing key
+
+Do this once, in a folder outside the repository:
+
+```bash
+openssl ecparam -name prime256v1 -genkey -noout -out catalog-key.pem
+openssl pkey -in catalog-key.pem -pubout -outform DER | openssl base64 -A
+```
+
+The second command prints the public key as one line of base64 (X.509 SPKI). Add two GitHub Actions secrets:
+
+- `MODEL_CATALOG_SIGNING_KEY_PEM`: the full contents of `catalog-key.pem`
+- `MODEL_CATALOG_PUBLIC_KEY`: the base64 line
+
+**Never commit the private key.** Keep an offline backup. An installed app trusts only the public key it was built with, so a new key pair works only after users install an APK that contains the new public key.
+
+Release CI takes the public key from the `MODEL_CATALOG_PUBLIC_KEY` secret, and a tagged or beta release fails without it. To put the key in a local APK, use one of these. The Gradle property wins if both are set.
+
+- Add `catalog-signing.properties` at the repository root with the line `publicKey=<base64 line>`.
+- Pass `-PmodelCatalogPublicKey=<base64 line>` to Gradle.
+
+`-PmodelCatalogUrl=<https URL>` selects another catalog for testing. The app downloads the signature from the same URL with `.sig` added.
+
+### Publish a catalog change
+
+1. Edit `catalog/v1/models.json`, or let the import tool draft an entry. For example:
+
+   ```bash
+   python3 tools/import_catalog_model.py --source handy-models --model-id <id> --quant Q4_K_M --insert-into catalog/v1/models.json
+   ```
+
+2. Review the wording, license and language policy. If you edited the file by hand, increase `catalogVersion`.
+3. Validate it. `--check-urls` also checks every download:
+
+   ```bash
+   python3 tools/validate_model_catalog.py --check-urls catalog/v1/models.json
+   ```
+
+4. Push the change to `development` or `master`. [`publish-model-catalog.yml`](../.github/workflows/publish-model-catalog.yml) validates and signs the catalog, then uploads `models.json` and `models.json.sig` to the `model-catalog-v1` release. It does not build an APK. Without the signing secret, or with a manual `dry_run`, it only uploads an unsigned workflow artifact.
+
 ## Releases and repository
 
 [`development`](https://github.com/Today20092/voice-input/tree/development) contains ongoing combined work; [`master`](https://github.com/Today20092/voice-input/tree/master) contains reviewed release source. Follow [the Git workflow](#git-workflow) for integration and promotion. Release tags preserve the source for published APKs. Historical downloads remain in [GitHub Releases](https://github.com/Today20092/voice-input/releases).
@@ -68,7 +119,7 @@ the normal standalone APK before creating the prerelease at that exact commit.
 An empty `beta_tag` retains the build-only manual workflow. Normal release
 builds explicitly disable S1 speculation and verify its absence from the APK.
 
-Current verification is recorded in the [1.4.6 release notes](releases/v1.4.6.md) and [successful stable release run](https://github.com/Today20092/voice-input/actions/runs/37829884596). Older test counts belong to their dated release notes.
+Current verification is recorded in the [1.4.11 release notes](releases/v1.4.11.md) and [passing pre-tag CI run](https://github.com/Today20092/voice-input/actions/runs/52583942529). Older test counts belong to their dated release notes.
 
 ## Stable release requirements
 

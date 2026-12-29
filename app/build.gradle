@@ -15,6 +15,17 @@ licenseList {
 def bundleParakeetModel = project.hasProperty('bundleParakeetModel') &&
         project.property('bundleParakeetModel').toString().toBoolean()
 
+def catalogSigningProperties = new Properties()
+def catalogSigningPropertiesFile = rootProject.file('catalog-signing.properties')
+if (catalogSigningPropertiesFile.exists()) {
+    catalogSigningPropertiesFile.withInputStream { catalogSigningProperties.load(it) }
+}
+// Public key only. Without one, the app refuses every downloaded catalog and keeps the bundled one.
+def modelCatalogPublicKey = (project.findProperty('modelCatalogPublicKey') ?:
+        catalogSigningProperties.getProperty('publicKey') ?: '').toString().trim()
+def modelCatalogUrl = (project.findProperty('modelCatalogUrl') ?:
+        'https://github.com/Today20092/voice-input/releases/download/model-catalog-v1/models.json').toString().trim()
+
 def sherpaOnnxVersion = '1.13.4'
 def sherpaOnnxAar = layout.buildDirectory.file("downloads/sherpa-onnx-static-link-onnxruntime-${sherpaOnnxVersion}.aar")
 def downloadSherpaOnnx = tasks.register('downloadSherpaOnnx') {
@@ -123,13 +134,15 @@ android {
         applicationId "org.futo.voiceinput"
         minSdk 26
         targetSdk 35
-        versionCode 85
-        versionName "1.4.11-beta.3"
+        versionCode 88
+        versionName "1.4.11"
         buildConfigField "boolean", "BUNDLE_PARAKEET_MODEL", bundleParakeetModel.toString()
         buildConfigField "String", "S1_LLAMA_COMMIT", '"b19cbe925be361d229f0fe03435affe4a2717f37"'
         buildConfigField "String", "GIT_REVISION", '"' + gitShortHash + '"'
         buildConfigField "String", "SHERPA_ONNX_VERSION", '"' + sherpaOnnxVersion + '"'
 
+        buildConfigField "String", "MODEL_CATALOG_URL", groovy.json.JsonOutput.toJson(modelCatalogUrl)
+        buildConfigField "String", "MODEL_CATALOG_PUBLIC_KEY", groovy.json.JsonOutput.toJson(modelCatalogPublicKey)
         buildConfigField "String", "MOONSHINE_RUNTIME_VERSION", groovy.json.JsonOutput.toJson(
             project.hasProperty('moonshineCandidateAar') ? 'experimental AAR override' : '0.0.68 / ORT 1.23.0, KleidiAI disabled')
 

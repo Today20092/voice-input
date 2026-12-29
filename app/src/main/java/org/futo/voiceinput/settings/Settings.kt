@@ -131,6 +131,8 @@ enum class SpeechBackendType(val id: String) {
     Whistle("whistle"),
     Nemotron("nemotron"),
     Cohere("cohere"),
+    CohereNano("cohere_nano"),
+    TinyAsr("tinyasr"),
     Moonshine("moonshine"),
     Asr4all("asr4all"),
     WhisperGGML("whisper_ggml")
@@ -139,6 +141,11 @@ enum class SpeechBackendType(val id: String) {
 fun String.toSpeechBackendType(): SpeechBackendType {
     return SpeechBackendType.values().firstOrNull { it.id == this } ?: SpeechBackendType.Asr4all
 }
+
+/** A catalog model id, or "whisper_ggml". Empty until a model is chosen; the keys below then still decide. */
+val SELECTED_MODEL_ID = SettingsKey(stringPreferencesKey("selected_recognition_model_id"), "")
+/** JSON object: catalog model id to the language chosen for that model. */
+val MODEL_LANGUAGES = SettingsKey(stringPreferencesKey("recognition_model_languages"), "{}")
 
 val SPEECH_BACKEND = SettingsKey(stringPreferencesKey("speech_backend"), SpeechBackendType.Asr4all.id)
 val ASR4ALL_VARIANT = SettingsKey(stringPreferencesKey("asr4all_variant"), "m")
@@ -149,6 +156,10 @@ val NEMOTRON_PROFILE =
 val NEMOTRON_MULTILINGUAL_LANGUAGE =
     SettingsKey(stringPreferencesKey("nemotron_multilingual_language"), "en")
 val COHERE_LANGUAGE = SettingsKey(stringPreferencesKey("cohere_language"), "en")
+val COHERE_NANO_LANGUAGE = SettingsKey(stringPreferencesKey("cohere_nano_language"), "en")
+val TINYASR_VARIANT =
+    SettingsKey(stringPreferencesKey("tinyasr_variant"), org.futo.voiceinput.tinyasr.TinyAsrModels.DEFAULT_VARIANT)
+val TINYASR_LANGUAGE = SettingsKey(stringPreferencesKey("tinyasr_language"), "en")
 val PARAKEET_KEEP_WARM = SettingsKey(booleanPreferencesKey("parakeet_keep_warm"), true)
 val PARAKEET_KEEP_WARM_TIMEOUT_MS =
     SettingsKey(longPreferencesKey("parakeet_keep_warm_timeout_ms"), 5 * 60 * 1000L)
@@ -220,10 +231,8 @@ val S1_MINI_BENCHMARK_FINGERPRINT =
     SettingsKey(stringPreferencesKey("s1_mini_benchmark_fingerprint"), "")
 
 @Composable
-fun isParakeetSelected(): Boolean {
-    val (backend, _) = useDataStore(SPEECH_BACKEND)
-    return backend.toSpeechBackendType() == SpeechBackendType.Parakeet
-}
+fun isParakeetSelected(): Boolean =
+    useModelSelection()?.runtimeId == SpeechBackendType.Parakeet.id
 
 val ENGLISH_MODEL_INDEX = SettingsKey(intPreferencesKey("english_model_index"), 0)
 
@@ -264,10 +273,12 @@ fun String.toEndOfSpeechProfile(): EndOfSpeechProfile {
 val END_OF_SPEECH_PROFILE =
     SettingsKey(stringPreferencesKey("end_of_speech_profile"), EndOfSpeechProfile.Balanced.id)
 val MANUAL_STOP_DRAIN_MS = SettingsKey(longPreferencesKey("manual_stop_drain_ms"), 300L)
+val PREFER_BT_MIC = SettingsKey(booleanPreferencesKey("prefer_bt_mic"), false)
+val REQUEST_AUDIO_FOCUS = SettingsKey(booleanPreferencesKey("request_audio_focus"), true)
 val USE_LANGUAGE_SPECIFIC_MODELS = SettingsKey(booleanPreferencesKey("USE_LANGUAGE_SPECIFIC_MODELS"), true)
 
 val ALLOW_UNDERTRAINED_LANGUAGES = SettingsKey(booleanPreferencesKey("allow_undertrained_languages"), false)
-val MANUALLY_SELECT_LANGUAGE = SettingsKey(booleanPreferencesKey("manually_select_language"), false)
+val MANUALLY_SELECT_LANGUAGE = SettingsKey(booleanPreferencesKey("manually_select_language"), true)
 
 val PERSONAL_DICTIONARY = SettingsKey(stringPreferencesKey("personal_dict"), "")
 

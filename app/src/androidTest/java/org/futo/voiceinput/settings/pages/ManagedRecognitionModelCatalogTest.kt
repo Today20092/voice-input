@@ -54,6 +54,7 @@ class ManagedRecognitionModelCatalogTest {
         check(modelFiles.mkdirs())
         saved = appContext.dataStore.data.first()
         appContext.dataStore.edit {
+            it.remove(SELECTED_MODEL_ID.key)
             it[SPEECH_BACKEND.key] = "orukeet"
             it[ENGLISH_MODEL_INDEX.key] = 0
             it[MULTILINGUAL_MODEL_INDEX.key] = 1

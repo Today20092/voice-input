@@ -1,0 +1,1664 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 2026122901,
+  "publishedAt": "2026-12-29T16:30:00Z",
+  "cards": [
+    {
+      "id": "phonon-2",
+      "familyGroup": "Phonon 2",
+      "displayName": "Phonon 2",
+      "description": "Turns English speech into text after you stop recording, with punctuation and capitalization. Its compact five-value weights need less storage than Parakeet TDT and run on your phone's processor. This experimental model uses a separate native runtime. Android speed and accuracy have not been verified.",
+      "transcription": "final_only",
+      "recognitionLanguages": "English"
+    },
+    {
+      "id": "whistle",
+      "familyGroup": "Whistle",
+      "displayName": "Whistle",
+      "description": "A 16.9 MB experimental model for English, German, French, Spanish, Italian, Dutch and Polish. Detects the language and produces text after you stop recording. Runs offline on the CPU. Android speed, memory use and accuracy have not been verified; download size is not RAM usage.",
+      "transcription": "final_only",
+      "recognitionLanguages": "English, German, French, Spanish, Italian, Dutch, Polish"
+    },
+    {
+      "id": "asr4all",
+      "familyGroup": "ASR4ALL",
+      "displayName": "ASR4ALL",
+      "description": "English or Spanish text as you speak, with built-in text cleanup. Each model recognizes one language.",
+      "transcription": "live",
+      "recognitionLanguages": "English or Spanish"
+    },
+    {
+      "id": "parakeet-redux",
+      "familyGroup": "Parakeet",
+      "displayName": "Parakeet Redux",
+      "description": "Turns speech in 25 European languages into text after you stop recording. Its compact model needs less storage than Parakeet TDT and runs on your phone's processor. Android speed has not been benchmarked, and background noise can reduce accuracy.",
+      "transcription": "final_only",
+      "recognitionLanguages": "25 European languages"
+    },
+    {
+      "id": "moonshine",
+      "familyGroup": "Moonshine",
+      "displayName": "Moonshine",
+      "description": "Live English transcription optimized for on-device use.",
+      "transcription": "live",
+      "recognitionLanguages": "English"
+    },
+    {
+      "id": "nemotron",
+      "familyGroup": "Nemotron",
+      "displayName": "Nemotron",
+      "description": "NVIDIA live recognition through Sherpa-ONNX.",
+      "transcription": "live",
+      "recognitionLanguages": "English"
+    },
+    {
+      "id": "nemotron-multilingual",
+      "familyGroup": "Nemotron",
+      "displayName": "Nemotron 3.5",
+      "description": "Live multilingual dictation with Auto-detect and 28 selectable languages.",
+      "transcription": "live",
+      "recognitionLanguages": "28 languages and Auto-detect"
+    },
+    {
+      "id": "parakeet",
+      "familyGroup": "Parakeet",
+      "displayName": "Parakeet TDT",
+      "description": "Final-only multilingual NVIDIA recognition focused on accuracy.",
+      "transcription": "final_only",
+      "recognitionLanguages": "25 European languages"
+    },
+    {
+      "id": "parakeet-tdt-110m",
+      "familyGroup": "Parakeet",
+      "displayName": "Parakeet TDT 110M",
+      "description": "Turns English speech into text after you stop recording. It uses less storage than larger Parakeet models. Android performance is still being evaluated.",
+      "transcription": "final_only",
+      "recognitionLanguages": "English"
+    },
+    {
+      "id": "orukeet",
+      "familyGroup": "Orukeet",
+      "displayName": "Orukeet",
+      "description": "Turns speech in 25 European languages into text after you stop recording. This adapted Parakeet model detects the spoken language automatically. It needs substantial memory and processing.",
+      "transcription": "final_only",
+      "recognitionLanguages": "25 European languages"
+    },
+    {
+      "id": "parakeet-unified",
+      "familyGroup": "Parakeet",
+      "displayName": "Parakeet Unified",
+      "description": "Buffered live English recognition that recomputes left context; choose Nemotron for lower-latency streaming.",
+      "transcription": "buffered_live",
+      "recognitionLanguages": "English"
+    },
+    {
+      "id": "cohere",
+      "familyGroup": "Cohere Transcribe",
+      "displayName": "Cohere Transcribe",
+      "description": "Turns speech in 14 languages, including Arabic and English, into text after you stop recording. Choose one language before recording; automatic detection and reliable mixed-language dictation are not supported. This experimental model needs about 2.89 GB of storage and substantial memory. Phone performance has not been verified.",
+      "transcription": "final_only",
+      "recognitionLanguages": "14 languages, including Arabic and English"
+    },
+    {
+      "id": "cohere-nano",
+      "familyGroup": "Cohere Transcribe 2.0 Nano",
+      "displayName": "Cohere Transcribe 2.0 Nano",
+      "description": "Turns speech in 14 languages, including Arabic and English, into text after you stop recording. Choose a language or let the model detect it. It needs about one ninth of the storage of the first Cohere Transcribe. This experimental model has not been tested on a phone.",
+      "transcription": "final_only",
+      "recognitionLanguages": "14 languages, including Arabic and English"
+    },
+    {
+      "id": "tinyasr",
+      "familyGroup": "TinyASR",
+      "displayName": "TinyASR",
+      "description": "Small downloads for groups of languages. Returns text after recording stops.",
+      "transcription": "final_only",
+      "recognitionLanguages": "9 languages in 4 downloads"
+    }
+  ],
+  "models": [
+    {
+      "id": "phonon-2",
+      "cardId": "phonon-2",
+      "familyGroup": "Phonon 2",
+      "engine": "phonon",
+      "minEngineVersion": "1.0.0",
+      "requiredCapabilities": [],
+      "runtimeId": "phonon",
+      "variantId": null,
+      "version": "1c91a6a7a26809fecedb35d847bef69663dde8bb",
+      "directoryName": "phonon-2",
+      "displayName": "Phonon 2",
+      "description": "Turns English speech into text after you stop recording, with punctuation and capitalization. Its compact five-value weights need less storage than Parakeet TDT and run on your phone's processor. This experimental model uses a separate native runtime. Android speed and accuracy have not been verified.",
+      "source": "Fermion Research Phonon-2, repackaged by eschmidbauer/phonon-2-c",
+      "licenseAttribution": "Fermion Research and NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Five-value weights repackaged for phonon-2-c; runtime MIT.",
+      "infoUrl": "https://www.fermionresearch.com/models/phonon-2/",
+      "runtimeSummary": "phonon-2-c, ARM64 CPU, four threads; dot-product acceleration when supported",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "English",
+      "performanceClass": "balanced",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "weights.bin"
+      },
+      "artifacts": [
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/eschmidbauer/phonon-2-c/resolve/1c91a6a7a26809fecedb35d847bef69663dde8bb/phonon-2-c-weights-v1.tar.gz?download=true",
+          "sizeBytes": 54086,
+          "sha256": "04d756a9b6601bde84944f64609fb1d379f86731289ff083ecd9d68ddf5cdc2f"
+        },
+        {
+          "name": "weights.bin",
+          "url": "https://huggingface.co/eschmidbauer/phonon-2-c/resolve/1c91a6a7a26809fecedb35d847bef69663dde8bb/phonon-2-c-weights-v1.tar.gz?download=true",
+          "sizeBytes": 255253016,
+          "sha256": "7dbcfd8ce258972cc5604f141ac7d64bbf5251c49bbc79c3e0c09b536e23fea5"
+        },
+        {
+          "name": "weights.json",
+          "url": "https://huggingface.co/eschmidbauer/phonon-2-c/resolve/1c91a6a7a26809fecedb35d847bef69663dde8bb/phonon-2-c-weights-v1.tar.gz?download=true",
+          "sizeBytes": 93161,
+          "sha256": "37b0ee8bd7745b30b3c2298d5c7f40ec88f82c7e4995016d21d1b4db37a25397"
+        }
+      ],
+      "archive": {
+        "name": "phonon-2-c-weights-v1.tar.gz",
+        "url": "https://huggingface.co/eschmidbauer/phonon-2-c/resolve/1c91a6a7a26809fecedb35d847bef69663dde8bb/phonon-2-c-weights-v1.tar.gz?download=true",
+        "sizeBytes": 186618134,
+        "sha256": "48137a58011c4b0bc0a97087ea7e868daabf1525ca8447414be230b21faf99e6"
+      },
+      "archiveRoot": "c_weights",
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "whistle",
+      "cardId": "whistle",
+      "familyGroup": "Whistle",
+      "engine": "whistle",
+      "minEngineVersion": "1.0.0",
+      "requiredCapabilities": [],
+      "runtimeId": "whistle",
+      "variantId": null,
+      "version": "741118687e1f008f06d1351a402a731274789790",
+      "directoryName": "whistle",
+      "displayName": "Whistle",
+      "description": "A 16.9 MB experimental model for English, German, French, Spanish, Italian, Dutch and Polish. Detects the language and produces text after you stop recording. Runs offline on the CPU. Android speed, memory use and accuracy have not been verified; download size is not RAM usage.",
+      "source": "Cactus Compute",
+      "licenseAttribution": "Whistle weights and Needle runtime by Cactus Compute, Apache 2.0. See WHISTLE-NOTICES.txt.",
+      "infoUrl": "https://huggingface.co/Cactus-Compute/whistle",
+      "runtimeSummary": "Cactus Needle, ARM64 CPU, two threads; model memory released after each recording",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "English, German, French, Spanish, Italian, Dutch, Polish",
+      "performanceClass": "light",
+      "languagePolicy": {
+        "type": "auto_only",
+        "codes": [
+          "en",
+          "de",
+          "fr",
+          "es",
+          "it",
+          "nl",
+          "pl"
+        ],
+        "reportsDetectedLanguage": true
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "whistle.cact"
+      },
+      "artifacts": [
+        {
+          "name": "whistle.cact",
+          "url": "https://huggingface.co/Cactus-Compute/whistle/resolve/741118687e1f008f06d1351a402a731274789790/whistle.cact",
+          "sizeBytes": 16919407,
+          "sha256": "b6e02f048568ac5d01a2042556c658061e699acbc0aa2a1439f52f3d461dffeb"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "asr4all-s",
+      "cardId": "asr4all",
+      "familyGroup": "ASR4ALL",
+      "engine": "asr4all",
+      "minEngineVersion": "1.2.0",
+      "requiredCapabilities": [],
+      "runtimeId": "asr4all",
+      "variantId": "s",
+      "version": "735bdd8ae688094926068990ccf9b26a80cc43c3",
+      "directoryName": "asr4all-s-xnnpack-int8",
+      "displayName": "ASR4ALL Small",
+      "description": "Shows English text as you speak. Adds punctuation, capital letters, and small corrections. Small needs the least memory and processing of the English ASR4ALL options.",
+      "source": "FUTO ASR4ALL",
+      "licenseAttribution": "FUTO Model Weights Ethical Use License 1.0",
+      "infoUrl": "https://huggingface.co/futo-org/asr4all-s",
+      "runtimeSummary": "ExecuTorch 1.2.0, XNNPACK INT8, one CPU thread",
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "light",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": true,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "pteFile": "asr_encoder.pte",
+        "metadataFile": "metadata.json"
+      },
+      "artifacts": [
+        {
+          "name": "asr_encoder.pte",
+          "url": "https://huggingface.co/futo-org/asr4all-s/resolve/735bdd8ae688094926068990ccf9b26a80cc43c3/executorch/xnnpack_int8/asr_encoder.pte",
+          "sizeBytes": 38489024,
+          "sha256": "a027754d46abdc7ffcdcc621a1430da7896e4504484657228a22d6eccf283381"
+        },
+        {
+          "name": "metadata.json",
+          "url": "https://huggingface.co/futo-org/asr4all-s/resolve/735bdd8ae688094926068990ccf9b26a80cc43c3/executorch/xnnpack_int8/metadata.json",
+          "sizeBytes": 90364,
+          "sha256": "025de70620e2e90fd0e3de947fea4783e0e637ec54d877a5d25c8ad3866e6f48"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "asr4all-m",
+      "cardId": "asr4all",
+      "familyGroup": "ASR4ALL",
+      "engine": "asr4all",
+      "minEngineVersion": "1.2.0",
+      "requiredCapabilities": [],
+      "runtimeId": "asr4all",
+      "variantId": "m",
+      "version": "86f67fdc60fecb4f9662ccd1d99948291db4d905",
+      "directoryName": "asr4all-m-xnnpack-int8",
+      "displayName": "ASR4ALL Medium",
+      "description": "Shows English text as you speak. Adds punctuation, capital letters, and small corrections. Medium needs more memory and processing than Small, and less than Large.",
+      "source": "FUTO ASR4ALL",
+      "licenseAttribution": "FUTO Model Weights Ethical Use License 1.0",
+      "infoUrl": "https://huggingface.co/futo-org/asr4all-m",
+      "runtimeSummary": "ExecuTorch 1.2.0, XNNPACK INT8, one CPU thread",
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "balanced",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": true,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "pteFile": "asr_encoder.pte",
+        "metadataFile": "metadata.json"
+      },
+      "artifacts": [
+        {
+          "name": "asr_encoder.pte",
+          "url": "https://huggingface.co/futo-org/asr4all-m/resolve/86f67fdc60fecb4f9662ccd1d99948291db4d905/executorch/xnnpack_int8/asr_encoder.pte",
+          "sizeBytes": 72395968,
+          "sha256": "f50318acb5de7bfc75229f73edcc9276b3553efc9c3e34a7f3f1cf66f76067b4"
+        },
+        {
+          "name": "metadata.json",
+          "url": "https://huggingface.co/futo-org/asr4all-m/resolve/86f67fdc60fecb4f9662ccd1d99948291db4d905/executorch/xnnpack_int8/metadata.json",
+          "sizeBytes": 90363,
+          "sha256": "321501d89e6249a76b8c0f896f9c3e90089f0f9d6135ab82802e5752990cab41"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "asr4all-l",
+      "cardId": "asr4all",
+      "familyGroup": "ASR4ALL",
+      "engine": "asr4all",
+      "minEngineVersion": "1.2.0",
+      "requiredCapabilities": [],
+      "runtimeId": "asr4all",
+      "variantId": "l",
+      "version": "2da6534551f007201368514ec08b0b9a60ba39dc",
+      "directoryName": "asr4all-l-xnnpack-int8",
+      "displayName": "ASR4ALL Large",
+      "description": "Shows English text as you speak. Adds punctuation, capital letters, and small corrections. Large needs the most memory and processing of the English ASR4ALL options.",
+      "source": "FUTO ASR4ALL",
+      "licenseAttribution": "FUTO Model Weights Ethical Use License 1.0",
+      "infoUrl": "https://huggingface.co/futo-org/asr4all-l",
+      "runtimeSummary": "ExecuTorch 1.2.0, XNNPACK INT8, one CPU thread",
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": true,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "pteFile": "asr_encoder.pte",
+        "metadataFile": "metadata.json"
+      },
+      "artifacts": [
+        {
+          "name": "asr_encoder.pte",
+          "url": "https://huggingface.co/futo-org/asr4all-l/resolve/2da6534551f007201368514ec08b0b9a60ba39dc/executorch/xnnpack_int8/asr_encoder.pte",
+          "sizeBytes": 123044416,
+          "sha256": "50113d5aa74c916cce33828a3ec69c86aa64b58513a437ecf84fecfae098d351"
+        },
+        {
+          "name": "metadata.json",
+          "url": "https://huggingface.co/futo-org/asr4all-l/resolve/2da6534551f007201368514ec08b0b9a60ba39dc/executorch/xnnpack_int8/metadata.json",
+          "sizeBytes": 90362,
+          "sha256": "05c6fd156f1fa99ea44457ab0d0a8d23b954c272fb614a034476123874e6d125"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "asr4all-m-es",
+      "cardId": "asr4all",
+      "familyGroup": "ASR4ALL",
+      "engine": "asr4all",
+      "minEngineVersion": "1.2.0",
+      "requiredCapabilities": [],
+      "runtimeId": "asr4all",
+      "variantId": "m-es",
+      "version": "0290ab55b803e8a37423a775888da10045ce933e",
+      "directoryName": "asr4all-m-es-xnnpack-int8",
+      "displayName": "ASR4ALL Medium Spanish",
+      "description": "Shows Spanish text as you speak. Adds punctuation, capital letters, and small corrections. Needs less storage than English Medium. Does not add ¿ or ¡, and writes numbers as words.",
+      "source": "FUTO ASR4ALL",
+      "licenseAttribution": "FUTO Model Weights Ethical Use License 1.0. Developed using Basis Conversations 1500.",
+      "infoUrl": "https://huggingface.co/futo-org/asr4all-m-es",
+      "runtimeSummary": "ExecuTorch 1.2.0, XNNPACK INT8, one CPU thread",
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "Spanish",
+      "performanceClass": "balanced",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "es"
+      },
+      "hasBuiltInCleanup": true,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "pteFile": "asr_encoder.pte",
+        "metadataFile": "metadata.json"
+      },
+      "artifacts": [
+        {
+          "name": "asr_encoder.pte",
+          "url": "https://huggingface.co/futo-org/asr4all-m-es/resolve/0290ab55b803e8a37423a775888da10045ce933e/executorch/xnnpack_int8/asr_encoder.pte",
+          "sizeBytes": 59995968,
+          "sha256": "e68c53a2a31d951ad47f43d16651e01d5da6ec3040f1c79e121e73abbe078f66"
+        },
+        {
+          "name": "metadata.json",
+          "url": "https://huggingface.co/futo-org/asr4all-m-es/resolve/0290ab55b803e8a37423a775888da10045ce933e/executorch/xnnpack_int8/metadata.json",
+          "sizeBytes": 89627,
+          "sha256": "f90a51aabbf12001d0b9f05177b885436a2ff01d97907e0263a64d22a8883b8b"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "parakeet-redux-packed",
+      "cardId": "parakeet-redux",
+      "familyGroup": "Parakeet",
+      "engine": "parakeet_redux",
+      "minEngineVersion": "1.0.0",
+      "requiredCapabilities": [],
+      "runtimeId": "parakeet_redux",
+      "variantId": null,
+      "version": "741158ae71e64ef5c89385862c18f777d07a97a1",
+      "directoryName": "parakeet-redux-packed",
+      "displayName": "Parakeet Redux",
+      "description": "Turns speech in 25 European languages into text after you stop recording. Its compact model needs less storage than Parakeet TDT and runs on your phone's processor. Android speed has not been benchmarked, and background noise can reduce accuracy.",
+      "source": "Moondream Parakeet Redux, converted to packed GGUF by mudler/parakeet.cpp",
+      "licenseAttribution": "Moondream and NVIDIA Parakeet TDT 0.6B V3, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted packed GGUF weights; parakeet.cpp runtime MIT.",
+      "infoUrl": "https://huggingface.co/moondream/parakeet-redux",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "final_only",
+      "recognitionLanguages": "25 European languages",
+      "performanceClass": "balanced",
+      "languagePolicy": {
+        "type": "auto_only",
+        "codes": [
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "ru",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "uk"
+        ],
+        "reportsDetectedLanguage": false
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "redux-packed.gguf"
+      },
+      "artifacts": [
+        {
+          "name": "redux-packed.gguf",
+          "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/741158ae71e64ef5c89385862c18f777d07a97a1/redux-packed.gguf?download=true",
+          "sizeBytes": 213319296,
+          "sha256": "574614b9a4d9f72ab202877a7ad6a1f4bf819dd1d27b9d42dfe8cd429fcebdd5"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "moonshine-small",
+      "cardId": "moonshine",
+      "familyGroup": "Moonshine",
+      "engine": "moonshine",
+      "minEngineVersion": "0.0.68",
+      "requiredCapabilities": [],
+      "runtimeId": "moonshine",
+      "variantId": "small",
+      "version": "2026-03-16-sha256",
+      "directoryName": "moonshine-small-streaming-en",
+      "displayName": "Moonshine Small",
+      "description": "Shows English text as you speak. Choose Small for fast recognition with less memory and processing than Moonshine Medium.",
+      "source": "Moonshine AI",
+      "licenseAttribution": "MIT",
+      "infoUrl": "https://github.com/moonshine-ai/moonshine",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "light",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "arch": "small_streaming"
+      },
+      "artifacts": [
+        {
+          "name": "adapter.ort",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/adapter.ort?generation=1769475563547251",
+          "sizeBytes": 2867424,
+          "sha256": "d8493e0ac76a198b309a8be6f74b3101e235f773ffe5d6b378278cd7e4177992"
+        },
+        {
+          "name": "cross_kv.ort",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/cross_kv.ort?generation=1769475564280608",
+          "sizeBytes": 5298736,
+          "sha256": "6e57d1361717e00d73336a0c3beafedae784b1e537905ad253dee33db4007466"
+        },
+        {
+          "name": "decoder_kv.ort",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/decoder_kv.ort?generation=1769475578808762",
+          "sizeBytes": 81435904,
+          "sha256": "d5adfcfaa6e582144791f1568bd0f683852c7bfbb8c79acad97499da05e4ffcf"
+        },
+        {
+          "name": "decoder_kv_with_attention.ort",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/decoder_kv_with_attention.ort?generation=1773704842606341",
+          "sizeBytes": 81380336,
+          "sha256": "2ac12d0b1ab1459ae2572b0d8f0a359a79ac83ad0a5de0b40bdb33c9357048ee"
+        },
+        {
+          "name": "encoder.ort",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/encoder.ort?generation=1769475575556104",
+          "sizeBytes": 43853224,
+          "sha256": "3b21d02eff6aa5651524ada4271d37c1d7bba4eb3d256415074f2cfdbaeb526a"
+        },
+        {
+          "name": "frontend.ort",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/frontend.ort?generation=1769475573327637",
+          "sizeBytes": 30984200,
+          "sha256": "e086451043c1c8652a9614e4a4a81d5807221b611584a3cf31f73779d5900003"
+        },
+        {
+          "name": "streaming_config.json",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/streaming_config.json?generation=1769475573803065",
+          "sizeBytes": 512,
+          "sha256": "26f02b6afb22d60871a5efd85c3d38e569cc0ddb6c5eb6e93d3260152ae8a47a"
+        },
+        {
+          "name": "tokenizer.bin",
+          "url": "https://download.moonshine.ai/model/small-streaming-en/quantized/tokenizer.bin?generation=1769475574373246",
+          "sizeBytes": 249974,
+          "sha256": "6884b35fd6377d4c4d32336a0bc152f36b64d1e45b6503683cdc238250a8472d"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "moonshine-medium",
+      "cardId": "moonshine",
+      "familyGroup": "Moonshine",
+      "engine": "moonshine",
+      "minEngineVersion": "0.0.68",
+      "requiredCapabilities": [],
+      "runtimeId": "moonshine",
+      "variantId": "medium",
+      "version": "2026-03-16-sha256",
+      "directoryName": "moonshine-medium-streaming-en",
+      "displayName": "Moonshine Medium",
+      "description": "Shows English text as you speak. Aims for better accuracy than Moonshine Small, but needs more memory and processing.",
+      "source": "Moonshine AI",
+      "licenseAttribution": "MIT",
+      "infoUrl": "https://github.com/moonshine-ai/moonshine",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "balanced",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "arch": "medium_streaming"
+      },
+      "artifacts": [
+        {
+          "name": "adapter.ort",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/adapter.ort?generation=1769472581562753",
+          "sizeBytes": 3647712,
+          "sha256": "16307442b7f4229f2f1511fc51b545cec9616e55872c588f3a297bbc6f4762ea"
+        },
+        {
+          "name": "cross_kv.ort",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/cross_kv.ort?generation=1769472583872013",
+          "sizeBytes": 11544952,
+          "sha256": "354b9a955caeb768b528f447f0a36ce4b850ca7b4531900165df304d97904fba"
+        },
+        {
+          "name": "decoder_kv.ort",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/decoder_kv.ort?generation=1769472617399193",
+          "sizeBytes": 146216448,
+          "sha256": "fa67aa87521247f5bf44d3e44d4e4978e58c1f114249c3c6909c882624056715"
+        },
+        {
+          "name": "decoder_kv_with_attention.ort",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/decoder_kv_with_attention.ort?generation=1773704874590744",
+          "sizeBytes": 146138304,
+          "sha256": "40919de95d08690da3a8ff6df14cf55b3220046f3b767b4a4b769e7b32aaf2d2"
+        },
+        {
+          "name": "encoder.ort",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/encoder.ort?generation=1769472608775660",
+          "sizeBytes": 94202872,
+          "sha256": "a5f11167a62eef61787fe8410453257d6ddb8eba90af461a9604e5f2e93d5322"
+        },
+        {
+          "name": "frontend.ort",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/frontend.ort?generation=1769472619047095",
+          "sizeBytes": 47467256,
+          "sha256": "378fe8a5d7090a1b9ab88bbb1fc95bde010cdd64ec23419350d2d23c675636e9"
+        },
+        {
+          "name": "streaming_config.json",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/streaming_config.json?generation=1769472617855699",
+          "sizeBytes": 513,
+          "sha256": "28e83b7a28e91472692a035e0dae3116422ae43aeb2bef5ed822c44ce89b88af"
+        },
+        {
+          "name": "tokenizer.bin",
+          "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized/tokenizer.bin?generation=1769472618362358",
+          "sizeBytes": 249974,
+          "sha256": "6884b35fd6377d4c4d32336a0bc152f36b64d1e45b6503683cdc238250a8472d"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "nemotron-speech-streaming-en-0.6b-80ms",
+      "cardId": "nemotron",
+      "familyGroup": "Nemotron",
+      "engine": "sherpa_online_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "nemotron",
+      "variantId": "low_latency",
+      "version": "2026-04-25",
+      "directoryName": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25",
+      "displayName": "Low latency",
+      "description": "Shows English text as you speak. Processes short 80 ms audio chunks for quicker updates, with lower accuracy than the other Nemotron English profiles. All three profiles need similar model storage.",
+      "source": "NVIDIA Nemotron via k2-fsa/sherpa-onnx",
+      "licenseAttribution": "NVIDIA Open Model License",
+      "infoUrl": "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "light",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 80
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 652916847,
+          "sha256": "29a6aaf9155f25562a08a1aeea1f1a1a5d24b2f44a1d68211faf8a92073d1df6"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 7257753,
+          "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 1735862,
+          "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 8952,
+          "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff"
+        }
+      ],
+      "archive": {
+        "name": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25.tar.bz2",
+        "sizeBytes": 463945379,
+        "sha256": "caaf92069dbd1ca054f8e17cab179813bc28b4585f5c392540357ece4722333d"
+      },
+      "archiveRoot": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-80ms-int8-2026-04-25",
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "nemotron-speech-streaming-en-0.6b-160ms",
+      "cardId": "nemotron",
+      "familyGroup": "Nemotron",
+      "engine": "sherpa_online_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "nemotron",
+      "variantId": "balanced",
+      "version": "2026-04-25",
+      "directoryName": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25",
+      "displayName": "Balanced",
+      "description": "Shows English text as you speak. The recommended Nemotron English profile uses 160 ms audio chunks to balance update speed and accuracy. All three profiles need similar model storage.",
+      "source": "NVIDIA Nemotron via k2-fsa/sherpa-onnx",
+      "licenseAttribution": "NVIDIA Open Model License",
+      "infoUrl": "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "balanced",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 80
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 652916849,
+          "sha256": "71111f61b18e1e65e01e369434a5c0434868d2f44892742ae54240600c681209"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 7257753,
+          "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 1735862,
+          "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 8952,
+          "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff"
+        }
+      ],
+      "archive": {
+        "name": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+        "sizeBytes": 463945198,
+        "sha256": "0ae73a41cd51599dc7cac9ac083d9d35de53d762ca45923505fde47a3751814b"
+      },
+      "archiveRoot": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25",
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "nemotron-speech-streaming-en-0.6b-560ms",
+      "cardId": "nemotron",
+      "familyGroup": "Nemotron",
+      "engine": "sherpa_online_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "nemotron",
+      "variantId": "accuracy",
+      "version": "2026-04-25",
+      "directoryName": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25",
+      "displayName": "Accuracy",
+      "description": "Shows English text as you speak. Uses longer 560 ms audio chunks to prioritize accuracy among the Nemotron English profiles, with longer waits between updates. All three profiles need similar model storage.",
+      "source": "NVIDIA Nemotron via k2-fsa/sherpa-onnx",
+      "licenseAttribution": "NVIDIA Open Model License",
+      "infoUrl": "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "English",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 80
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 652916849,
+          "sha256": "7d932213491ad355c6e5576705dc3494731a52af87d7a1b954559340147909d8"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 7257753,
+          "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 1735862,
+          "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+          "sizeBytes": 8952,
+          "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff"
+        }
+      ],
+      "archive": {
+        "name": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+        "sizeBytes": 463945051,
+        "sha256": "78e2b79fcf7271553a74402a76b771b09ea40117a39566a79f52235b23db6358"
+      },
+      "archiveRoot": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25",
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "nemotron-3.5-asr-streaming-0.6b-560ms",
+      "cardId": "nemotron-multilingual",
+      "familyGroup": "Nemotron",
+      "engine": "sherpa_online_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "nemotron",
+      "variantId": "multilingual",
+      "version": "2026-06-11",
+      "directoryName": "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
+      "displayName": "Nemotron 3.5 Multilingual",
+      "description": "Shows text as you speak in 28 supported languages. Choose a language or use Auto-detect. It needs substantial memory and processing, and uses longer 560 ms audio chunks than the faster Nemotron English profiles.",
+      "source": "NVIDIA Nemotron 3.5 (OpenMDW 1.1), Sherpa-ONNX export by k2-fsa",
+      "licenseAttribution": "OpenMDW 1.1",
+      "infoUrl": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "live",
+      "recognitionLanguages": "28 languages and Auto-detect",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "select_or_auto",
+        "codes": [
+          "en",
+          "es",
+          "fr",
+          "it",
+          "pt",
+          "nl",
+          "de",
+          "tr",
+          "ru",
+          "ar",
+          "hi",
+          "ja",
+          "ko",
+          "vi",
+          "uk",
+          "pl",
+          "sv",
+          "cs",
+          "nb",
+          "da",
+          "bg",
+          "fi",
+          "hr",
+          "sk",
+          "zh",
+          "hu",
+          "ro",
+          "et"
+        ],
+        "defaultCode": "en",
+        "reportsDetectedLanguage": true
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": true,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 80,
+        "languageTagRegex": "\\s*<([A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?)>\\s*$"
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/encoder.int8.onnx?download=true",
+          "sizeBytes": 657601403,
+          "sha256": "012e9321373af99021415e0b0eb3ec827b4be3153be6f30d9b448fe65e896e68"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/decoder.int8.onnx?download=true",
+          "sizeBytes": 14978075,
+          "sha256": "19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/joiner.int8.onnx?download=true",
+          "sizeBytes": 9504438,
+          "sha256": "4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/tokens.txt?download=true",
+          "sizeBytes": 131440,
+          "sha256": "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v3",
+      "cardId": "parakeet",
+      "familyGroup": "Parakeet",
+      "engine": "sherpa_offline_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "parakeet",
+      "variantId": null,
+      "version": "1247204e1cc87d84abf1c9a5e45c1caee15b314a",
+      "directoryName": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+      "displayName": "Parakeet TDT 0.6B V3",
+      "description": "Turns speech in 25 European languages into text after you stop recording. It detects the spoken language automatically. Choose it for accuracy if your phone can handle its substantial memory and processing needs.",
+      "source": "NVIDIA Parakeet TDT 0.6B V3 (CC BY 4.0), Sherpa-ONNX export by twmht",
+      "licenseAttribution": "CC BY 4.0",
+      "infoUrl": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "final_only",
+      "recognitionLanguages": "25 European languages",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "auto_only",
+        "codes": [
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "ru",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "uk"
+        ],
+        "reportsDetectedLanguage": false
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": true,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 80,
+        "modelType": "nemo_transducer",
+        "keepWarm": true
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://huggingface.co/twmht/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1247204e1cc87d84abf1c9a5e45c1caee15b314a/encoder.int8.onnx?download=true",
+          "sizeBytes": 652184281,
+          "sha256": "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://huggingface.co/twmht/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1247204e1cc87d84abf1c9a5e45c1caee15b314a/decoder.int8.onnx?download=true",
+          "sizeBytes": 11845275,
+          "sha256": "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://huggingface.co/twmht/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1247204e1cc87d84abf1c9a5e45c1caee15b314a/joiner.int8.onnx?download=true",
+          "sizeBytes": 6355277,
+          "sha256": "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/twmht/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1247204e1cc87d84abf1c9a5e45c1caee15b314a/tokens.txt?download=true",
+          "sizeBytes": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "parakeet-tdt-110m",
+      "cardId": "parakeet-tdt-110m",
+      "familyGroup": "Parakeet",
+      "engine": "sherpa_offline_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "parakeet_110m",
+      "variantId": null,
+      "version": "f628312e9fdf8686374cb01a69425c41732529d540860311f16f37cbc32cfe9b",
+      "directoryName": "sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8",
+      "displayName": "Parakeet TDT 110M",
+      "description": "Turns English speech into text after you stop recording. It uses less storage than larger Parakeet models. Android performance is still being evaluated.",
+      "source": "NVIDIA and Suno Parakeet TDT-CTC 110M, Sherpa-ONNX INT8 TDT export",
+      "licenseAttribution": "CC BY 4.0",
+      "infoUrl": "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "final_only",
+      "recognitionLanguages": "English",
+      "performanceClass": "unmeasured",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 80,
+        "modelType": "nemo_transducer",
+        "keepWarm": false
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+          "sizeBytes": 131113202,
+          "sha256": "0f35509ddeb9b39002fb077d979a9fe74f06eb0bc4dd5c34f512f82e5111d657"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+          "sizeBytes": 3955863,
+          "sha256": "f7c331c5504c2e593c76ed22b728e3f554af6c4a383dde862e719ced08b1da19"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+          "sizeBytes": 1411403,
+          "sha256": "bf7dff69e9f2cdbe9943d70da358f38b361c115ba0105bae7e908e0d6ec782f6"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+          "sizeBytes": 9953,
+          "sha256": "450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10"
+        }
+      ],
+      "archive": {
+        "name": "sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+        "sizeBytes": 108035095,
+        "sha256": "f628312e9fdf8686374cb01a69425c41732529d540860311f16f37cbc32cfe9b"
+      },
+      "archiveRoot": "sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8",
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "orukeet-v0.1.0",
+      "cardId": "orukeet",
+      "familyGroup": "Orukeet",
+      "engine": "sherpa_offline_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "orukeet",
+      "variantId": null,
+      "version": "55a984d46f68323301837194ce647c702f55facc",
+      "directoryName": "sherpa-onnx-orukeet-v0.1.0-int8",
+      "displayName": "Orukeet",
+      "description": "Turns speech in 25 European languages into text after you stop recording. This adapted Parakeet model detects the spoken language automatically. It needs substantial memory and processing.",
+      "source": "Oruk AI Orukeet (CC BY-SA 4.0), based on NVIDIA Parakeet TDT 0.6B V3",
+      "licenseAttribution": "Oruk AI Orukeet (CC BY-SA 4.0), based on NVIDIA Parakeet TDT 0.6B V3",
+      "infoUrl": "https://huggingface.co/oruk/orukeet",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "final_only",
+      "recognitionLanguages": "25 European languages",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "auto_only",
+        "codes": [
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "ru",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "uk"
+        ],
+        "reportsDetectedLanguage": false
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": true,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 128,
+        "modelType": "nemo_transducer",
+        "keepWarm": false
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 653182378,
+          "sha256": "7b55f2a504a20a8e462899f5befd45f4a1784948d76ed0127902d9cf39405487"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 11845332,
+          "sha256": "c185c2afb4c77c94bb1314807ecb3dc1623057a3dc540b83e10301af9bf4cfca"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 6355335,
+          "sha256": "1a7e90abf7172d926dd7e2edac2a5d5035c24dfb641a15e131d57b6a5f63cdd3"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        },
+        {
+          "name": "bpe.vocab",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 117408,
+          "sha256": "41d5e71b3591642eff088151efd7acd4e750124cc0054c8ba9fa3245187a4804"
+        },
+        {
+          "name": "LICENSE-WEIGHTS",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 20137,
+          "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+        },
+        {
+          "name": "NOTICE.md",
+          "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+          "sizeBytes": 5271,
+          "sha256": "440361d963edd9621e744f251332b47f2c4de2e2594ecfe42b215e3f6223fa44"
+        }
+      ],
+      "archive": {
+        "name": "sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2",
+        "url": "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2?download=true",
+        "sizeBytes": 486807585,
+        "sha256": "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a"
+      },
+      "archiveRoot": "sherpa-onnx-orukeet-v0.1.0-int8",
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "parakeet-unified-en-0.6b",
+      "cardId": "parakeet-unified",
+      "familyGroup": "Parakeet",
+      "engine": "sherpa_online_transducer",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "parakeet_unified",
+      "variantId": null,
+      "version": "7551fd26fc810cc1e4e043e608db4d13b59be31e",
+      "directoryName": "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms",
+      "displayName": "Parakeet Unified EN 0.6B",
+      "description": "Shows English text as you speak, with a delay while it collects and processes audio. It processes 560 ms audio chunks and rechecks earlier speech, which needs more processing. Choose Nemotron for quicker updates.",
+      "source": "NVIDIA Parakeet Unified (NVIDIA Open Model License), Sherpa-ONNX export by k2-fsa",
+      "licenseAttribution": "NVIDIA Open Model License",
+      "infoUrl": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms",
+      "runtimeSummary": null,
+      "experimental": false,
+      "transcription": "buffered_live",
+      "recognitionLanguages": "English",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt",
+        "featureDim": 128
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms/resolve/7551fd26fc810cc1e4e043e608db4d13b59be31e/encoder.int8.onnx?download=true",
+          "sizeBytes": 654046389,
+          "sha256": "e566c3f014598a41724f2df028779a2d4cf7943cbefa324964f6a72e8ee255fb"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms/resolve/7551fd26fc810cc1e4e043e608db4d13b59be31e/decoder.int8.onnx?download=true",
+          "sizeBytes": 7257777,
+          "sha256": "34fea72425d2506600772ba191a6d3f99c0710abdb68d9a3dc89fa8cb2aa473a"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms/resolve/7551fd26fc810cc1e4e043e608db4d13b59be31e/joiner.int8.onnx?download=true",
+          "sizeBytes": 1735860,
+          "sha256": "869f43f7d24595c55581ad3bf249a935fb8a71389fbdaa7504b9f46f93140f8a"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms/resolve/7551fd26fc810cc1e4e043e608db4d13b59be31e/tokens.txt?download=true",
+          "sizeBytes": 8952,
+          "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "cohere-transcribe-03-2026-int8",
+      "cardId": "cohere",
+      "familyGroup": "Cohere Transcribe",
+      "engine": "sherpa_offline_cohere",
+      "minEngineVersion": "1.13.4",
+      "requiredCapabilities": [],
+      "runtimeId": "cohere",
+      "variantId": null,
+      "version": "156a470cf08eefe706a0004f3c52d9ee567ca7a0",
+      "directoryName": "sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01",
+      "displayName": "Cohere Transcribe",
+      "description": "Turns speech in 14 languages, including Arabic and English, into text after you stop recording. Choose one language before recording; automatic detection and reliable mixed-language dictation are not supported. This experimental model needs about 2.89 GB of storage and substantial memory. Phone performance has not been verified.",
+      "source": "Cohere Labs, Sherpa-ONNX INT8 export by k2-fsa",
+      "licenseAttribution": "Apache 2.0",
+      "infoUrl": "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026",
+      "runtimeSummary": null,
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "14 languages, including Arabic and English",
+      "performanceClass": "demanding",
+      "languagePolicy": {
+        "type": "select_required",
+        "codes": [
+          "en",
+          "ar",
+          "zh",
+          "nl",
+          "fr",
+          "de",
+          "el",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt",
+          "es",
+          "vi"
+        ],
+        "defaultCode": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "tokens": "tokens.txt",
+        "chunkSeconds": 35,
+        "usePunct": true,
+        "useItn": true
+      },
+      "artifacts": [
+        {
+          "name": "encoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01/resolve/156a470cf08eefe706a0004f3c52d9ee567ca7a0/encoder.int8.onnx?download=true",
+          "sizeBytes": 3090822,
+          "sha256": "cf704f8cfa90e3f0a76f9ffc05998bdf00ba9ae983192c14a85a3a5eb008b367"
+        },
+        {
+          "name": "encoder.int8.onnx.data",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01/resolve/156a470cf08eefe706a0004f3c52d9ee567ca7a0/encoder.int8.onnx.data?download=true",
+          "sizeBytes": 2731503072,
+          "sha256": "bcf1b7148c8518ae52df1ad2d2fc2b4e89261ea23e6c874eef1d9f55bcbaa4a3"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01/resolve/156a470cf08eefe706a0004f3c52d9ee567ca7a0/decoder.int8.onnx?download=true",
+          "sizeBytes": 153250705,
+          "sha256": "8372ca6c8ff4db8b916ca3592f5c757a715e691b9edec751ba19b29fc854baf9"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01/resolve/156a470cf08eefe706a0004f3c52d9ee567ca7a0/tokens.txt?download=true",
+          "sizeBytes": 207437,
+          "sha256": "013ede043ae2480e3a9205cc34550d9686100cc682bacc90f702facdfbb93035"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "cohere-transcribe-2.0-nano-q4",
+      "cardId": "cohere-nano",
+      "familyGroup": "Cohere Transcribe 2.0 Nano",
+      "engine": "transcribe_cpp",
+      "minEngineVersion": "0.6.0",
+      "requiredCapabilities": [],
+      "runtimeId": "cohere_nano",
+      "variantId": null,
+      "version": "e964315c3683c5c767418452ccce0819f455ac11",
+      "directoryName": "cohere-transcribe-2.0-nano-q4",
+      "displayName": "Cohere Transcribe 2.0 Nano",
+      "description": "Turns speech in 14 languages, including Arabic and English, into text after you stop recording. Choose a language or let the model detect it. It needs about one ninth of the storage of the first Cohere Transcribe. This experimental model has not been tested on a phone.",
+      "source": "Cohere Labs, converted to GGUF by handy-computer",
+      "licenseAttribution": "Apache 2.0; transcribe.cpp runtime MIT",
+      "infoUrl": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+      "runtimeSummary": "transcribe.cpp 0.6.0, 4-bit GGUF, ARM64 CPU, four threads",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "14 languages, including Arabic and English",
+      "performanceClass": "unmeasured",
+      "languagePolicy": {
+        "type": "select_or_auto",
+        "codes": [
+          "en",
+          "ar",
+          "zh",
+          "nl",
+          "fr",
+          "de",
+          "el",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt",
+          "es",
+          "vi"
+        ],
+        "defaultCode": "en",
+        "reportsDetectedLanguage": false
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "cohere-transcribe-2.0-nano-Q4_K_M.gguf",
+        "minSamples": 320,
+        "maxThreads": 4
+      },
+      "artifacts": [
+        {
+          "name": "cohere-transcribe-2.0-nano-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q4_K_M.gguf?download=true",
+          "sizeBytes": 334728224,
+          "sha256": "96685bb54510d43e6cd7c729d02931a232466721cc4de3cec5d5d4f3438bcf81"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "tinyasr-en-es-it-pt",
+      "cardId": "tinyasr",
+      "familyGroup": "TinyASR",
+      "engine": "tinyasr",
+      "minEngineVersion": "0.1.0",
+      "requiredCapabilities": [],
+      "runtimeId": "tinyasr",
+      "variantId": "en-es-it-pt",
+      "version": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+      "directoryName": "tinyasr-en-es-it-pt",
+      "displayName": "TinyASR English, Spanish, Italian and Portuguese",
+      "description": "Turns English, Spanish, Italian and Portuguese speech into text after you stop recording. Choose one of these languages before recording. Among the smallest models here, it needs little storage. This experimental model has not been tested on a phone.",
+      "source": "TinyASR by Telegram Messenger",
+      "licenseAttribution": "Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
+      "infoUrl": "https://github.com/dkaraush/tinyasr",
+      "runtimeSummary": "TinyASR 0.1.0, ARM64 CPU, two threads",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "English, Spanish, Italian and Portuguese",
+      "performanceClass": "unmeasured",
+      "languagePolicy": {
+        "type": "select_required",
+        "codes": [
+          "en",
+          "es",
+          "it",
+          "pt"
+        ],
+        "defaultCode": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "en-es-it-pt.tzf.gz",
+        "vadFile": "silero_vad.onnx.gz"
+      },
+      "artifacts": [
+        {
+          "name": "en-es-it-pt.tzf.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-es-it-pt.tzf.gz?download=true",
+          "sizeBytes": 32201841,
+          "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+        },
+        {
+          "name": "silero_vad.onnx.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz?download=true",
+          "sizeBytes": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "tinyasr-ar",
+      "cardId": "tinyasr",
+      "familyGroup": "TinyASR",
+      "engine": "tinyasr",
+      "minEngineVersion": "0.1.0",
+      "requiredCapabilities": [],
+      "runtimeId": "tinyasr",
+      "variantId": "ar",
+      "version": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+      "directoryName": "tinyasr-ar",
+      "displayName": "TinyASR Arabic",
+      "description": "Turns Arabic speech into text after you stop recording. Other languages are in separate TinyASR downloads. Among the smallest models here, it needs little storage. This experimental model has not been tested on a phone.",
+      "source": "TinyASR by Telegram Messenger",
+      "licenseAttribution": "Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
+      "infoUrl": "https://github.com/dkaraush/tinyasr",
+      "runtimeSummary": "TinyASR 0.1.0, ARM64 CPU, two threads",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "Arabic",
+      "performanceClass": "unmeasured",
+      "languagePolicy": {
+        "type": "fixed",
+        "code": "ar"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "ar.tzf.gz",
+        "vadFile": "silero_vad.onnx.gz"
+      },
+      "artifacts": [
+        {
+          "name": "ar.tzf.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ar.tzf.gz?download=true",
+          "sizeBytes": 31288180,
+          "sha256": "ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3"
+        },
+        {
+          "name": "silero_vad.onnx.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz?download=true",
+          "sizeBytes": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "tinyasr-fr-de",
+      "cardId": "tinyasr",
+      "familyGroup": "TinyASR",
+      "engine": "tinyasr",
+      "minEngineVersion": "0.1.0",
+      "requiredCapabilities": [],
+      "runtimeId": "tinyasr",
+      "variantId": "fr-de",
+      "version": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+      "directoryName": "tinyasr-fr-de",
+      "displayName": "TinyASR French and German",
+      "description": "Turns French and German speech into text after you stop recording. Choose one of these languages before recording. Among the smallest models here, it needs little storage. This experimental model has not been tested on a phone.",
+      "source": "TinyASR by Telegram Messenger",
+      "licenseAttribution": "Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
+      "infoUrl": "https://github.com/dkaraush/tinyasr",
+      "runtimeSummary": "TinyASR 0.1.0, ARM64 CPU, two threads",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "French and German",
+      "performanceClass": "unmeasured",
+      "languagePolicy": {
+        "type": "select_required",
+        "codes": [
+          "fr",
+          "de"
+        ],
+        "defaultCode": "fr"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "fr-de.tzf.gz",
+        "vadFile": "silero_vad.onnx.gz"
+      },
+      "artifacts": [
+        {
+          "name": "fr-de.tzf.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/fr-de.tzf.gz?download=true",
+          "sizeBytes": 32274593,
+          "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
+        },
+        {
+          "name": "silero_vad.onnx.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz?download=true",
+          "sizeBytes": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    },
+    {
+      "id": "tinyasr-en-ru-uk",
+      "cardId": "tinyasr",
+      "familyGroup": "TinyASR",
+      "engine": "tinyasr",
+      "minEngineVersion": "0.1.0",
+      "requiredCapabilities": [],
+      "runtimeId": "tinyasr",
+      "variantId": "en-ru-uk",
+      "version": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+      "directoryName": "tinyasr-en-ru-uk",
+      "displayName": "TinyASR English, Russian and Ukrainian",
+      "description": "Turns English, Russian and Ukrainian speech into text after you stop recording. Choose one of these languages before recording. Among the smallest models here, it needs little storage. This experimental model has not been tested on a phone.",
+      "source": "TinyASR by Telegram Messenger",
+      "licenseAttribution": "Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
+      "infoUrl": "https://github.com/dkaraush/tinyasr",
+      "runtimeSummary": "TinyASR 0.1.0, ARM64 CPU, two threads",
+      "experimental": true,
+      "transcription": "final_only",
+      "recognitionLanguages": "English, Russian and Ukrainian",
+      "performanceClass": "unmeasured",
+      "languagePolicy": {
+        "type": "select_required",
+        "codes": [
+          "en",
+          "ru",
+          "uk"
+        ],
+        "defaultCode": "en"
+      },
+      "hasBuiltInCleanup": false,
+      "assumeEnglishForS1WhenUndetected": false,
+      "runtimeConfig": {
+        "modelFile": "en-ru-uk.tzf.gz",
+        "vadFile": "silero_vad.onnx.gz"
+      },
+      "artifacts": [
+        {
+          "name": "en-ru-uk.tzf.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-ru-uk.tzf.gz?download=true",
+          "sizeBytes": 33400935,
+          "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
+        },
+        {
+          "name": "silero_vad.onnx.gz",
+          "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz?download=true",
+          "sizeBytes": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "archive": null,
+      "archiveRoot": null,
+      "completionMarker": ".download_complete"
+    }
+  ]
+}

@@ -16,3 +16,6 @@
 [submodule "app/src/main/cpp/third_party/phonon-2-c"]
 	path = app/src/main/cpp/third_party/phonon-2-c
 	url = https://github.com/eschmidbauer/phonon-2-c.git
+[submodule "app/src/main/cpp/third_party/transcribe.cpp"]
+	path = app/src/main/cpp/third_party/transcribe.cpp
+	url = https://github.com/handy-computer/transcribe.cpp.git

@@ -36,6 +36,7 @@ class SettingsNavigationTest {
     fun saveSettings() = runBlocking {
         saved = compose.activity.dataStore.data.first()
         compose.activity.dataStore.edit {
+            it.remove(SELECTED_MODEL_ID.key)
             it[SPEECH_BACKEND.key] = "orukeet"
             it[IS_ALREADY_PAID.key] = false
             it[HAS_SEEN_PAID_NOTICE.key] = false
