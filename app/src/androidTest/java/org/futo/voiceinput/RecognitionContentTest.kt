@@ -19,11 +19,11 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 class RecognitionContentTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -149,7 +149,7 @@ class RecognitionContentTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.open_voice_input_settings))
+        compose.onNodeWithText(compose.activity.getString(R.string.open_voice_input_settings))
             .performScrollTo().assertIsDisplayed().performClick()
         screenshot("ime-permission")
         compose.runOnIdle { prompt.value = 1 }

@@ -19,18 +19,30 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.recognition.isIncludedInApp
-import org.futo.voiceinput.theme.UixThemeAuto
+import org.futo.voiceinput.R
+import org.futo.voiceinput.settings.AppPage
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.CardHeading
+import org.futo.voiceinput.settings.ContentCard
+import org.futo.voiceinput.settings.MoreDetails
+import org.futo.voiceinput.settings.PageText
+import org.futo.voiceinput.settings.PrimaryButton
+import org.futo.voiceinput.settings.ScreenTitle
+import org.futo.voiceinput.settings.SecondaryButton
+import org.futo.voiceinput.settings.TextAction
+import org.futo.voiceinput.settings.Tip
 import org.json.JSONArray
-import java.io.File
 
 class ModelComparisonActivity : ComponentActivity() {
     private val model: BenchmarkViewModel by viewModels()
@@ -43,13 +55,7 @@ class ModelComparisonActivity : ComponentActivity() {
 
     @Composable
     internal fun ComparisonPage() {
-        UixThemeAuto {
-            val colors = MaterialTheme.colorScheme
-            // Match the settings' neutral detail actions, including themes with a low-contrast primary color.
-            MaterialTheme(colorScheme = colors.copy(primary = colors.onSurface, onPrimary = colors.surfaceContainer)) {
-                Surface(color = colors.background) { Comparison() }
-            }
-        }
+        AppPage { Comparison() }
     }
 
     override fun onStop() {
@@ -122,82 +128,66 @@ class ModelComparisonActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().imePadding()) {
             org.futo.voiceinput.settings.ScreenTitle("Model comparison", showBack = true,
                 onBack = { if (model.busy) model.cancel() else finish() })
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (model.report == null) ComparisonText("Compare the same audio across models on this phone. Your daily model and settings stay unchanged.")
-                model.error?.let { error ->
-                    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
-                        Text(error, Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                            color = MaterialTheme.colorScheme.onErrorContainer)
-                    }
-                }
-                if (model.busy && model.report != null) ComparisonCard {
-                    ComparisonHeading("Comparison in progress")
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+                if (model.report == null) PageText("Compare the same audio across models on this phone. Your daily model and settings stay unchanged.")
+                model.error?.let { Tip(it, error = true) }
+                if (model.busy && model.report != null) ContentCard {
+                    CardHeading("Comparison in progress")
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(model.progress, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    OutlinedButton(onClick = model::cancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel comparison") }
-                    ComparisonText("Keep this screen open. Cancellation may wait for the current decode; completed measurements are kept.")
+                    BodyText(model.progress, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    SecondaryButton("Cancel comparison", model::cancel)
+                    BodyText("Keep this screen open. Cancellation may wait for the current decode; completed measurements are kept.")
                 }
                 if (model.report == null) {
-                    ComparisonCard {
-                        ComparisonHeading("Audio")
-                        ComparisonText("Add up to 8 recordings. Record a passage, then choose another and record again. Every selected model runs on all recordings.")
-                        OutlinedButton(onClick = { showLanguages = true }, enabled = !model.busy && model.clips.isEmpty(),
-                            modifier = Modifier.fillMaxWidth()) {
-                            Text("Language: ${org.futo.voiceinput.LANGUAGE_LIST.firstOrNull { it.id == model.language }?.name ?: model.language}")
-                        }
+                    ContentCard {
+                        CardHeading("Audio")
+                        BodyText("Add up to 8 recordings. Record a passage, then choose another and record again. Every selected model runs on all recordings.")
+                        SecondaryButton("Language: ${org.futo.voiceinput.LANGUAGE_LIST.firstOrNull { it.id == model.language }?.name ?: model.language}",
+                            { showLanguages = true }, enabled = !model.busy && model.clips.isEmpty())
                         OutlinedTextField(reference, { if (it.length <= 6000) reference = it },
                             label = { Text("Passage") }, supportingText = { Text("Optional") },
                             modifier = Modifier.fillMaxWidth(), readOnly = model.busy)
-                        TextButton(onClick = { showPrompts = true }, enabled = !model.busy) { Text("Choose a passage") }
-                        if (model.recording) Button(onClick = model::stopRecording, modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)) { Text("Stop recording") }
+                        TextAction("Choose a passage", { showPrompts = true }, enabled = !model.busy)
+                        if (model.recording) PrimaryButton("Stop recording", model::stopRecording)
                         else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                             maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2) {
-                            Button(onClick = {
+                            PrimaryButton(if (model.clips.isEmpty()) "Record" else "Record another", {
                                 player?.release(); player = null
                                 if (ContextCompat.checkSelfPermission(this@ModelComparisonActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.record(reference)
                                 else permission.launch(Manifest.permission.RECORD_AUDIO)
-                            }, enabled = !model.busy && model.clips.size < 8, modifier = Modifier.weight(1f).widthIn(min = 128.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)) { Text(if (model.clips.isEmpty()) "Record" else "Record another") }
-                            OutlinedButton(onClick = { importer.launch(arrayOf("audio/*")) },
-                                enabled = !model.busy && model.clips.size < 8, modifier = Modifier.weight(1f).widthIn(min = 128.dp)) { Text("Import audio") }
+                            }, Modifier.weight(1f).widthIn(min = 128.dp), enabled = !model.busy && model.clips.size < 8)
+                            SecondaryButton("Import audio", { importer.launch(arrayOf("audio/*")) },
+                                Modifier.weight(1f).widthIn(min = 128.dp), enabled = !model.busy && model.clips.size < 8)
                         }
                         if (model.busy) {
                             LinearProgressIndicator(Modifier.fillMaxWidth())
-                            Text(model.progress, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedButton(onClick = model::cancel, modifier = Modifier.fillMaxWidth()) {
-                                Text(if (model.recording) "Cancel recording" else "Cancel")
-                            }
+                            BodyText(model.progress, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            SecondaryButton(if (model.recording) "Cancel recording" else "Cancel", model::cancel)
                         }
-                        if (model.clips.isEmpty()) ComparisonText("No recordings yet. Add audio to start a comparison.")
-                        else ComparisonText("${model.clips.size} of 8 recordings added. ${if (model.clips.size < 8) "Add another passage above, or compare all recordings below." else "Ready to compare all recordings below."} Listen back and check each recording’s words.")
-                        ComparisonDetails("Recording tips and file limits") {
-                            ComparisonText("The reference must match the words actually spoken, including fillers. Edit it after listening, or leave it blank to compare transcripts without an accuracy score.")
-                            ComparisonText("Use one language per comparison. Single-language models are skipped for other languages; automatic-detection models report that configuration.")
-                            ComparisonText("Up to 8 recordings, 180 seconds and 64 MiB per file. Import AAC M4A or 16-bit PCM WAV, mono/stereo, 8–48 kHz. Audio stays in private comparison storage.")
+                        if (model.clips.isEmpty()) BodyText("No recordings yet. Add audio to start a comparison.")
+                        else BodyText("${model.clips.size} of 8 recordings added. ${if (model.clips.size < 8) "Add another passage above, or compare all recordings below." else "Ready to compare all recordings below."} Listen back and check each recording’s words.")
+                        MoreDetails("Recording tips and file limits") {
+                            BodyText("The reference must match the words actually spoken, including fillers. Edit it after listening, or leave it blank to compare transcripts without an accuracy score.")
+                            BodyText("Use one language per comparison. Single-language models are skipped for other languages; automatic-detection models report that configuration.")
+                            BodyText("Up to 8 recordings, 180 seconds and 64 MiB per file. Import AAC M4A or 16-bit PCM WAV, mono/stereo, 8–48 kHz. Audio stays in private comparison storage.")
                         }
                     }
                     model.clips.forEachIndexed { index, clip ->
                         key(clip.id) {
-                            ComparisonCard {
-                                ComparisonHeading("Recording ${index + 1}")
-                                ComparisonText("Audio length: %.1f seconds".format(clip.durationSeconds))
-                                OutlinedButton(onClick = { preview(model.draftId, clip) }, enabled = !model.busy) { Text("Listen") }
+                            ContentCard {
+                                CardHeading("Recording ${index + 1}")
+                                BodyText("Audio length: %.1f seconds".format(clip.durationSeconds))
+                                SecondaryButton("Listen", { preview(model.draftId, clip) }, enabled = !model.busy, icon = painterResource(R.drawable.ph_speaker))
                                 OutlinedTextField(clip.reference.orEmpty(), { model.reference(clip.id, it) },
                                     label = { Text("Words spoken") }, modifier = Modifier.fillMaxWidth(), enabled = !model.busy)
-                                TextButton(onClick = { player?.release(); player = null; model.removeClip(clip.id) }, enabled = !model.busy,
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Remove recording") }
+                                TextAction("Remove recording", { player?.release(); player = null; model.removeClip(clip.id) }, enabled = !model.busy, danger = true)
                             }
                         }
                     }
-                    ComparisonCard {
+                    ContentCard {
                         val selectedCount = model.models.count { it.id in model.selected && it.supportsLanguage(model.language) }
-                        ComparisonHeading("Models")
-                        ComparisonText("$selectedCount selected for this recording language. Check the models and variants to compare.")
+                        CardHeading("Models")
+                        BodyText("$selectedCount selected for this recording language. Check the models and variants to compare.")
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                             maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2) {
                             TextButton(onClick = { model.selected = model.models.filter { it.supportsLanguage(model.language) }.map { it.id }.toSet() },
@@ -214,37 +204,34 @@ class ModelComparisonActivity : ComponentActivity() {
                                 model.selected = if (checked) model.selected + id else model.selected - id
                             }
                         }
-                        ComparisonText("Additional download: ${mib(model.downloadBytes)} MiB · Installed storage: ${mib(model.storageBytes)} MiB")
-                        ComparisonText("Archives may need temporary extra space. Shared model files are counted once.")
-                        Button(onClick = { confirmRun = true },
-                            enabled = !model.busy && model.clips.isNotEmpty() && selectedCount > 0, modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)) {
-                            Text("Compare selected models")
-                        }
-                        if (model.clips.isEmpty()) ComparisonText("Add a recording above to enable comparison.")
-                        else if (selectedCount == 0) ComparisonText("Select at least one model that supports the recording language.")
+                        BodyText("Additional download: ${mib(model.downloadBytes)} MiB · Installed storage: ${mib(model.storageBytes)} MiB")
+                        BodyText("Archives may need temporary extra space. Shared model files are counted once.")
+                        PrimaryButton("Compare selected models", { confirmRun = true },
+                            enabled = !model.busy && model.clips.isNotEmpty() && selectedCount > 0)
+                        if (model.clips.isEmpty()) BodyText("Add a recording above to enable comparison.")
+                        else if (selectedCount == 0) BodyText("Select at least one model that supports the recording language.")
                     }
                 }
                 model.report?.takeUnless { model.busy }?.let { report ->
                     var resultOrder by rememberSaveable(report.runId) { mutableStateOf(ResultOrder.SPEED) }
                     var startupSpeed by rememberSaveable(report.runId) { mutableStateOf(false) }
                     val summaries = comparisonSummaries(report, model.models)
-                    ComparisonCard {
-                        ComparisonHeading("Results")
-                        ComparisonText("${report.status.replaceFirstChar { it.uppercase() }} · ${report.cases.count { it.status == "completed" }} of ${report.selectedModelIds.size} models completed")
+                    ContentCard {
+                        CardHeading("Results")
+                        BodyText("${report.status.replaceFirstChar { it.uppercase() }} · ${report.cases.count { it.status == "completed" }} of ${report.selectedModelIds.size} models completed")
                     }
                     ComparisonOverview(summaries, report.clips.size, startupSpeed) { startupSpeed = it }
-                    ComparisonCard {
-                        ComparisonHeading("Model details")
-                        ComparisonText("Sort by · ${resultOrder.label}${if (resultOrder == ResultOrder.SPEED) if (startupSpeed) " (load + first run)" else " (already loaded)" else ""}")
+                    ContentCard {
+                        CardHeading("Model details")
+                        BodyText("Sort by · ${resultOrder.label}${if (resultOrder == ResultOrder.SPEED) if (startupSpeed) " (load + first run)" else " (already loaded)" else ""}")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ResultOrder.entries.forEach { order ->
                                 FilterChip(resultOrder == order, { resultOrder = order }, label = { Text(order.label) })
                             }
                         }
-                        ComparisonDetails("Recordings and references") {
+                        MoreDetails("Recordings and references") {
                             report.clips.forEachIndexed { index, clip ->
-                                ComparisonHeading("Recording ${index + 1} · %.1f s audio".format(clip.durationSeconds))
+                                CardHeading("Recording ${index + 1} · %.1f s audio".format(clip.durationSeconds))
                                 Text(clip.reference ?: "No reference provided", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -252,19 +239,19 @@ class ModelComparisonActivity : ComponentActivity() {
                     summaries.ordered(resultOrder, startupSpeed).forEach { summary ->
                         val result = summary.result
                         key(report.runId, result.modelId) {
-                            ComparisonCard {
-                                ComparisonHeading(summary.name)
-                                ComparisonText(result.status.replaceFirstChar { it.uppercase() } + result.reason?.let { ": $it" }.orEmpty())
+                            ContentCard {
+                                CardHeading(summary.name)
+                                BodyText(result.status.replaceFirstChar { it.uppercase() } + result.reason?.let { ": $it" }.orEmpty())
                                 ComparisonMetricTable(listOf(
                                     (if (result.loadsEveryPass) "Backend setup" else "Model load and setup") to "${ms(result.initializationNs)} ms",
                                     "Model files" to (summary.modelBytes?.let { "${resultNumber(it / 1e6)} MB" } ?: "—"),
                                     "Peak app RAM" to (summary.ramMiB?.let { "${resultNumber(it)} MiB" } ?: "—")
                                 ), "model-metrics-${result.modelId}")
-                                if (result.loadsEveryPass) ComparisonText("Whistle reloads a worker every pass. Separate load/already-loaded timings and worker RAM are unavailable.")
+                                if (result.loadsEveryPass) BodyText("Whistle reloads a worker every pass. Separate load/already-loaded timings and worker RAM are unavailable.")
                                 report.clips.forEachIndexed { index, clip ->
                                     val observations = result.observations.toList().filter { it.clipId == clip.id }
                                     val warm = observations.filter { it.phase == "warm" }.map { it.elapsedNs }.sorted()
-                                    ComparisonHeading("Recording ${index + 1} · %.1f s audio".format(clip.durationSeconds))
+                                    CardHeading("Recording ${index + 1} · %.1f s audio".format(clip.durationSeconds))
                                     val metrics = mutableListOf<Pair<String, String>>()
                                     if (warm.isNotEmpty()) metrics += (if (result.loadsEveryPass) "Median incl. worker load" else "Loaded median") to "${ms(warm.medianNs())} ms"
                                     observations.firstOrNull { it.phase == "first" }?.let { first ->
@@ -276,17 +263,17 @@ class ModelComparisonActivity : ComponentActivity() {
                                     }
                                     ComparisonMetricTable(metrics, "clip-metrics-${result.modelId}-${clip.id}")
                                     observations.firstOrNull()?.let { observation ->
-                                        if (observation.accuracy.words == null) ComparisonText(observation.accuracy.unavailable ?: "No word score available")
+                                        if (observation.accuracy.words == null) BodyText(observation.accuracy.unavailable ?: "No word score available")
                                         androidx.compose.foundation.text.selection.SelectionContainer {
                                             Text("Recognized: ${observation.transcript}", style = MaterialTheme.typography.bodyMedium)
                                         }
                                     }
                                 }
-                                ComparisonDetails("Every transcript and timing") {
-                                    result.identity["memoryNotice"]?.let { ComparisonText(it) }
+                                MoreDetails("Every transcript and timing") {
+                                    result.identity["memoryNotice"]?.let { BodyText(it) }
                                     report.clips.forEachIndexed { index, clip ->
                                         val observations = result.observations.toList().filter { it.clipId == clip.id }
-                                        ComparisonHeading("Recording ${index + 1} · ${observations.count { it.phase == "warm" }}/${report.warmRepetitions} repeated passes")
+                                        CardHeading("Recording ${index + 1} · ${observations.count { it.phase == "warm" }}/${report.warmRepetitions} repeated passes")
                                         ComparisonMetricTable(observations.filter { it.phase == "warm" }.map {
                                             "Pass ${it.repetition}" to "${ms(it.elapsedNs)} ms"
                                         }, "passes-${result.modelId}-${clip.id}")
@@ -297,49 +284,45 @@ class ModelComparisonActivity : ComponentActivity() {
                                     }
                                 }
                                 model.models.firstOrNull { it.id == result.modelId && result.status == "completed" }?.let { candidate ->
-                                    OutlinedButton(onClick = { model.select(candidate) }) { Text("Use as daily model") }
+                                    SecondaryButton("Use as daily model", { model.select(candidate) })
                                 }
                             }
                         }
                     }
-                    ComparisonCard {
-                        ComparisonHeading("Save or manage results")
-                        ComparisonText("Your recordings are saved with these results. Reuse them to compare other models without recording again.")
-                        Button(onClick = { model.reuseRecordings() }, enabled = report.clips.isNotEmpty(), modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)) { Text("Compare these recordings again") }
-                        OutlinedButton(onClick = model::startNew, modifier = Modifier.fillMaxWidth()) { Text("New comparison with new audio") }
-                        ComparisonText(report.contentNotice)
+                    ContentCard {
+                        CardHeading("Save or manage results")
+                        BodyText("Your recordings are saved with these results. Reuse them to compare other models without recording again.")
+                        PrimaryButton("Compare these recordings again", { model.reuseRecordings() }, enabled = report.clips.isNotEmpty())
+                        SecondaryButton("New comparison with new audio", model::startNew)
+                        BodyText(report.contentNotice)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { exportRunId = report.runId; exportMarkdown = false; exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.json") },
-                                modifier = Modifier.fillMaxWidth()) { Text("Export JSON") }
-                            OutlinedButton(onClick = { exportRunId = report.runId; exportMarkdown = true; exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.md") },
-                                modifier = Modifier.fillMaxWidth()) { Text("Export Markdown") }
+                            SecondaryButton("Export JSON", { exportRunId = report.runId; exportMarkdown = false; exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.json") })
+                            SecondaryButton("Export Markdown", { exportRunId = report.runId; exportMarkdown = true; exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.md") })
                         }
-                        ComparisonDetails("How to read these results") {
-                            ComparisonText("Lower word error rate means fewer substitutions, missing words and extra words. It can exceed 100%. Punctuation and capitalization are not scored; number formatting stays literal.")
-                            ComparisonText("Model load and setup measures backend creation and loading, including validation. First transcription is the first decode after that load. Load + first transcription adds both measurements and excludes downloads, audio conversion and report saving.")
-                            ComparisonText("Already-loaded transcription is the median of the repeated timed passes after one untimed warm-up, excluding loading. Whistle starts and loads a worker every pass, so its repeated timings include that work. Filesystem caches may already be warm; these are not cold-device measurements.")
-                            ComparisonText("Results describe these recordings and this phone, not a general model ranking.")
-                            ComparisonText(report.cacheNotice)
+                        MoreDetails("How to read these results") {
+                            BodyText("Lower word error rate means fewer substitutions, missing words and extra words. It can exceed 100%. Punctuation and capitalization are not scored; number formatting stays literal.")
+                            BodyText("Model load and setup measures backend creation and loading, including validation. First transcription is the first decode after that load. Load + first transcription adds both measurements and excludes downloads, audio conversion and report saving.")
+                            BodyText("Already-loaded transcription is the median of the repeated timed passes after one untimed warm-up, excluding loading. Whistle starts and loads a worker every pass, so its repeated timings include that work. Filesystem caches may already be warm; these are not cold-device measurements.")
+                            BodyText("Results describe these recordings and this phone, not a general model ranking.")
+                            BodyText(report.cacheNotice)
                         }
                         TextButton(onClick = {
                             cleanupIds = report.selectedModelIds.filter { it !in report.installedBefore && it in model.installed }.toSet()
                             showCleanup = true
                         }) { Text("Optional model removal") }
-                        TextButton(onClick = { confirmDelete = report },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete this benchmark and its audio") }
+                        TextAction("Delete this benchmark and its audio", { confirmDelete = report }, danger = true)
                     }
                 }
                 if (!model.busy && model.report == null) {
-                    ComparisonCard {
-                        ComparisonHeading("Saved comparisons")
-                        if (model.saved.isEmpty()) ComparisonText("Completed comparisons and saved recordings appear here.")
+                    ContentCard {
+                        CardHeading("Saved comparisons")
+                        if (model.saved.isEmpty()) BodyText("Completed comparisons and saved recordings appear here.")
                         model.saved.forEach { saved ->
                             TextButton(onClick = { model.show(saved) }, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(saved.createdAtMs)),
                                         style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                                    ComparisonText("${saved.status.replaceFirstChar { it.uppercase() }} · ${saved.clips.size} recordings · ${saved.selectedModelIds.size} models")
+                                    BodyText("${saved.status.replaceFirstChar { it.uppercase() }} · ${saved.clips.size} recordings · ${saved.selectedModelIds.size} models")
                                 }
                             }
                         }
@@ -365,7 +348,7 @@ class ModelComparisonActivity : ComponentActivity() {
                 Text("Every selected model will transcribe all ${model.clips.size} recordings.")
                 Text("Check that each reference matches the words spoken. Leave it blank to compare transcripts without an accuracy score.")
                 Text("Download ${mib(model.downloadBytes)} MiB and retain ${mib(model.storageBytes)} MiB of additional models. Your daily model stays selected.")
-                ComparisonText("Each model runs sequentially: a first pass, an untimed warm-up and five timed passes. Large models can take several minutes. Failed or missing models are listed in the results.")
+                BodyText("Each model runs sequentially: a first pass, an untimed warm-up and five timed passes. Large models can take several minutes. Failed or missing models are listed in the results.")
             } },
             confirmButton = { TextButton(onClick = { confirmRun = false; player?.release(); player = null; model.run() }) { Text("Download and compare") } },
             dismissButton = { TextButton(onClick = { confirmRun = false }) { Text("Cancel") } })

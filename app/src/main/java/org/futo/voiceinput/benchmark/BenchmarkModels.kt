@@ -35,7 +35,7 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
 
     fun downloadIntent(context: Context): Intent {
         check(managed?.localImported != true) {
-            "Imported models cannot be downloaded; import the file again in Model Options."
+            "Imported models cannot be downloaded; import the file again on the Speech model page."
         }
         return (managed?.let { context.recognitionModelDownloadIntent(it) }
             ?: context.modelDownloadIntent(listOf(requireNotNull(whisper))))

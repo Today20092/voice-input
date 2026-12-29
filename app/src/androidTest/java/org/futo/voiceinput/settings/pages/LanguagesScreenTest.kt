@@ -170,7 +170,7 @@ class LanguagesScreenTest {
         compose.onNodeWithText("ASR4ALL Medium").assertIsDisplayed()
         write(NEMOTRON_PROFILE, "removed-variant")
         write(SPEECH_BACKEND, "nemotron")
-        compose.onNodeWithText("Balanced").assertIsDisplayed()
+        compose.onNodeWithText("Nemotron • Balanced").assertIsDisplayed()
         compose.onNodeWithText("Auto-detect").assertDoesNotExist()
         assertEquals(emptyList<Intent>(), launches)
     }

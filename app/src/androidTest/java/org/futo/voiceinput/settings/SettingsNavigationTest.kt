@@ -84,7 +84,7 @@ class SettingsNavigationTest {
         compose.onNodeWithText(whisperSummary, substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.model)).performClick()
         compose.waitUntil(5_000) { navController.currentDestination?.route == SettingsDestination.Models.route }
-        compose.onNodeWithText("Transcript Cleanup").assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.cleanup_title)).assertDoesNotExist()
         compose.onNodeWithText("S1-mini", substring = true).assertDoesNotExist()
         compose.onNodeWithText("English-74 (slower, more accurate)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("English-74 (slower, more accurate)").assertIsSelected()
@@ -92,11 +92,11 @@ class SettingsNavigationTest {
         compose.onNodeWithText("Multilingual-74 (default)").assertIsSelected()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(5_000) { navController.currentDestination?.route == SettingsDestination.Home.route }
-        compose.onNodeWithText("Transcript Cleanup").performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.cleanup_title)).performScrollTo().performClick()
         compose.waitUntil(5_000) {
             navController.currentDestination?.route == SettingsDestination.TranscriptCleanup.route
         }
-        compose.onNodeWithText("Transcript Cleanup").assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.cleanup_title)).assertIsDisplayed()
     }
 
     @Test
@@ -123,11 +123,11 @@ class SettingsNavigationTest {
         dispatchPredictiveBack(cancel = false)
         compose.waitUntil(5_000) { navController.currentDestination?.route == "home" }
 
-        compose.onNodeWithText("Transcript Cleanup").performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.cleanup_title)).performScrollTo().performClick()
         compose.waitUntil(5_000) {
             navController.currentDestination?.route == SettingsDestination.TranscriptCleanup.route
         }
-        compose.onNodeWithText("Transcript Cleanup").assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.cleanup_title)).assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(5_000) { navController.currentDestination?.route == "home" }
 
@@ -144,7 +144,7 @@ class SettingsNavigationTest {
         compose.runOnUiThread { navController.navigate("advanced") }
         compose.waitUntil(5_000) { navController.currentDestination?.route == "advanced" }
         compose.onNode(
-            hasClickAction() and hasText(compose.activity.getString(R.string.advanced_settings))
+            hasClickAction() and hasText(compose.activity.getString(R.string.advanced))
         ).performClick()
         compose.waitUntil(5_000) { navController.currentDestination?.route == "home" }
     }

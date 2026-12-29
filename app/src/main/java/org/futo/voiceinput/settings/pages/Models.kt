@@ -5,96 +5,123 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Card
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.key
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.BuildConfig
+import org.futo.voiceinput.ENGLISH_MODELS
+import org.futo.voiceinput.LANGUAGE_LIST
 import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.ModelData
 import org.futo.voiceinput.R
-import org.futo.voiceinput.modelNeedsDownloading
-import org.futo.voiceinput.openURI
 import org.futo.voiceinput.downloader.startRecognitionModelDownloadActivity
 import org.futo.voiceinput.migration.ConditionalModelUpdate
 import org.futo.voiceinput.migration.NeedsMigration
+import org.futo.voiceinput.modelNeedsDownloading
+import org.futo.voiceinput.openURI
+import org.futo.voiceinput.recognition.AUTO_LANGUAGE
+import org.futo.voiceinput.recognition.CatalogRefreshFailureKind
+import org.futo.voiceinput.recognition.CatalogRefreshResult
+import org.futo.voiceinput.recognition.CatalogSource
+import org.futo.voiceinput.recognition.PerformanceClass
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
+import org.futo.voiceinput.recognition.RecognitionModel
+import org.futo.voiceinput.recognition.RecognitionModelCard
+import org.futo.voiceinput.recognition.RecognitionModelLifecycle
+import org.futo.voiceinput.recognition.RecognitionModelReadiness
+import org.futo.voiceinput.recognition.RecognitionModelRepairReason
+import org.futo.voiceinput.recognition.RecognitionModelSelection
+import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
+import org.futo.voiceinput.recognition.updateRecognitionModelSelection
 import org.futo.voiceinput.settings.DISMISS_MIGRATION_TIP
 import org.futo.voiceinput.settings.ENABLE_MULTILINGUAL
 import org.futo.voiceinput.settings.ENGLISH_MODEL_INDEX
 import org.futo.voiceinput.settings.MODELS_MIGRATED
 import org.futo.voiceinput.settings.MULTILINGUAL_MODEL_INDEX
+import org.futo.voiceinput.settings.NavigationItem
+import org.futo.voiceinput.settings.PrimaryButton
+import org.futo.voiceinput.settings.RowIcon
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.SecondaryButton
+import org.futo.voiceinput.settings.SettingItem
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsDestination
+import org.futo.voiceinput.settings.SettingsKey
+import org.futo.voiceinput.settings.SettingsSeparator
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useModelLanguage
 import org.futo.voiceinput.settings.useModelSelection
 import org.futo.voiceinput.startModelDownloadActivity
-import org.futo.voiceinput.recognition.CatalogRefreshFailureKind
-import org.futo.voiceinput.recognition.CatalogRefreshResult
-import org.futo.voiceinput.recognition.CatalogSource
-import org.futo.voiceinput.recognition.RecognitionCatalogRepository
-import org.futo.voiceinput.recognition.RecognitionModelLifecycle
-import org.futo.voiceinput.recognition.RecognitionModel
-import org.futo.voiceinput.recognition.RecognitionModelSelection
-import org.futo.voiceinput.recognition.RecognitionModelReadiness
-import org.futo.voiceinput.recognition.RecognitionModelRepairReason
-import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
-import org.futo.voiceinput.recognition.updateRecognitionModelSelection
 import org.futo.voiceinput.transcribecpp.LocalGgufImportResult
 import org.futo.voiceinput.transcribecpp.LocalGgufImportStore
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 private fun observeModelReadinessChanges(): Long {
@@ -110,134 +137,199 @@ private fun observeModelReadinessChanges(): Long {
     return revision
 }
 
+/** The model in use, in a few words, and whether the user must act before it can run. */
+data class ModelSummary(val label: String, val needsAttention: Boolean)
+
 @Composable
-fun modelsSubtitle(): String? {
+fun useModelSummary(): ModelSummary? {
     observeModelReadinessChanges()
     val context = LocalContext.current
     val selection = useModelSelection() ?: return null
-    val (englishModelIndex, _) = useDataStore(ENGLISH_MODEL_INDEX)
-    val (multilingualModelIndex, _) = useDataStore(MULTILINGUAL_MODEL_INDEX)
-    val (multilingualEnabled, _) = useDataStore(ENABLE_MULTILINGUAL)
+    val english = ENGLISH_MODELS[useDataStore(ENGLISH_MODEL_INDEX).value.coerceIn(ENGLISH_MODELS.indices)]
+    val multilingual = MULTILINGUAL_MODELS[
+        useDataStore(MULTILINGUAL_MODEL_INDEX).value.coerceIn(MULTILINGUAL_MODELS.indices)]
+    val multilingualEnabled = useDataStore(ENABLE_MULTILINGUAL).value
     val readiness = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }.readiness(selection)
-    val selected = selectedRecognitionModelSummary(
-        runtimeId = selection.runtimeId,
-        managedModel = readiness?.model,
-        englishModel = ENGLISH_MODELS[englishModelIndex.coerceIn(ENGLISH_MODELS.indices)],
-        multilingualModel = MULTILINGUAL_MODELS[multilingualModelIndex.coerceIn(MULTILINGUAL_MODELS.indices)],
-        multilingualEnabled = multilingualEnabled
-    )
+    val name = selectedRecognitionModelSummary(
+        selection.runtimeId, readiness?.model, english, multilingual, multilingualEnabled)
+    val missing = if (selection.runtimeId == WHISPER_MODEL_ID) {
+        context.modelNeedsDownloading(english) ||
+            (multilingualEnabled && context.modelNeedsDownloading(multilingual))
+    } else readiness?.isReady != true
     val updateDismissed = readiness?.optionalUpgrade?.let {
         context.getSharedPreferences("model_upgrade_notices", 0).getBoolean("${it.id}@${it.version}", false)
     } ?: false
-    return if (selection.runtimeId != WHISPER_MODEL_ID &&
-        readiness?.isReady != true
-    ) {
-        "$selected • ${missingModelStatus(readiness?.model?.localImported == true)}"
-    } else if (readiness?.optionalUpgrade != null && !updateDismissed) {
-        "$selected • Optional update"
-    } else {
-        selected
-    }
+    return ModelSummary(
+        label = when {
+            missing -> "$name • ${missingModelStatus(readiness?.model?.localImported == true)}"
+            readiness?.optionalUpgrade != null && !updateDismissed -> "$name • Optional update"
+            else -> name
+        },
+        needsAttention = missing
+    )
 }
+
+private const val MODELS_SHOWN_FIRST = 6
+private val COMMON_LANGUAGES = listOf("en", "ar", "es", "fr")
 
 @Composable
 fun ManagedRecognitionModelCatalog() {
-    observeModelReadinessChanges()
+    val revision = observeModelReadinessChanges()
     val context = LocalContext.current
-    // Wait for the saved selection before initializing which family is open.
+    // Wait for the saved selection before choosing the first language and what is open.
     val selection = useModelSelection() ?: return
     val catalog by remember(context) { RecognitionCatalogRepository.getInstance(context).current }.collectAsState()
-    val englishIndex = useDataStore(ENGLISH_MODEL_INDEX).value.coerceIn(ENGLISH_MODELS.indices)
-    val multilingualIndex = useDataStore(MULTILINGUAL_MODEL_INDEX).value.coerceIn(MULTILINGUAL_MODELS.indices)
-    val multilingualEnabled = useDataStore(ENABLE_MULTILINGUAL).value
     val modelLifecycle = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }
     val selectedModel = modelLifecycle.readiness(selection)?.model
-    val selectedModelId = selectedModel?.id
-    val selectedSummary = selectedRecognitionModelSummary(
-        selection.runtimeId, selectedModel, ENGLISH_MODELS[englishIndex],
-        MULTILINGUAL_MODELS[multilingualIndex], multilingualEnabled
-    )
+    val whisperSelected = selection.runtimeId == WHISPER_MODEL_ID
+    val savedLanguage = selectedModel?.let { useModelLanguage(it) }
+    var pickedLanguage by rememberSaveable { mutableStateOf<String?>(null) }
+    val language = pickedLanguage ?: savedLanguage?.takeIf { it != AUTO_LANGUAGE } ?: "en"
+    val languageName = recognitionLanguageName(language)
+    val whisperSpeaks = LANGUAGE_LIST.any { it.id == language }
 
-    modelFamiliesForDisplay(catalog.cards).forEach { (family, cards) ->
-        key(family) {
-            val selected = cards.any { card ->
-                card.models.any { it.id == selectedModelId } ||
-                    (card.id == "whisper" && selection.runtimeId == card.runtimeId)
+    val models = remember(catalog, language) { modelsForLanguage(catalog.cards, language) }
+    val installed = remember(models, revision) { models.filter { modelLifecycle.isReady(it) }.map { it.id }.toSet() }
+    var showAll by rememberSaveable(language) { mutableStateOf(false) }
+    val shown = if (showAll) models else models.filterIndexed { index, model ->
+        index < MODELS_SHOWN_FIRST || model.id in installed || model.id == selectedModel?.id
+    }
+
+    LanguageChoice(catalog.cards, language) { pickedLanguage = it }
+
+    SettingsSeparator("$languageName models")
+    Text("More bars mean more work for your phone.",
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (models.isEmpty()) {
+        Text("There is no newer model for $languageName yet." +
+            if (whisperSpeaks) " The Whisper models below can write it." else "",
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodyMedium)
+    } else SettingsCard {
+        shown.forEach { model ->
+            key(model.id) { ManagedRecognitionModelItem(model, selectedModel?.id, modelLifecycle) }
+        }
+        if (shown.size < models.size) {
+            SettingItem("Show all $languageName models", onClick = { showAll = true }) {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            val expanded = rememberSaveable { mutableStateOf(selected) }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            TextButton(
-                onClick = { expanded.value = !expanded.value },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).semantics {
-                    heading()
-                    stateDescription = if (expanded.value) "Expanded" else "Collapsed"
+        }
+    }
+
+    if (whisperSpeaks || whisperSelected) {
+        var expanded by rememberSaveable(models.isEmpty()) { mutableStateOf(whisperSelected || models.isEmpty()) }
+        SettingsCard {
+            Box(Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }) {
+                SettingItem("Whisper (legacy)", subtitle = "Older models. Text when you stop.",
+                    onClick = { expanded = !expanded }) {
+                    Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(family, style = MaterialTheme.typography.titleMedium)
-                    if (selected) Text("Selected: $selectedSummary", style = MaterialTheme.typography.bodyMedium)
-                }
-                Text(if (expanded.value) "Hide" else "Show")
             }
-            if (expanded.value) cards.forEach { card ->
-                if (cards.size > 1 && card.displayName != family) {
-                    Text(card.displayName, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.titleMedium)
-                }
-                Text(card.description, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (card.id == "whisper") {
-                    WhisperModelOptions(whisperSelected = selected)
-                } else {
-                    card.models.forEach { model ->
-                        ManagedRecognitionModelItem(model, selectedModelId, modelLifecycle)
-                    }
-                    card.models.firstOrNull { it.id == selectedModelId }?.let {
-                        RecognitionModelLanguageOptions(it, showGuidance = false)
-                    }
+            if (expanded) WhisperModelOptions(whisperSelected)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageChoice(cards: List<RecognitionModelCard>, language: String, onSelect: (String) -> Unit) {
+    val all = remember(cards) {
+        // Below 1000 hours of training, Whisper is too weak to suggest.
+        (cards.flatMap { it.models }.flatMap { it.languagePolicy.supportedCodes() } +
+            LANGUAGE_LIST.filter { it.trainedHourCount > 1000 }.map { it.id })
+            .distinct().filter { it != UNKNOWN_LANGUAGE }
+            .map { it to recognitionLanguageName(it) }.sortedBy { it.second }
+    }
+    var open by remember { mutableStateOf(false) }
+    SettingsSeparator("I speak")
+    FlowRow(
+        Modifier.padding(horizontal = 16.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        (COMMON_LANGUAGES + language).distinct().forEach { code ->
+            FilterChip(selected = code == language, onClick = { onSelect(code) }, shape = CircleShape,
+                label = { Text(recognitionLanguageName(code)) })
+        }
+        Box {
+            FilterChip(selected = false, onClick = { open = true }, shape = CircleShape,
+                label = { Text("More") },
+                trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) })
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                all.forEach { (code, name) ->
+                    DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onSelect(code) })
                 }
             }
         }
     }
 }
 
+/** How much work a model is for the phone: one to three bars, or words when nobody measured it. */
 @Composable
-private fun ModelCatalogItem(
-    presentation: ModelPresentation,
+private fun LoadMeter(load: PerformanceClass) {
+    val bars = when (load) {
+        PerformanceClass.LIGHT -> 1
+        PerformanceClass.BALANCED -> 2
+        PerformanceClass.DEMANDING -> 3
+        PerformanceClass.UNMEASURED -> 0
+    }
+    if (bars == 0) {
+        Text("Not rated", style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val on = MaterialTheme.colorScheme.onSurfaceVariant
+    val off = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        Modifier.semantics { contentDescription = "Work for your phone: $bars of 3" },
+        horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom
+    ) {
+        repeat(3) { index ->
+            Box(Modifier.size(width = 5.dp, height = (8 + index * 4).dp)
+                .background(if (index < bars) on else off, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun ModelRow(
+    title: String,
+    facts: String,
+    load: PerformanceClass,
+    installed: Boolean,
     selected: Boolean,
     onSelect: () -> Unit,
-    actions: @Composable ColumnScope.() -> Unit
+    onDetails: () -> Unit
 ) {
-    val values = presentation.fields.toMap()
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceContainer
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth()
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RadioButton(selected = selected, onClick = null)
-                Text(presentation.title, style = MaterialTheme.typography.titleMedium)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Languages: ${values.getValue("Languages")}", style = MaterialTheme.typography.bodyMedium)
-                Text("Download: ${values.getValue("Download size")}", style = MaterialTheme.typography.bodyMedium)
-                Text("Model size: ${values.getValue("Model size")}", style = MaterialTheme.typography.bodyMedium)
-                Text(values.getValue("Status"), style = MaterialTheme.typography.labelLarge)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = actions)
+        // A download arrow means "not on this phone yet"; a radio button means it can be used now.
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (installed) RadioButton(selected = selected, onClick = null)
+            else Icon(painterResource(R.drawable.ph_download), contentDescription = null, tint = colors.primary)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(facts, style = MaterialTheme.typography.bodySmall,
+                color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant)
+        }
+        LoadMeter(load)
+        IconButton(onClick = onDetails) {
+            Icon(painterResource(R.drawable.ph_info), contentDescription = "Details about $title",
+                tint = colors.onSurfaceVariant)
         }
     }
 }
@@ -252,139 +344,100 @@ private fun ManagedRecognitionModelItem(
     val lifecycleOwner = LocalLifecycleOwner.current
     val bundled = modelLifecycle.isIncluded(model)
     val revision by RecognitionModelLifecycle.invalidations.collectAsState()
-    revision
-    val installed = modelLifecycle.isReady(model)
-    val readiness = modelLifecycle.readiness(modelLifecycle.selectionFor(model))
+    val readiness = remember(model, revision) { modelLifecycle.readiness(modelLifecycle.selectionFor(model)) }
+    val installed = readiness?.isReady == true
     val selected = selectedModelId == model.id
-    val presentation = presentRecognitionModel(readiness?.installedModel ?: model, installed, selected)
-    val showDetails = remember { mutableStateOf(false) }
     val needsImport = !installed && model.localImported
+    var showDetails by remember { mutableStateOf(false) }
     var deleteError by remember(model.id) { mutableStateOf<String?>(null) }
-    val selectOrDownload: () -> Unit = {
-        if (installed) {
-            modelLifecycle.select(model, context::updateRecognitionModelSelection)
-        } else if (!needsImport) {
-            context.startRecognitionModelDownloadActivity(model)
-        }
-    }
 
-    ModelCatalogItem(
-        presentation = presentation,
+    ModelRow(
+        title = model.fullName,
+        facts = modelFacts(model, installed),
+        load = model.performanceClass,
+        installed = installed,
         selected = selected,
-        onSelect = selectOrDownload
+        onSelect = {
+            if (installed) modelLifecycle.select(model, context::updateRecognitionModelSelection)
+            else if (needsImport) showDetails = true
+            else context.startRecognitionModelDownloadActivity(model)
+        },
+        onDetails = { showDetails = true }
+    )
+    if (showDetails) ModelDetailsDialog(
+        presentRecognitionModel(readiness?.installedModel ?: model, installed, selected),
+        onDismiss = { showDetails = false }
     ) {
-        Column {
-            OutlinedButton(onClick = { showDetails.value = true }) { Text("Details") }
-            readiness?.optionalUpgrade?.let { successor ->
-                TextButton(onClick = { context.startRecognitionModelDownloadActivity(successor) }) {
-                    Text("Update")
-                }
-            }
-            if (needsImport) Text("Import the file again in Model catalog below.", style = MaterialTheme.typography.bodyMedium)
-            if ((installed || model.localImported) && !bundled) {
-                TextButton(
-                    enabled = !selected,
-                    onClick = {
-                        deleteError = null
-                        lifecycleOwner.lifecycleScope.launch {
-                            try {
-                                modelLifecycle.delete(model, selectedModelId)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                deleteError = "The model could not be deleted. It may be in use. Try again later."
-                            }
+        readiness?.optionalUpgrade?.let { successor ->
+            PrimaryButton("Update", { context.startRecognitionModelDownloadActivity(successor) })
+        }
+        if (needsImport) Text("The file is missing or damaged. Use Import a model file at the end of the page to add it again.",
+            style = MaterialTheme.typography.bodyMedium)
+        if ((installed || model.localImported) && !bundled) {
+            if (selected) Text("You are using this model. Choose another one before you delete it.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else SecondaryButton("Delete from this phone", danger = true, onClick = {
+                    deleteError = null
+                    lifecycleOwner.lifecycleScope.launch {
+                        try {
+                            modelLifecycle.delete(model, selectedModelId)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            deleteError = "The model could not be deleted. It may be in use. Try again later."
                         }
                     }
-                ) { Text(if (selected) "Selected" else "Delete") }
-            }
-            deleteError?.let {
-                Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium)
-            }
+                })
         }
-    }
-    if (showDetails.value) {
-        ModelDetailsDialog(presentation) { showDetails.value = false }
+        deleteError?.let {
+            Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 
 @Composable
-fun WhisperModelRadio(
-    title: String,
+private fun WhisperModelRows(
+    languages: String,
     models: List<ModelData>,
-    setting: org.futo.voiceinput.settings.SettingsKey<Int>,
+    setting: SettingsKey<Int>,
     whisperSelected: Boolean,
     variantSelected: Boolean
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val modelIndex = useDataStore(setting)
-    val refresh = remember { mutableStateOf(0) }
-
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                refresh.value += 1
-            }
-        }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    Text(title, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        style = MaterialTheme.typography.labelLarge)
+    observeModelReadinessChanges()
     models.forEachIndexed { index, model ->
-        val needsDownload = context.modelNeedsDownloading(model)
-        val presentation = presentWhisperModel(
-            model = model,
-            languages = title,
-            installed = !needsDownload,
-            selected = whisperSelected && variantSelected && modelIndex.value == index
-        )
-        val showDetails = remember(model.ggml.ggml_file) { mutableStateOf(false) }
-        refresh.value
-        ModelCatalogItem(
-            presentation = presentation,
-            selected = whisperSelected && variantSelected && modelIndex.value == index,
+        val installed = !context.modelNeedsDownloading(model)
+        val selected = whisperSelected && variantSelected && modelIndex.value == index
+        var showDetails by remember(model.ggml.ggml_file) { mutableStateOf(false) }
+        ModelRow(
+            title = model.name,
+            facts = whisperFacts(model, languages, installed),
+            load = PerformanceClass.UNMEASURED,
+            installed = installed,
+            selected = selected,
             onSelect = {
                 context.updateRecognitionModelSelection(RecognitionModelSelection(WHISPER_MODEL_ID))
-                if (modelIndex.value == index && needsDownload) {
+                if (modelIndex.value == index && !installed) {
                     context.startModelDownloadActivity(listOf(model))
                 } else {
                     modelIndex.setValue(index)
                 }
-            }
-        ) {
-            OutlinedButton(onClick = { showDetails.value = true }) { Text("Details") }
-        }
-        if (showDetails.value) {
-            ModelDetailsDialog(presentation) { showDetails.value = false }
-        }
+            },
+            onDetails = { showDetails = true }
+        )
+        if (showDetails) ModelDetailsDialog(
+            presentWhisperModel(model, languages, installed, selected), onDismiss = { showDetails = false })
     }
 }
 
 @Composable
-fun WhisperModelOptions(whisperSelected: Boolean) {
+private fun WhisperModelOptions(whisperSelected: Boolean) {
     val multilingualEnabled = useDataStore(ENABLE_MULTILINGUAL).value
-    WhisperModelRadio(
-        "English",
-        ENGLISH_MODELS,
-        ENGLISH_MODEL_INDEX,
-        whisperSelected,
-        variantSelected = true
-    )
-    WhisperModelRadio(
-        "Multilingual",
-        MULTILINGUAL_MODELS,
-        MULTILINGUAL_MODEL_INDEX,
-        whisperSelected,
-        variantSelected = multilingualEnabled
-    )
-
+    WhisperModelRows("English", ENGLISH_MODELS, ENGLISH_MODEL_INDEX, whisperSelected, variantSelected = true)
+    WhisperModelRows("Multilingual", MULTILINGUAL_MODELS, MULTILINGUAL_MODEL_INDEX, whisperSelected,
+        variantSelected = multilingualEnabled)
     Text(
         stringResource(R.string.parameter_count_tip),
         modifier = Modifier.padding(16.dp),
@@ -394,7 +447,11 @@ fun WhisperModelOptions(whisperSelected: Boolean) {
 }
 
 @Composable
-private fun ModelDetailsDialog(presentation: ModelPresentation, onDismiss: () -> Unit) {
+private fun ModelDetailsDialog(
+    presentation: ModelPresentation,
+    onDismiss: () -> Unit,
+    actions: @Composable ColumnScope.() -> Unit = {}
+) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -408,11 +465,9 @@ private fun ModelDetailsDialog(presentation: ModelPresentation, onDismiss: () ->
                 ) {
                     Text(presentation.description, style = MaterialTheme.typography.bodyLarge)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        actions()
                         presentation.informationLinks.forEach { link ->
-                            OutlinedButton(
-                                onClick = { context.openURI(link.url) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(link.label) }
+                            SecondaryButton(link.label, { context.openURI(link.url) })
                         }
                     }
                     HorizontalDivider()
@@ -461,11 +516,11 @@ fun RecognitionModelNotice(
 }
 
 @Composable
-private fun SelectedRecognitionModelNotice() {
+private fun SelectedModelCard(navController: NavHostController) {
     observeModelReadinessChanges()
     val context = LocalContext.current
     val selection = useModelSelection() ?: return
-    val backend = selection.runtimeId
+    val whisper = selection.runtimeId == WHISPER_MODEL_ID
     val lifecycle = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }
@@ -481,30 +536,37 @@ private fun SelectedRecognitionModelNotice() {
     val multilingual = MULTILINGUAL_MODELS[multilingualIndex]
     val legacyDownloads = (listOf(english) + if (multilingualEnabled) listOf(multilingual) else emptyList())
         .filter { context.modelNeedsDownloading(it) }
-    val title = selectedRecognitionModelSummary(backend, readiness?.model, english, multilingual, multilingualEnabled)
-    Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Selected model", style = MaterialTheme.typography.labelLarge)
+    val title = selectedRecognitionModelSummary(
+        selection.runtimeId, readiness?.model, english, multilingual, multilingualEnabled)
+    val needsDownload = readiness?.isReady == false || (whisper && legacyDownloads.isNotEmpty())
+    val repair = readiness?.repairReason == RecognitionModelRepairReason.INVALID_OR_INCOMPATIBLE
+    val needsImport = readiness != null && !readiness.isReady && readiness.model.localImported
+    SettingsCard {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("In use", style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(title, style = MaterialTheme.typography.titleLarge)
-            val needsDownload = readiness?.isReady == false ||
-                (backend == "whisper_ggml" && legacyDownloads.isNotEmpty())
-            val repair = readiness?.repairReason == RecognitionModelRepairReason.INVALID_OR_INCOMPATIBLE
-            val needsImport = readiness != null && !readiness.isReady && readiness.model.localImported
-            Text(if (needsImport) "Import needed" else if (repair) "Repair needed"
-                else if (needsDownload) "Download needed" else "Ready to use",
-                style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(if (needsDownload) R.drawable.ph_warning else R.drawable.ph_check),
+                    contentDescription = null, modifier = Modifier.size(20.dp),
+                    tint = if (needsDownload) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                Text(if (needsImport) "Import needed" else if (repair) "Repair needed"
+                    else if (needsDownload) "Download needed" else "Ready to use",
+                    style = MaterialTheme.typography.bodyMedium)
+            }
             if (needsImport) {
-                Text("Import the file again in Model catalog below.")
+                Text("Use Import a model file at the end of this page to add the file again.",
+                    style = MaterialTheme.typography.bodyMedium)
             } else if (needsDownload) {
-                Button(onClick = {
+                PrimaryButton("${if (repair) "Repair" else "Download"} $title", {
                     if (readiness != null) context.startRecognitionModelDownloadActivity(readiness.model)
                     else context.startModelDownloadActivity(legacyDownloads)
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${if (repair) "Repair" else "Download"} $title")
-                }
+                })
             } else if (successor != null && !dismissed.value) {
-                Text("An optional update is available. Your installed model is still usable.")
-                Button(onClick = { context.startRecognitionModelDownloadActivity(successor) }) { Text("Update model") }
+                Text("An optional update is available. Your installed model is still usable.",
+                    style = MaterialTheme.typography.bodyMedium)
+                PrimaryButton("Update model", { context.startRecognitionModelDownloadActivity(successor) })
                 TextButton(onClick = {
                     dismissed.value = true
                     key?.let { preferences.edit().putBoolean(it, true).apply() }
@@ -512,6 +574,14 @@ private fun SelectedRecognitionModelNotice() {
                 }) { Text("Keep installed version") }
             }
         }
+        val languageValue = readiness?.model?.takeIf { it.languagePolicy.selectableCodes().isNotEmpty() }
+            ?.let { recognitionLanguageName(useModelLanguage(it)) }
+        if (whisper || languageValue != null) NavigationItem(
+            title = if (whisper) stringResource(R.string.languages) else "Recognition language",
+            navigate = { navController.navigate(SettingsDestination.Languages.route) },
+            icon = painterResource(R.drawable.ph_translate),
+            value = languageValue
+        )
     }
 }
 
@@ -580,64 +650,61 @@ private fun ModelCatalogSection() {
                 is LocalGgufImportResult.Imported -> {
                     repository.reloadInstalledModels()
                     RecognitionModelLifecycle.publishChange()
-                    "Imported ${result.model.displayName}. You can find it under ${result.model.familyGroup}."
+                    "Imported ${result.model.displayName}. Tap it in the list above to use it."
                 }
                 is LocalGgufImportResult.Rejected -> "The model was not imported. ${result.reason}"
             }
         }
     }
 
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Model catalog", modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium)
-        val source = if (catalog.source == CatalogSource.BUNDLED) "Built-in" else "Updated"
-        Text("$source catalog (v${catalog.catalogVersion})", style = MaterialTheme.typography.bodyMedium)
-        catalog.lastCheckedEpochMs?.let {
-            Text("Last checked: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        val skipped = catalog.skippedIncompatibleCount
-        if (skipped > 0) {
-            Text(if (skipped == 1) "1 newer model requires an app update."
-                else "$skipped newer models require an app update.", style = MaterialTheme.typography.bodyMedium)
-        }
-        OutlinedButton(
-            enabled = !busy,
+    SettingsCard {
+        SettingItem("Check for new models",
+            subtitle = catalog.lastCheckedEpochMs?.let {
+                "Last checked ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))}"
+            },
+            disabled = busy,
+            icon = { RowIcon(painterResource(R.drawable.ph_refresh)) },
             onClick = {
                 runTask("Checking for new models.", "The check did not finish. Try again.") {
                     val result = repository.refresh()
                     RecognitionModelLifecycle.publishChange()
                     catalogRefreshMessage(result)
                 }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Check for new models") }
-        OutlinedButton(
-            enabled = !busy,
+            }) {}
+        SettingItem("Import a model file", subtitle = "A GGUF file on this phone",
+            disabled = busy,
+            icon = { RowIcon(painterResource(R.drawable.ph_import)) },
             onClick = {
                 // Some devices have no app that can open documents.
                 runCatching { importer.launch(arrayOf("*/*")) }
                     .onFailure { message = "No file picker is available on this device." }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Import local GGUF model") }
+            }) {}
         if (catalog.source != CatalogSource.BUNDLED) {
-            TextButton(
-                enabled = !busy,
+            SettingItem("Go back to the built-in list", subtitle = "Downloaded models are kept",
+                disabled = busy,
+                icon = { RowIcon(painterResource(R.drawable.ph_retry)) },
                 onClick = {
                     runTask("Resetting the catalog.", "The catalog could not be reset. Try again.") {
                         repository.clearRemoteCache()
                         RecognitionModelLifecycle.publishChange()
                         "Using the built-in catalog. Installed models were kept."
                     }
-                }
-            ) { Text("Reset to built-in catalog") }
+                }) {}
         }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         message?.let {
             Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium)
         }
+        val skipped = catalog.skippedIncompatibleCount
+        if (skipped > 0) {
+            Text(if (skipped == 1) "1 newer model requires an app update."
+                else "$skipped newer models require an app update.", style = MaterialTheme.typography.bodyMedium)
+        }
+        val source = if (catalog.source == CatalogSource.BUNDLED) "Built-in" else "Updated"
+        Text("$source model list (v${catalog.catalogVersion})", modifier = Modifier.padding(bottom = 20.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -655,8 +722,8 @@ fun ModelsScreen(
     val dismissMigrationTip = useDataStore(setting = DISMISS_MIGRATION_TIP)
 
     ScrollableList {
-        ScreenTitle(stringResource(R.string.model_options), showBack = true, navController = navController)
-        SelectedRecognitionModelNotice()
+        ScreenTitle(stringResource(R.string.model), showBack = true, navController = navController)
+        SelectedModelCard(navController)
 
         if (whisperSelected) {
             ConditionalModelUpdate()

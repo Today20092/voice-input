@@ -6,12 +6,12 @@
 
 1. Install the signed APK from [GitHub Releases](https://github.com/Today20092/voice-input/releases/latest). Android 8.0 or newer and an ARM64 device are required.
 2. Open the app's settings, grant microphone permission, and follow the voice-input setup.
-3. This branch includes **ASR4ALL Medium** for English dictation without a model download. Open **Model Options** to download another recognizer, including Orukeet or legacy Whisper. Saved choices are preserved; an existing selection of the formerly bundled English-39 model now needs its optional download.
+3. This branch includes **ASR4ALL Medium** for English dictation without a model download. Open **Speech model** to download another recognizer, including Orukeet or legacy Whisper. Saved choices are preserved; an existing selection of the formerly bundled English-39 model now needs its optional download.
 4. Start dictating. Live text depends on the model; the final result is delivered after recording stops.
 
 The stable app uses `org.futo.voiceinput.moonshine`, a separate package from upstream FUTO Voice Input. Stable 1.4.7 updates this fork's earlier releases and tested betas while retaining settings, recordings and downloaded models. Existing model selections are preserved.
 
-We recommend **Advanced settings → Model comparison** to find a model that suits
+We recommend **Advanced → Model comparison** to find a model that suits
 your device. Record or import two or three typical passages, check the words
 spoken, and compare speed, word error rate and sampled app RAM. Then test your
 preferred model in ordinary dictation. See the [comparison guide](model-comparison.md).
@@ -37,8 +37,8 @@ This app is not listed in F-Droid's main repository. Its [inclusion policy](http
 
 For Android's voice input method, enable Voice Input Moonshine in Android's
 input-method settings and select it using the system keyboard picker when
-available. The Help page's **Open input method settings** button opens those
-settings. Names and picker placement vary by device.
+available. Under **Help & feedback**, **The wrong voice input opens** takes you to
+those settings. Names and picker placement vary by device.
 
 FUTO Keyboard's built-in recognizer and this separately installed app are
 different choices. Installing this fork does not automatically select it
@@ -56,16 +56,18 @@ Upstream's [help change](https://github.com/futo-org/voice-input/commit/a15c965)
 reports text loss with Microsoft SwiftKey. That report has not been reproduced
 in this fork.
 
-## Recording options
+## Recording
 
-Under **Recording options**:
+Under **Recording**:
 
-- **Prefer Bluetooth** (off by default) switches to a connected Bluetooth
+- **When should it stop?** ends a recording after 1, 2 or 3 seconds of silence, or
+  only when you tap. The choice applies to every model.
+- **Use Bluetooth microphone** (off by default) switches to a connected Bluetooth
   microphone when recording starts. Switching microphones in the recording
   window also updates this setting, once the new microphone is active. If
   Bluetooth is missing, refused, slow to connect or disconnects, recording
   continues on Android's default microphone and the setting is unchanged.
-- **Pause videos/music** (on by default) asks other apps to pause playback while
+- **Pause music and videos** (on by default) asks other apps to pause playback while
   you record. Each app decides how to respond. Using a Bluetooth microphone can
   interrupt or degrade playback even when this is off.
 
@@ -77,9 +79,9 @@ you saved that option as on.
 
 ## Personal dictionary and cleanup
 
-Use **Personal Dictionary** for predictable corrections, such as `heard phrase => preferred phrase`. Bulk paste and UTF-8 imports up to 1 MiB let you preview additions, skip duplicates, and fix invalid mappings. These are text corrections; they do not train Orukeet or supply it with recognition hints. The optional [Arabic transliteration example](examples/arabic-transliteration.txt) is an editable starting point, not enabled automatically.
+Use **My words** for predictable corrections, such as `heard phrase => preferred phrase`. Bulk paste and UTF-8 imports up to 1 MiB let you preview additions, skip duplicates, and fix invalid mappings. These are text corrections; they do not train Orukeet or supply it with recognition hints. The optional [Arabic transliteration example](examples/arabic-transliteration.txt) is an editable starting point, not enabled automatically.
 
-Enable **S1-mini by Superwhisper** under **Transcript Cleanup** for local English rewriting after Stop. It is off by default. Choose style, structure, context, and how long to keep the model warm. If cleanup times out or fails, the app keeps the raw transcript. Final dictionary corrections run after cleanup.
+Enable **S1-mini by Superwhisper** under **Clean up text** for local English rewriting after Stop. It is off by default. Choose style, structure, context, and how long to keep the model warm. If cleanup times out or fails, the app keeps the raw transcript. Final dictionary corrections run after cleanup.
 
 Known non-English input bypasses cleanup. For recognizers that cannot report a language, enabled cleanup assumes English; turn it off for non-English dictation on those paths.
 
@@ -87,11 +89,11 @@ The first cleanup run benchmarks CPU configurations and experimental OpenCL. Aut
 
 ## Audio history and recovery
 
-Open **Audio history** to find recordings by transcript preview, view and copy full text, or retranscribe with the current model, language, dictionary, and cleanup settings. Keep the history screen open while retranscription runs.
+Open **History** to find recordings by transcript preview, view and copy full text, or retranscribe with the current model, language, dictionary, and cleanup settings. Keep the history screen open while retranscription runs.
 
-Each recording has direct Retranscribe, Copy text, and Delete controls. **Show full transcript** appears when the preview is cut off; Copy text always copies the complete saved transcript.
+Each recording has direct Copy, Transcribe again and delete (bin icon) controls. **Show full transcript** appears when the preview is cut off; Copy always copies the complete saved transcript.
 
-Recording backups are on by default with 24-hour retention, adjustable from 1 to 720 hours. Saved audio includes canceled and failed attempts so it can be recovered. Storage failures show a warning without blocking ordinary dictation. Audio uses about 1.9 MB per minute in private storage excluded from Android backup.
+Recording backups are on by default with 24-hour retention, adjustable from 1 to 720 hours under **Delete them after**. The app asks before a shorter time deletes recordings you already have. Saved audio includes canceled and failed attempts so it can be recovered. Storage failures show a warning without blocking ordinary dictation. Audio uses about 1.9 MB per minute in private storage excluded from Android backup.
 
 Delete individual entries or confirm **Clear history** to remove inactive recordings and transcripts. Active recordings and retranscriptions are protected. Turning backups off stops new saves; shortening retention removes older entries. Uninstalling the app or clearing its data removes recordings.
 
@@ -109,9 +111,9 @@ keeps its larger layout and transcript preview. Prompts scroll when space is sho
 
 This Android emulator UI fixture illustrates the panel, not an actual dictation.
 
-### Transcript Cleanup layout
+### Clean up text layout
 
-Open **Transcript Cleanup** for separate **Basic text cleanup** and **AI rewrite**
+Open **Clean up text** for separate **Basic text cleanup** and **AI rewrite**
 cards. Basic cleanup uses Harper for English spacing and capitalization without
 a model download. AI rewrite uses optional S1-mini and can change wording.
 The before/after example and expandable explanations show what each option does.
@@ -125,7 +127,7 @@ Captured from the release interface in the Android emulator.
 
 ## Diagnostics and privacy
 
-Open **Settings → Support → Diagnostics → Export bug report**, add optional notes, review the summary, and share the ZIP yourself. For intermittent issues, enable detailed mode before reproducing the problem; it stops automatically after 30 minutes.
+Open **Help & feedback → Report a problem → Export bug report**, add optional notes, review the summary, and share the ZIP yourself. For intermittent issues, enable detailed mode before reproducing the problem; it stops automatically after 30 minutes.
 
 Standard diagnostics stay local and are on by default, with an off switch and a Clear action. They cover recording, model loading, recognition, cleanup, delivery, downloads, managed failures, and available Android process-exit reasons. Retained standard evidence, including prepared reports, is bounded to seven days and 10 MB.
 

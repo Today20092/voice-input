@@ -34,6 +34,12 @@ class PersonalVocabularyTest {
     }
 
     @Test
+    fun countIncludesMappingsAndIgnoresBlankLines() {
+        assertEquals(0, PersonalVocabulary.count(" \n"))
+        assertEquals(3, PersonalVocabulary.count("photo => FUTO\n\nMoonshine\nParakeet TDT"))
+    }
+
+    @Test
     fun moonshineBackendIdIsParsed() {
         assertEquals(SpeechBackendType.Moonshine, "moonshine".toSpeechBackendType())
     }

@@ -7,6 +7,7 @@ import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.recognition.RecognitionModelCard
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
+import org.futo.voiceinput.recognition.TranscriptionBehavior
 import org.futo.voiceinput.recognition.isIncludedInApp
 import java.util.Locale
 
@@ -49,6 +50,35 @@ fun modelCardsForDisplay(
         if (card.id == "nemotron") card
         else card.copy(models = card.models.sortedBy { model -> model.transferBytes })
     }
+
+/** The code of an imported model that does not say which languages it knows. */
+internal const val UNKNOWN_LANGUAGE = "und"
+
+/** Every model that recognizes [code], and imported models whose languages are not known. */
+fun modelsForLanguage(cards: List<RecognitionModelCard>, code: String): List<RecognitionModel> =
+    modelCardsForDisplay(cards).flatMap { it.models }.filter { model ->
+        val codes = model.languagePolicy.supportedCodes()
+        code in codes || codes.isEmpty() || UNKNOWN_LANGUAGE in codes
+    }
+
+/** The name with its family in front, because some names only make sense inside it ("Balanced"). */
+val RecognitionModel.fullName: String
+    get() = if (displayName.startsWith(familyGroup)) displayName else "$familyGroup • $displayName"
+
+/** The line under a model's name: when text appears, and what it costs in space. */
+fun modelFacts(model: RecognitionModel, installed: Boolean): String {
+    val timing = if (model.transcription == TranscriptionBehavior.FINAL_ONLY) "Text when you stop" else "Text as you talk"
+    val place = when {
+        model.isIncludedInApp -> "Included"
+        installed -> "On this phone"
+        model.localImported -> missingModelStatus(true)
+        else -> model.transferBytes.megabytes()
+    }
+    return "$timing · $place"
+}
+
+fun whisperFacts(model: ModelData, languages: String, installed: Boolean): String =
+    "$languages · " + if (installed) "On this phone" else model.sizeBytes.megabytes()
 
 private fun modelInformationLinks(model: RecognitionModel): List<ModelInformationLink> {
     val artifactUrl = (model.archive ?: model.artifacts.first()).url
@@ -197,11 +227,7 @@ fun selectedRecognitionModelSummary(
         }
     }
 } else {
-    if (managedModel != null && !managedModel.displayName.startsWith(managedModel.familyGroup)) {
-        "${managedModel.familyGroup} • ${managedModel.displayName}"
-    } else {
-        managedModel?.displayName ?: runtimeId
-    }
+    managedModel?.fullName ?: runtimeId
 }
 
 /** An imported model has no download, so the user must choose its file again. */

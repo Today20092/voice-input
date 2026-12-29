@@ -15,20 +15,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,8 +56,6 @@ import org.futo.voiceinput.settings.S1_MINI_ENABLED
 import org.futo.voiceinput.settings.setSettingBlocking
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
-import org.futo.voiceinput.theme.UixThemeAuto
-import org.futo.voiceinput.theme.Typography
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
@@ -75,6 +64,20 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
 import org.futo.voiceinput.recognition.RecognitionModelArtifact
 import kotlin.math.max
+import org.futo.voiceinput.settings.AppPage
+import org.futo.voiceinput.settings.ContentCard
+import org.futo.voiceinput.settings.CardHeading
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.PageText
+import org.futo.voiceinput.settings.MoreDetails
+import org.futo.voiceinput.settings.PrimaryButton
+import org.futo.voiceinput.settings.SecondaryButton
+import org.futo.voiceinput.settings.PageActions
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.Tip
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 
 const val EXTRA_DOWNLOAD_FILE_NAMES = "download_file_names"
 const val EXTRA_DOWNLOAD_FILE_URLS = "download_file_urls"
@@ -197,70 +200,24 @@ data class DownloadConfirmation(
 
 private fun Long.megabytes() = "%.1f MB".format(this / 1_000_000.0)
 
+/** One file of a download, as a row in a SettingsCard. */
 @Composable
 fun ModelItem(model: ModelInfo, showProgress: Boolean) {
-    Column(modifier = Modifier.padding(16.dp, 8.dp)) {
-        val color = if (model.error) {
-            MaterialTheme.colorScheme.errorContainer
-        } else {
-            MaterialTheme.colorScheme.primaryContainer
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(model.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (model.error) Icon(painterResource(R.drawable.ph_warning), contentDescription = "Failed",
+                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+            else if (showProgress && model.finished) Icon(painterResource(R.drawable.ph_check), contentDescription = "Done",
+                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
         }
-        Surface(modifier = Modifier, color = color, shape = RoundedCornerShape(4.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp)
-            ) {
-                if (model.error) {
-                    Icon(
-                        Icons.Default.Warning, contentDescription = "Failed", modifier = Modifier
-                            .align(CenterVertically)
-                            .padding(4.dp)
-                    )
-                }
-
-                val size = if (model.size != null) {
-                    "%.1f".format(model.size!!.toFloat() / 1000000.0f)
-                } else {
-                    "?"
-                }
-
-                Column {
-                    Text(model.name, style = Typography.bodyLarge)
-                    Text(
-                        "$size MB",
-                        style = Typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    if (model.restarted) {
-                        Text(stringResource(R.string.download_restarted), style = Typography.bodySmall)
-                    }
-                    if (showProgress && !model.error) {
-                        val progressModifier = Modifier
-                            .fillMaxWidth()
-                            .padding(0.dp, 8.dp)
-
-                        if (model.finished) {
-                            LinearProgressIndicator(
-                                progress = 1.0f,
-                                modifier = progressModifier,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else if (model.size == null || model.verifying && model.installationProgress == null) {
-                            LinearProgressIndicator(
-                                modifier = progressModifier,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            LinearProgressIndicator(
-                                progress = model.installationProgress ?: model.progress,
-                                modifier = progressModifier,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                    }
-                }
-
+        BodyText("${model.size?.let { "%.1f".format(it / 1_000_000f) } ?: "?"} MB")
+        if (model.restarted) BodyText(stringResource(R.string.download_restarted))
+        if (showProgress && !model.error && !model.finished) {
+            if (model.size == null || model.verifying && model.installationProgress == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(progress = model.installationProgress ?: model.progress, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -276,59 +233,28 @@ fun DownloadPrompt(
 ) {
     ScrollableList {
         ScreenTitle(stringResource(R.string.download_required))
-
-        Text(
-            stringResource(R.string.download_required_body),
-            modifier = Modifier.padding(16.dp, 0.dp),
-            style = Typography.bodyMedium
-        )
-
-        confirmation?.let {
-            Text(stringResource(R.string.download_source, it.source), modifier = Modifier.padding(16.dp, 4.dp))
-            Text(stringResource(R.string.download_transfer_size, it.transferBytes.megabytes()), modifier = Modifier.padding(16.dp, 4.dp))
-            Text(stringResource(R.string.download_required_space, it.requiredFreeSpaceBytes.megabytes()), modifier = Modifier.padding(16.dp, 4.dp))
-            if (it.requiredFreeSpaceBytes > it.transferBytes) {
-                Text(stringResource(R.string.download_compressed_space_explanation), modifier = Modifier.padding(16.dp, 4.dp))
+        PageText(stringResource(R.string.download_required_body))
+        ContentCard {
+            confirmation?.let {
+                CardHeading(stringResource(R.string.download_transfer_size, it.transferBytes.megabytes()))
+                BodyText(stringResource(R.string.download_required_space, it.requiredFreeSpaceBytes.megabytes()))
+                if (it.requiredFreeSpaceBytes > it.transferBytes) {
+                    BodyText(stringResource(R.string.download_compressed_space_explanation))
+                }
+                BodyText(stringResource(if (it.cellular) R.string.download_network_cellular else R.string.download_network_not_cellular))
+                BodyText(stringResource(R.string.download_source, it.source))
             }
-            Text(
-                stringResource(if (it.cellular) R.string.download_network_cellular else R.string.download_network_not_cellular),
-                modifier = Modifier.padding(16.dp, 4.dp)
-            )
-            if (!it.hasEnoughSpace) {
-                Text(
-                    stringResource(R.string.download_insufficient_space, it.availableBytes.megabytes()),
-                    modifier = Modifier.padding(16.dp, 4.dp),
-                    color = MaterialTheme.colorScheme.error
-                )
+            MoreDetails(stringResource(R.string.download_files, models.size)) {
+                models.forEach { BodyText("${it.name} · ${it.size?.megabytes() ?: "?"}") }
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        models.forEach { ModelItem(it, showProgress = false) }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row {
-            Button(
-                onClick = onCancel, colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                ), modifier = Modifier
-                    .padding(8.dp)
-                    .weight(1.0f)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-            Button(
-                onClick = onContinue,
-                enabled = confirmation?.hasEnoughSpace != false,
-                modifier = Modifier
-                    .padding(8.dp)
-                    .weight(1.5f)
-            ) {
-                Text(stringResource(R.string.continue_))
-            }
+        if (confirmation?.hasEnoughSpace == false) {
+            Tip(stringResource(R.string.download_insufficient_space, confirmation.availableBytes.megabytes()), error = true)
+        }
+        PageActions {
+            PrimaryButton(stringResource(R.string.continue_), onContinue, enabled = confirmation?.hasEnoughSpace != false,
+                icon = painterResource(R.drawable.ph_download))
+            SecondaryButton(stringResource(R.string.cancel), onCancel)
         }
     }
 }
@@ -357,52 +283,27 @@ fun DownloadScreen(models: List<ModelInfo> = EXAMPLE_MODELS, onRetry: (() -> Uni
     ScrollableList {
         ScreenTitle(stringResource(R.string.download_progress))
         if (models.any { it.error }) {
-            Text(
-                models.mapNotNull { it.errorMessage }.joinToString("\n")
-                    .ifEmpty { stringResource(R.string.download_failed) },
-                modifier = Modifier.padding(16.dp, 0.dp),
-                style = Typography.bodyMedium
-            )
-        } else {
-            Text(
-                if (activationPending) "Finishing installation; any active dictation or comparison must finish first." else
-                    installing?.installationProgress?.let { stringResource(R.string.download_installing, (it * 100).toInt().coerceAtMost(99)) } ?:
-                    stringResource(if (models.any { it.verifying }) R.string.download_verifying else R.string.download_in_progress),
-                modifier = Modifier.padding(16.dp, 0.dp),
-                style = Typography.bodyMedium
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (installing == null && !activationPending) Text(
-            stringResource(R.string.download_file_count, finishedCount, models.size),
-            modifier = Modifier.padding(16.dp, 0.dp),
-            style = Typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
-        )
-
-        if (knownSizeProgress == null) {
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp, 8.dp)
-            )
-        } else {
-            LinearProgressIndicator(
-                progress = knownSizeProgress.coerceIn(0.0f, 1.0f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp, 8.dp)
-            )
-        }
-
-        models.forEach { ModelItem(it, showProgress = true) }
-        if (models.any { it.error } && onRetry != null) {
-            Button(onClick = onRetry, modifier = Modifier.padding(16.dp, 8.dp)) {
-                Text(stringResource(R.string.download_retry))
+            Tip(models.mapNotNull { it.errorMessage }.joinToString("\n")
+                .ifEmpty { stringResource(R.string.download_failed) }, error = true)
+            if (onRetry != null) PageActions {
+                PrimaryButton(stringResource(R.string.download_retry), onRetry, icon = painterResource(R.drawable.ph_retry))
             }
         }
+        ContentCard {
+            knownSizeProgress?.let {
+                Text("${(it * 100).toInt().coerceIn(0, 100)}%", style = MaterialTheme.typography.displaySmall)
+            }
+            if (models.none { it.error }) BodyText(
+                if (activationPending) "Finishing installation; any active dictation or comparison must finish first." else
+                    installing?.installationProgress?.let { stringResource(R.string.download_installing, (it * 100).toInt().coerceAtMost(99)) } ?:
+                    stringResource(if (models.any { it.verifying }) R.string.download_verifying else R.string.download_in_progress)
+            )
+            if (knownSizeProgress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else LinearProgressIndicator(progress = knownSizeProgress.coerceIn(0.0f, 1.0f), modifier = Modifier.fillMaxWidth())
+            if (installing == null && !activationPending) BodyText(
+                stringResource(R.string.download_file_count, finishedCount, models.size))
+        }
+        SettingsCard { models.forEach { ModelItem(it, showProgress = true) } }
     }
 }
 
@@ -430,23 +331,17 @@ class DownloadActivity : ComponentActivity() {
                 if (keepAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
-            UixThemeAuto {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    if (isDownloading) {
-                        DownloadScreen(models = modelsToDownload,
-                            onRetry = { retryDownloads() }, activationPending = activationPending)
-                    } else {
-                        DownloadPrompt(
-                            onContinue = { startDownload() },
-                            onCancel = { cancel() },
-                            models = modelsToDownload,
-                            confirmation = confirmation
-                        )
-                    }
+            AppPage {
+                if (isDownloading) {
+                    DownloadScreen(models = modelsToDownload,
+                        onRetry = { retryDownloads() }, activationPending = activationPending)
+                } else {
+                    DownloadPrompt(
+                        onContinue = { startDownload() },
+                        onCancel = { cancel() },
+                        models = modelsToDownload,
+                        confirmation = confirmation
+                    )
                 }
             }
         }

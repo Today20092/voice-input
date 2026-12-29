@@ -84,6 +84,18 @@ class ModelPresentationTest {
     }
 
     @Test
+    fun modelsForLanguageKeepsMatchingAndUnknownModels() {
+        val cards = RecognitionModelCatalog.cards
+        assertEquals(setOf("en", "ar"), listOf("en", "ar").filter { modelsForLanguage(cards, it).isNotEmpty() }.toSet())
+        assertTrue(modelsForLanguage(cards, "ar").all { "ar" in it.languagePolicy.supportedCodes() })
+        assertEquals(emptyList<RecognitionModel>(), modelsForLanguage(cards, "sw"))
+        val imported = RecognitionModelCatalog.whistle.copy(
+            languagePolicy = org.futo.voiceinput.recognition.LanguagePolicy.AutoOnly(listOf(UNKNOWN_LANGUAGE)))
+        val card = cards.first { it.id == "whistle" }.copy(models = listOf(imported))
+        assertEquals(listOf(imported), modelsForLanguage(listOf(card), "sw"))
+    }
+
+    @Test
     fun catalogDistinguishesLiveBufferedLiveAndFinalOnlyRecognition() {
         val cards = RecognitionModelCatalog.cards.associateBy { it.id }
 

@@ -29,7 +29,7 @@ class ModelComparisonFlowTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val models = BenchmarkModel.all()
         models.forEach { assertNotNull("Missing backend for ${it.id}",
-            it.backend(context, if (it.supportsLanguage("en")) "en" else "es")) }
+            it.backend(context, listOf("en", "es", "ar", "fr").first(it::supportsLanguage))) }
         assertTrue(models.first { it.managed?.runtimeId == "phonon" }.backend(context) is PhononBackend)
         val whistle = models.single { it.id == "whistle" }
         assertTrue(whistle.backend(context) is org.futo.voiceinput.whistle.WhistleBackend)

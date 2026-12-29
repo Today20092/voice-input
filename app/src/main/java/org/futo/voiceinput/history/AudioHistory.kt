@@ -55,11 +55,11 @@ suspend fun Context.retranscribeAudio(id: String, scope: LifecycleCoroutineScope
             operation = 15L
             val result = store.retranscribe(id) { samples ->
                 check(readiness?.isReady != false) {
-                    "Download the selected model in Model Options first."
+                    "Download the selected model on the Speech model page first."
                 }
                 if (selection.runtimeId.toSpeechBackendType() == SpeechBackendType.WhisperGGML) {
                     check(selectedWhisperModelsForCurrentSettings(null).none { modelNeedsDownloading(it) }) {
-                        "Download the selected model in Model Options first."
+                        "Download the selected model on the Speech model page first."
                     }
                 }
                 val loadStarted = SystemClock.elapsedRealtime()

@@ -5,20 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,58 +23,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.futo.voiceinput.R
-import org.futo.voiceinput.theme.Typography
 
 
+/** Where the person is in the two setup steps. */
 @Composable
-fun SetupContainer(inner: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.75f)
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier
-                    .matchParentSize()
-                    .align(Alignment.Center),
-                tint = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.CenterVertically)
-                    .padding(32.dp)
-            ) {
-                Box(modifier = Modifier.align(Alignment.CenterVertically)) {
-                    Column {
-                        inner()
-                    }
-                }
+private fun SetupStep(step: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(2) { index ->
+                Box(Modifier.size(44.dp, 5.dp).background(
+                    if (index < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape))
             }
         }
-
-        Spacer(modifier = Modifier.weight(0.25f))
-    }
-}
-
-@Composable
-fun Step(fraction: Float, text: String) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(text, style = Typography.labelSmall)
-        LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
+        BodyText(stringResource(if (step == 1) R.string.step_1_of_2 else R.string.step_2_of_2))
     }
 }
 
@@ -109,22 +67,9 @@ fun SetupEnableIME(onClick: () -> Unit = { }) {
         onClick()
     }
 
-    SetupContainer {
-        Step(fraction = 0.33f, text = stringResource(R.string.step_1_of_2))
-
-        Text(
-            stringResource(R.string.enable_ime_body),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = launchImeOptions,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(stringResource(R.string.open_input_method_settings))
-        }
+    MessagePage(painterResource(R.drawable.ph_keyboard), stringResource(R.string.setup_ime_title), { SetupStep(1) }) {
+        MessageText(stringResource(R.string.enable_ime_body, stringResource(R.string.voice_input_method)))
+        PrimaryButton(stringResource(R.string.open_input_method_settings), launchImeOptions)
     }
 }
 
@@ -151,25 +96,11 @@ fun SetupEnableMic(onClick: () -> Unit = { }) {
         onClick()
     }
 
-    SetupContainer {
-        Step(fraction = 0.66f, text = stringResource(R.string.step_2_of_2))
-        // TODO: Include some privacy statement
-        Text(
-            stringResource(R.string.grant_microphone_body),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = askMicAccess,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(stringResource(R.string.grant_microphone_permission))
-        }
+    MessagePage(painterResource(R.drawable.ph_microphone), stringResource(R.string.setup_mic_title), { SetupStep(2) }) {
+        MessageText(stringResource(R.string.grant_microphone_body))
+        PrimaryButton(stringResource(R.string.grant_microphone_permission), askMicAccess)
     }
 }
-
 
 @Composable
 @Preview
@@ -180,30 +111,9 @@ fun SetupBlacklistedKeyboardWarning(
         "Let me continue"
     ), onClick: () -> Unit = { }
 ) {
-
-    SetupContainer {
-        Text(
-            stringResource(R.string.incompatible_keyboard),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            info.details,
-            textAlign = TextAlign.Start,
-            modifier = Modifier.fillMaxWidth(),
-            style = Typography.bodyMedium
-        )
-        Button(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(info.dismiss)
-        }
+    MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.incompatible_keyboard)) {
+        MessageText(info.details)
+        SecondaryButton(info.dismiss, onClick)
     }
 }
 
@@ -216,44 +126,10 @@ fun SetupWrongDefaultWarning(
     ),
     onClick: () -> Unit = { }
 ) {
-    SetupContainer {
-        Text(
-            stringResource(R.string.change_default_voice_input),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            stringResource(R.string.wrong_default_body, info.name!!.packageName),
-            textAlign = TextAlign.Start,
-            modifier = Modifier.fillMaxWidth(),
-            style = Typography.bodyMedium
-        )
-
-        val context = LocalContext.current
-        Row {
-            Button(
-                onClick = { context.openSystemDefaultsSettings(info.name) },
-                modifier = Modifier
-                    .weight(2.0f)
-                    .padding(6.dp, 16.dp)
-            ) {
-                Text(stringResource(R.string.clear_app_s_defaults))
-            }
-            Button(
-                onClick = onClick,
-                modifier = Modifier
-                    .weight(1.5f)
-                    .padding(6.dp, 16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                )
-            ) {
-                Text(stringResource(R.string.dismiss))
-            }
-        }
+    val context = LocalContext.current
+    MessagePage(painterResource(R.drawable.ph_microphone), stringResource(R.string.change_default_voice_input)) {
+        MessageText(stringResource(R.string.wrong_default_body, info.name!!.packageName))
+        PrimaryButton(stringResource(R.string.clear_app_s_defaults), { context.openSystemDefaultsSettings(info.name) })
+        SecondaryButton(stringResource(R.string.dismiss), onClick)
     }
 }

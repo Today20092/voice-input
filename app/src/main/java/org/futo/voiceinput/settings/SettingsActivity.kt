@@ -8,14 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import org.futo.voiceinput.R
 import org.futo.voiceinput.payments.BillingManager
-import org.futo.voiceinput.theme.UixThemeAuto
 import org.futo.voiceinput.updates.scheduleUpdateCheckingJob
 
 const val SETTINGS_DESTINATION_EXTRA = "org.futo.voiceinput.settings.DESTINATION"
@@ -24,17 +19,11 @@ class SettingsActivity : ComponentActivity() {
     internal lateinit var billing: BillingManager
     private fun updateContent() {
         setContent {
-            UixThemeAuto {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    SetupOrMain(
-                        billing = billing,
-                        initialDestination = intent.getStringExtra(SETTINGS_DESTINATION_EXTRA) ?: "home"
-                    )
-                }
+            AppPage {
+                SetupOrMain(
+                    billing = billing,
+                    initialDestination = intent.getStringExtra(SETTINGS_DESTINATION_EXTRA) ?: "home"
+                )
             }
         }
     }

@@ -10,11 +10,11 @@ import org.futo.voiceinput.theme.selector.ThemePreview
 
 
 private val md_theme_dark_primary = Color(0xFF80cbc4)
-private val md_theme_dark_onPrimary = Color(0xFFFFFFFF)
+private val md_theme_dark_onPrimary = Color(0xFF003733)
 private val md_theme_dark_primaryContainer = Color(0xFF34434B)
 private val md_theme_dark_onPrimaryContainer = Color(0xFFF0FFFE)
 private val md_theme_dark_secondary = Color(0xFF80cbc4)
-private val md_theme_dark_onSecondary = Color(0xFFFFFFFF)
+private val md_theme_dark_onSecondary = Color(0xFF003733)
 private val md_theme_dark_secondaryContainer = Color(0xFF416152)
 private val md_theme_dark_onSecondaryContainer = Color(0xFFFFFFFF)
 private val md_theme_dark_tertiary = Color(0xFF3582A2)

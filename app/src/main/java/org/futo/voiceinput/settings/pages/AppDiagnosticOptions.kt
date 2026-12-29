@@ -1,5 +1,7 @@
 package org.futo.voiceinput.settings.pages
 
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsSeparator
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,35 +72,37 @@ fun AppDiagnosticOptions() {
     }
 
     SettingsSeparator(stringResource(R.string.app_diagnostics_heading))
-    SettingToggleRaw(
-        title = stringResource(R.string.app_diagnostics_collect),
-        subtitle = stringResource(R.string.app_diagnostics_collect_description),
-        enabled = enabled,
-        setValue = { value -> perform { AppDiagnostics.setEnabled(value) } }
-    )
     Tip(stringResource(R.string.app_diagnostics_privacy))
-    SettingItem(
-        title = if (remaining > 0) stringResource(R.string.app_diagnostics_stop_detailed)
-            else stringResource(R.string.app_diagnostics_start_detailed),
-        subtitle = if (remaining > 0) stringResource(R.string.app_diagnostics_countdown,
-            (remaining / 60000).toInt(), ((remaining / 1000) % 60).toInt())
-            else stringResource(R.string.app_diagnostics_detailed_description),
-        disabled = !enabled || busy,
-        onClick = { perform {
-            if (remaining > 0) AppDiagnostics.stopDetailed() else AppDiagnostics.startDetailed()
-        } }
-    ) { }
-    SettingItem(
-        title = stringResource(if (busy) R.string.app_diagnostics_working else R.string.app_diagnostics_export),
-        subtitle = stringResource(R.string.app_diagnostics_export_description),
-        disabled = busy,
-        onClick = { notesOpen = true }
-    ) { }
-    SettingItem(
-        title = stringResource(R.string.app_diagnostics_clear),
-        disabled = busy,
-        onClick = { clearOpen = true }
-    ) { }
+    SettingsCard {
+        SettingToggleRaw(
+            title = stringResource(R.string.app_diagnostics_collect),
+            subtitle = stringResource(R.string.app_diagnostics_collect_description),
+            enabled = enabled,
+            setValue = { value -> perform { AppDiagnostics.setEnabled(value) } }
+        )
+        SettingItem(
+            title = if (remaining > 0) stringResource(R.string.app_diagnostics_stop_detailed)
+                else stringResource(R.string.app_diagnostics_start_detailed),
+            subtitle = if (remaining > 0) stringResource(R.string.app_diagnostics_countdown,
+                (remaining / 60000).toInt(), ((remaining / 1000) % 60).toInt())
+                else stringResource(R.string.app_diagnostics_detailed_description),
+            disabled = !enabled || busy,
+            onClick = { perform {
+                if (remaining > 0) AppDiagnostics.stopDetailed() else AppDiagnostics.startDetailed()
+            } }
+        ) { }
+        SettingItem(
+            title = stringResource(if (busy) R.string.app_diagnostics_working else R.string.app_diagnostics_export),
+            subtitle = stringResource(R.string.app_diagnostics_export_description),
+            disabled = busy,
+            onClick = { notesOpen = true }
+        ) { }
+        SettingItem(
+            title = stringResource(R.string.app_diagnostics_clear),
+            disabled = busy,
+            onClick = { clearOpen = true }
+        ) { }
+    }
 
     if (notesOpen) AlertDialog(
         onDismissRequest = { if (!busy) notesOpen = false },

@@ -12,23 +12,10 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,13 +34,15 @@ import org.futo.voiceinput.isUsingTfliteLegacy
 import org.futo.voiceinput.settings.IS_ALREADY_PAID
 import org.futo.voiceinput.settings.MODELS_MIGRATED
 import org.futo.voiceinput.settings.NavigationItem
-import org.futo.voiceinput.settings.NavigationItemStyle
-import org.futo.voiceinput.settings.ScreenTitle
-import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.useDataStore
-import org.futo.voiceinput.theme.Typography
-import org.futo.voiceinput.theme.UixThemeAuto
 import java.io.IOException
+import org.futo.voiceinput.settings.AppPage
+import org.futo.voiceinput.settings.MoreDetails
+import org.futo.voiceinput.settings.PrimaryButton
+import org.futo.voiceinput.settings.SecondaryButton
+import org.futo.voiceinput.settings.MessagePage
+import org.futo.voiceinput.settings.MessageText
+import androidx.compose.ui.res.painterResource
 
 
 @Composable
@@ -70,7 +59,6 @@ fun ConditionalModelUpdate() {
     if(NeedsMigration()) {
         NavigationItem(
             title = stringResource(R.string.model_update),
-            style = NavigationItemStyle.Misc,
             subtitle = stringResource(R.string.update_requires_your_attention),
             navigate = {
                 val intent = Intent(context, MigrationActivity::class.java)
@@ -87,53 +75,13 @@ fun ConditionalModelUpdate() {
 
 @Composable
 fun MigrateModelScreen(files: List<ModelInfo>, proceed: () -> Unit, cancel: () -> Unit) {
-    ScrollableList {
-        ScreenTitle(stringResource(R.string.model_update))
-        Text(
-            stringResource(R.string.model_update_notice),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-        Text(
-            stringResource(R.string.model_update_features_1),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        files.forEach {
-            ModelItem(model = it, showProgress = false)
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            stringResource(R.string.model_update_question),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-        Row {
-            Button(
-                onClick = cancel, colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                ), modifier = Modifier
-                    .padding(8.dp)
-                    .weight(1.0f)
-            ) {
-                Text(stringResource(R.string.update_later))
-            }
-            Button(
-                onClick = proceed, modifier = Modifier
-                    .padding(8.dp)
-                    .weight(1.5f)
-            ) {
-                Text(stringResource(R.string.update_now))
-            }
+    MessagePage(painterResource(R.drawable.ph_refresh), stringResource(R.string.model_update)) {
+        MessageText(stringResource(R.string.model_update_notice))
+        MessageText(stringResource(R.string.model_update_question))
+        PrimaryButton(stringResource(R.string.update_now), proceed, icon = painterResource(R.drawable.ph_download))
+        SecondaryButton(stringResource(R.string.update_later), cancel)
+        MoreDetails(stringResource(R.string.download_files, files.size)) {
+            files.forEach { ModelItem(model = it, showProgress = false) }
         }
     }
 }
@@ -141,110 +89,30 @@ fun MigrateModelScreen(files: List<ModelInfo>, proceed: () -> Unit, cancel: () -
 @Composable
 fun MigrateModelCompleted(onFinish: () -> Unit) {
     val isAlreadyPaid = useDataStore(IS_ALREADY_PAID)
-
-    ScrollableList {
-        ScreenTitle(stringResource(R.string.model_update))
-        Text(
-            stringResource(R.string.model_update_finish),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-        if (isAlreadyPaid.value) {
-            Text(
-                stringResource(R.string.support_thank_you_notice),
-                modifier = Modifier.padding(16.dp, 6.dp),
-                style = Typography.bodyMedium,
-            )
-        }
-
-        Button(
-            onClick = onFinish, colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
-            ), modifier = Modifier
-                .padding(8.dp)
-                .fillMaxWidth(1.0f)
-        ) {
-            Text(stringResource(id = R.string.continue_))
-        }
+    MessagePage(painterResource(R.drawable.ph_check), stringResource(R.string.model_update_finish_title)) {
+        MessageText(stringResource(R.string.model_update_finish))
+        if (isAlreadyPaid.value) MessageText(stringResource(R.string.support_thank_you_notice))
+        PrimaryButton(stringResource(R.string.continue_), onFinish)
     }
 }
 
 @Composable
 fun MigrateModelNoInternet(onCancel: () -> Unit, onSettings: () -> Unit) {
-    ScrollableList {
-        ScreenTitle(stringResource(R.string.model_update))
-        Text(
-            stringResource(R.string.model_update_notice),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-        Text(
-            stringResource(R.string.model_update_features_1),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            stringResource(R.string.model_update_network_error_1),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-        Text(
-            stringResource(R.string.model_update_network_error_2),
-            modifier = Modifier.padding(16.dp, 6.dp),
-            style = Typography.bodyMedium
-        )
-
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row {
-            Button(
-                onClick = onCancel, colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                ), modifier = Modifier
-                    .padding(8.dp)
-                    .weight(1.0f)
-            ) {
-                Text(stringResource(R.string.update_later))
-            }
-            Button(
-                onClick = onSettings, modifier = Modifier
-                    .padding(8.dp)
-                    .weight(1.5f)
-            ) {
-                Text(stringResource(R.string.check_permissions))
-            }
-        }
-    }
-}
-
-
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun MigrateModelScreenPreview() {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        MigrateModelScreen(EXAMPLE_MODELS, {}, {})
+    MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.model_update_network_error_title)) {
+        MessageText(stringResource(R.string.model_update_network_error_1))
+        MessageText(stringResource(R.string.model_update_network_error_2))
+        PrimaryButton(stringResource(R.string.check_permissions), onSettings)
+        SecondaryButton(stringResource(R.string.update_later), onCancel)
     }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun MigrateModelNoInternetPreview() {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        MigrateModelNoInternet({}, {})
-    }
-}
+fun MigrateModelScreenPreview() = MigrateModelScreen(EXAMPLE_MODELS, {}, {})
 
-
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun MigrateModelNoInternetPreview() = MigrateModelNoInternet({}, {})
 
 class MigrationActivity : ComponentActivity() {
     private lateinit var modelsToDownload: List<ModelInfo>
@@ -266,30 +134,25 @@ class MigrationActivity : ComponentActivity() {
     }
     private fun updateContent() {
         setContent {
-            UixThemeAuto {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    if (isDownloading) {
-                        if(modelsToDownload.all { it.finished }) {
-                            MigrateModelCompleted(onFinish = { finishSuccessfully() })
-                        } else {
-                            DownloadScreen(models = modelsToDownload)
-                        }
+            AppPage {
+                if (isDownloading) {
+                    if(modelsToDownload.all { it.finished }) {
+                        MigrateModelCompleted(onFinish = { finishSuccessfully() })
                     } else {
-                        if(modelsToDownload.any { it.error }) {
-                            MigrateModelNoInternet(
-                                onCancel = { cancel() },
-                                onSettings = { openSettings() }
-                            )
-                        } else {
-                            MigrateModelScreen(
-                                files = modelsToDownload,
-                                proceed = { startDownload() },
-                                cancel = { cancel() }
-                            )
-                        }
+                        DownloadScreen(models = modelsToDownload)
+                    }
+                } else {
+                    if(modelsToDownload.any { it.error }) {
+                        MigrateModelNoInternet(
+                            onCancel = { cancel() },
+                            onSettings = { openSettings() }
+                        )
+                    } else {
+                        MigrateModelScreen(
+                            files = modelsToDownload,
+                            proceed = { startDownload() },
+                            cancel = { cancel() }
+                        )
                     }
                 }
             }

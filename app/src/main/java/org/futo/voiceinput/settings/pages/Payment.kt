@@ -1,49 +1,30 @@
 package org.futo.voiceinput.settings.pages
 
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Alignment.Companion.Center
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -52,44 +33,44 @@ import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.R
 import org.futo.voiceinput.payments.BillingManager
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.CardHeading
+import org.futo.voiceinput.settings.CardSurface
+import org.futo.voiceinput.settings.ContentCard
 import org.futo.voiceinput.settings.FORCE_SHOW_NOTICE
 import org.futo.voiceinput.settings.HAS_SEEN_PAID_NOTICE
 import org.futo.voiceinput.settings.IS_ALREADY_PAID
 import org.futo.voiceinput.settings.IS_PAYMENT_PENDING
+import org.futo.voiceinput.settings.InnerShape
+import org.futo.voiceinput.settings.MessagePage
+import org.futo.voiceinput.settings.MessageText
 import org.futo.voiceinput.settings.NOTICE_REMINDER_TIME
 import org.futo.voiceinput.settings.PaymentActivity
+import org.futo.voiceinput.settings.PrimaryButton
+import org.futo.voiceinput.settings.RowIcon
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.SecondaryButton
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.setSetting
 import org.futo.voiceinput.settings.useDataStore
 import org.futo.voiceinput.settings.useNumberOfDaysInstalled
 import org.futo.voiceinput.startAppActivity
-import org.futo.voiceinput.theme.Typography
-import kotlin.math.absoluteValue
 
 
+/** A point with its icon, a bold title and one line of text. */
 @Composable
-fun ParagraphText(it: String, modifier: Modifier = Modifier) {
-    Text(it, modifier = modifier.padding(16.dp, 8.dp), style = Typography.bodyMedium,
-        color = LocalContentColor.current)
-}
-
-@Composable
-fun IconText(icon: Painter, title: String, body: String) {
-    Row(modifier = Modifier.padding(8.dp)) {
-        Icon(icon, contentDescription = null, modifier = Modifier
-            .align(Alignment.Top)
-            .padding(8.dp, 10.dp)
-            .size(with(LocalDensity.current) { Typography.titleMedium.fontSize.toDp() }))
-        Column(modifier = Modifier.padding(6.dp)) {
-            Text(title, style = Typography.titleMedium)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(body, style = Typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.8f))
+private fun IconText(icon: Painter, title: String, body: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        RowIcon(icon)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            BodyText(body)
         }
     }
 }
@@ -101,9 +82,9 @@ fun PaymentText(verbose: Boolean) {
 
     // Doesn't make sense to say "You've been using for ... days" if it's less than seven days
     if(numDaysInstalled.value >= 7) {
-        ParagraphText(stringResource(R.string.payment_text_1, numDaysInstalled.value))
+        BodyText(stringResource(R.string.payment_text_1, numDaysInstalled.value))
     } else {
-        ParagraphText(stringResource(R.string.payment_text_1_alt))
+        BodyText(stringResource(R.string.payment_text_1_alt))
     }
 
     if(verbose) {
@@ -119,9 +100,9 @@ fun PaymentText(verbose: Boolean) {
             body = stringResource(R.string.commitment_to_privacy_body)
         )
 
-        ParagraphText(stringResource(R.string.payment_dev_notice))
+        BodyText(stringResource(R.string.payment_dev_notice))
     } else {
-        ParagraphText(stringResource(R.string.payment_text_2))
+        BodyText(stringResource(R.string.payment_text_2))
     }
 }
 
@@ -188,102 +169,21 @@ fun ConditionalUnpaidNoticeInVoiceInputWindow(onClose: (() -> Unit)? = null) {
 
 
 @Composable
-fun MediumTitle(text: String) {
-    Text(
-        text,
-        modifier = Modifier.padding(8.dp),
-        style = Typography.titleMedium,
-        color = LocalContentColor.current
-    )
-}
-
-@Composable
-fun PaymentSurface(isPrimary: Boolean, title: String, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val containerColor = if (isPrimary) {
-        MaterialTheme.colorScheme.surfaceVariant
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    }
-
-    val contentColor = if (isPrimary) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Center) {
-        Surface(
-            color = containerColor,
-            border = BorderStroke(2.dp, contentColor.copy(alpha = 0.33f)),
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier
-                .padding(16.dp)
-                .widthIn(Dp.Unspecified, 400.dp)
-                .let {
-                    if (onClick != null) {
-                        it.clickable { onClick() }
-                    } else {
-                        it
-                    }
-                }
-        ) {
-            Column(modifier = Modifier.padding(8.dp)) {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
-                    MediumTitle(title)
-                    content()
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
 @Preview
-fun UnpaidNotice(onPay: () -> Unit = { }, onAlreadyPaid: () -> Unit = { }) {
-    PaymentSurface(isPrimary = true, title = stringResource(R.string.unpaid_futo_voice_input), onClick = onPay) {
+fun UnpaidNotice(onPay: () -> Unit = { }) {
+    ContentCard {
+        CardHeading(stringResource(R.string.unpaid_futo_voice_input))
         PaymentText(false)
-
-        Row(
-            modifier = Modifier
-                .padding(8.dp)
-                .fillMaxWidth()
-        ) {
-
-            Box(modifier = Modifier.weight(1.0f)) {
-                Button(onClick = onPay, modifier = Modifier.align(Center)) {
-                    Text(stringResource(R.string.pay_now))
-                }
-            }
-
-            Box(modifier = Modifier.weight(1.0f)) {
-                Button(
-                    onClick = onPay, colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary,
-                        contentColor = MaterialTheme.colorScheme.onSecondary
-                    ), modifier = Modifier.align(Center)
-                ) {
-                    Text(stringResource(R.string.i_already_paid))
-                }
-            }
-        }
+        PrimaryButton(stringResource(R.string.pay_now), onPay)
+        SecondaryButton(stringResource(R.string.i_already_paid), onPay)
     }
-
 }
 
 
 @Composable
 @Preview
 fun ConditionalUnpaidNoticeWithNav(navController: NavController = rememberNavController()) {
-    val isAlreadyPaid = useDataStore(IS_ALREADY_PAID)
-
-    UnpaidNoticeCondition {
-        UnpaidNotice(onPay = {
-            navController.navigate("pleasePay")
-        }, onAlreadyPaid = {
-            isAlreadyPaid.setValue(true)
-        })
-    }
+    UnpaidNoticeCondition { UnpaidNotice(onPay = { navController.navigate("pleasePay") }) }
 }
 
 @Composable
@@ -292,32 +192,17 @@ fun PaymentThankYouScreen(onExit: () -> Unit = { }) {
     val hasSeenPaidNotice = useDataStore(HAS_SEEN_PAID_NOTICE)
     val isPending = useDataStore(IS_PAYMENT_PENDING)
 
-    ScrollableList {
-        ScreenTitle(
-            if (isPending.value) {
-                stringResource(R.string.payment_pending)
-            } else {
-                stringResource(R.string.thank_you)
-            },
-            showBack = false
-        )
-        ParagraphText(stringResource(R.string.thank_you_for_purchasing_voice_input))
-        if (isPending.value) {
-            ParagraphText(stringResource(R.string.payment_pending_body))
-        }
-        ParagraphText(stringResource(R.string.purchase_will_help_body))
-
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = {
-                    hasSeenPaidNotice.setValue(true)
-                    onExit()
-                },
-                modifier = Modifier.align(Center)
-            ) {
-                Text(stringResource(R.string.continue_))
-            }
-        }
+    MessagePage(
+        painterResource(if (isPending.value) R.drawable.ph_history else R.drawable.ph_check),
+        stringResource(if (isPending.value) R.string.payment_pending else R.string.thank_you)
+    ) {
+        MessageText(stringResource(R.string.thank_you_for_purchasing_voice_input))
+        if (isPending.value) MessageText(stringResource(R.string.payment_pending_body))
+        MessageText(stringResource(R.string.purchase_will_help_body))
+        PrimaryButton(stringResource(R.string.continue_), {
+            hasSeenPaidNotice.setValue(true)
+            onExit()
+        })
     }
 }
 
@@ -328,34 +213,20 @@ fun PaymentFailedScreen(onExit: () -> Unit = { }) {
 
     val context = LocalContext.current
 
-    ScrollableList {
-        ScreenTitle(stringResource(R.string.payment_error), showBack = false)
-
+    val coroutineScope = rememberCoroutineScope()
+    MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.payment_error)) {
         @Suppress("KotlinConstantConditions")
-        ParagraphText( when(BuildConfig.FLAVOR) {
-            "fDroid" -> stringResource(R.string.payment_failed_body_ex)
-            "dev" -> stringResource(R.string.payment_failed_body_ex)
-            "standalone" -> stringResource(R.string.payment_failed_body_ex)
-            else -> stringResource(R.string.payment_failed_body)
+        MessageText(stringResource(when (BuildConfig.FLAVOR) {
+            "fDroid", "dev", "standalone" -> R.string.payment_failed_body_ex
+            else -> R.string.payment_failed_body
+        }))
+        CardSurface(Modifier.fillMaxWidth()) { ShareFeedbackOption(title = stringResource(R.string.contact_support)) }
+        PrimaryButton(stringResource(R.string.continue_), {
+            // It would be rude to immediately annoy the user again about paying, so delay the notice forever
+            coroutineScope.launch { pushNoticeReminderTime(context, Float.MAX_VALUE) }
+            hasSeenPaidNotice.setValue(false)
+            onExit()
         })
-        ShareFeedbackOption(title = stringResource(R.string.contact_support))
-        Box(modifier = Modifier.fillMaxWidth()) {
-            val coroutineScope = rememberCoroutineScope()
-            Button(
-                onClick = {
-                    // It would be rude to immediately annoy the user again about paying, so delay the notice forever
-                    coroutineScope.launch {
-                        pushNoticeReminderTime(context, Float.MAX_VALUE)
-                    }
-
-                    hasSeenPaidNotice.setValue(false)
-                    onExit()
-                },
-                modifier = Modifier.align(Center)
-            ) {
-                Text(stringResource(R.string.continue_))
-            }
-        }
     }
 }
 
@@ -386,109 +257,40 @@ fun PaymentScreen(
         ScreenTitle(stringResource(R.string.payment_title), showBack = true, navController = navController)
 
 
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Center) {
-            Icon(painterResource(id = R.drawable.ic_launcher_foreground), contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(128.dp))
-        }
-
-
-        PaymentSurface(isPrimary = true, title = stringResource(R.string.pay_for_futo_voice_input)) {
+        ContentCard {
+            CardHeading(stringResource(R.string.pay_for_futo_voice_input))
             PaymentText(true)
-
-            Column(
-                modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth()
-            ) {
-                billing.getBillings().forEach {
-                    Button(
-                        onClick = {
-                            it.launchBillingFlow()
-                        }, modifier = Modifier
-                            .padding(8.dp)
-                            .fillMaxWidth()
-                    ) {
-                        val name = it.getName()
-                        val text = if(name.isEmpty()) {
-                            stringResource(R.string.pay)
-                        } else {
-                            stringResource(R.string.pay_via_x, name)
-                        }
-
-                        Text(text)
-                    }
-                }
+            billing.getBillings().forEach {
+                val name = it.getName()
+                PrimaryButton(if (name.isEmpty()) stringResource(R.string.pay) else stringResource(R.string.pay_via_x, name),
+                    { it.launchBillingFlow() })
             }
         }
 
-        PaymentSurface(isPrimary = false, title = stringResource(R.string.already_paid_title)) {
-            ParagraphText(it = stringResource(R.string.already_paid_body))
-
-            val counter = remember { mutableStateOf(0) }
-            Button(
-                onClick = {
-                    counter.value += 1
-                    if(counter.value == 2) {
-                        onAlreadyPaid()
-                    }
-                }, colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ), modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth()
-            ) {
-                Text(stringResource(
-                    when(counter.value) {
-                        0 -> R.string.i_already_paid
-                        else -> R.string.i_already_paid_2
-                    })
-                )
-            }
+        ContentCard {
+            CardHeading(stringResource(R.string.already_paid_title))
+            BodyText(stringResource(R.string.already_paid_body))
+            // Two taps, so that nobody hides the payment page by accident.
+            var taps by remember { mutableStateOf(0) }
+            SecondaryButton(stringResource(if (taps == 0) R.string.i_already_paid else R.string.i_already_paid_2), {
+                taps += 1
+                if (taps == 2) onAlreadyPaid()
+            })
         }
 
         val context = LocalContext.current
-        if (reminderTimeIsUp) {
-            PaymentSurface(isPrimary = false, title = stringResource(R.string.remind_later)) {
-                ParagraphText(stringResource(R.string.remind_later_body))
-
-                val lastValidRemindValue = remember { mutableStateOf(5.0f) }
-                val remindDays = remember { mutableStateOf("5") }
-                val coroutineScope = rememberCoroutineScope()
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            pushNoticeReminderTime(context, lastValidRemindValue.value)
-                        }
-                        onExit()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp)
-                ) {
-                    Text(stringResource(R.string.remind_me_in_x))
-                    BasicTextField(
-                        value = remindDays.value,
-                        onValueChange = {
-                            remindDays.value = it
-
-                            it.toFloatOrNull()
-                                ?.let { lastValidRemindValue.value = it }
-                        },
-                        modifier = Modifier
-                            .width(32.dp)
-                            .border(Dp.Hairline, LocalContentColor.current)
-                            .padding(4.dp),
-                        textStyle = Typography.bodyMedium.copy(color = LocalContentColor.current),
-                        cursorBrush = SolidColor(LocalContentColor.current),
-                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number)
-                    )
-                    Text(stringResource(R.string.in_x_days))
-                }
-            }
+        if (reminderTimeIsUp) ContentCard {
+            CardHeading(stringResource(R.string.remind_later))
+            BodyText(stringResource(R.string.remind_later_body))
+            var days by remember { mutableStateOf("5") }
+            val coroutineScope = rememberCoroutineScope()
+            OutlinedTextField(days, { days = it }, Modifier.fillMaxWidth(), singleLine = true, shape = InnerShape,
+                label = { Text(stringResource(R.string.remind_days)) }, isError = days.toFloatOrNull() == null,
+                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number))
+            SecondaryButton(stringResource(R.string.remind_later), {
+                coroutineScope.launch { days.toFloatOrNull()?.let { pushNoticeReminderTime(context, it) } }
+                onExit()
+            }, enabled = days.toFloatOrNull() != null)
         }
     }
 }

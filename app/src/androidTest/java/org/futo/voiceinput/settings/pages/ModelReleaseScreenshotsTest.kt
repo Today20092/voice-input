@@ -57,19 +57,16 @@ class ModelReleaseScreenshotsTest {
 
     @Test
     fun finalUiHasClearGroupsSizesAndSourceActions() {
-        compose.onNodeWithText("Selected model").assertIsDisplayed()
+        compose.onNodeWithText("In use").assertIsDisplayed()
         compose.onNodeWithText("Download Orukeet").assertIsDisplayed()
-        compose.onNodeWithText("Selected: Orukeet").assertIsDisplayed()
         capture("models-overview")
 
-        compose.onNodeWithText("Parakeet").performScrollTo().performClick()
-        compose.onNode(hasText("Parakeet Redux") and hasText("Download:", substring = true))
+        compose.onNodeWithText("Show all English models").performScrollTo().performClick()
+        compose.onNode(hasText("Parakeet Redux") and hasText("Text when you stop · 213.3 MB"))
             .performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Model size: 213.3 MB", substring = true).assertIsDisplayed()
         capture("models-final-only")
 
-        compose.onNode(hasText("Details") and hasAnyAncestor(hasText("Parakeet Redux")))
-            .performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Details about Parakeet Redux").performScrollTo().performClick()
         compose.onNodeWithText("Model info").assertIsDisplayed()
         compose.onNodeWithText("App model package").assertIsDisplayed()
         capture("model-details", dialog = true)

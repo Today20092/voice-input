@@ -44,7 +44,7 @@ class Beta18UiTest {
                             }, MagnitudeState.TALKING)
                             SettingToggleRaw("Back up recordings", true, {},
                                 subtitle = "Save every recording on this device, including canceled attempts. Audio stays in private app storage.")
-                            NavigationItem("Iconless navigation", NavigationItemStyle.Misc, {})
+                            NavigationItem("Iconless navigation", {})
                         }
                     }
                 }

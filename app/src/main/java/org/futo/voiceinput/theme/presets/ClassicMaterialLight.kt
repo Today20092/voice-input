@@ -9,7 +9,7 @@ import org.futo.voiceinput.theme.ThemeOption
 import org.futo.voiceinput.theme.selector.ThemePreview
 
 
-val md_theme_light_primary = Color(0xFF4db6ac)
+val md_theme_light_primary = Color(0xFF006A63)
 val md_theme_light_onPrimary = Color(0xFFFFFFFF)
 val md_theme_light_primaryContainer = Color(0xFFCCE8E4)
 val md_theme_light_onPrimaryContainer = Color(0xFF00201D)

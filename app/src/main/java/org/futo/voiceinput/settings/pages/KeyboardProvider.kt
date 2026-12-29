@@ -3,13 +3,9 @@ package org.futo.voiceinput.settings.pages
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,23 +15,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import org.futo.voiceinput.R
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.CardHeading
+import org.futo.voiceinput.settings.ContentCard
 import org.futo.voiceinput.settings.KeyboardProviderSession
+import org.futo.voiceinput.settings.MoreDetails
+import org.futo.voiceinput.settings.PageText
+import org.futo.voiceinput.settings.PrimaryButton
 import org.futo.voiceinput.settings.ProviderMemory
 import org.futo.voiceinput.settings.ProviderMode
 import org.futo.voiceinput.settings.ProviderOutcome
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.SecondaryButton
+import org.futo.voiceinput.settings.SettingItem
+import org.futo.voiceinput.settings.SettingsCard
 import org.futo.voiceinput.settings.SettingsViewModel
+import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.installedFutoKeyboards
 import org.futo.voiceinput.settings.keyboardSettingsIntents
 import org.futo.voiceinput.settings.launchKeyboardIntent
@@ -100,55 +104,49 @@ internal fun KeyboardProviderSetup(keyboards: List<String>, defaultKeyboard: Str
         if (session.needsCheck && session.keyboard.isNotEmpty()) launch(ProviderMode.Check)
     }
 
-    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text(stringResource(R.string.keyboard_provider_intro))
-        Text(
-            stringResource(R.string.keyboard_provider_app, context.packageName),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
-        if (keyboards.isEmpty()) {
-            Text(stringResource(R.string.keyboard_provider_missing))
-        }
+    PageText(stringResource(R.string.keyboard_provider_intro))
+    if (keyboards.isEmpty()) Tip(stringResource(R.string.keyboard_provider_missing), error = true)
+    else SettingsCard {
         keyboards.forEach { keyboard ->
-            TextButton(
-                enabled = session.pending == null,
-                onClick = { session = KeyboardProviderSession(keyboard, sequence = session.sequence) }
-            ) {
-                Text(stringResource(
-                    if (session.keyboard == keyboard) R.string.keyboard_provider_selected
-                    else R.string.keyboard_provider_choose,
-                    keyboard
-                ))
-            }
+            SettingItem(
+                title = stringResource(
+                    if (session.keyboard == keyboard) R.string.keyboard_provider_selected else R.string.keyboard_provider_choose,
+                    keyboard),
+                disabled = session.pending != null,
+                onClick = { session = KeyboardProviderSession(keyboard, sequence = session.sequence) },
+                icon = { RadioButton(selected = session.keyboard == keyboard, onClick = null) }
+            ) { }
         }
-        if (session.keyboard.isNotEmpty()) {
-            val outcome = when (session.outcome) {
-                ProviderOutcome.None -> null
-                ProviderOutcome.Switched -> R.string.keyboard_provider_switched
-                ProviderOutcome.Cancelled -> R.string.keyboard_provider_cancelled
-                ProviderOutcome.Unknown -> R.string.keyboard_provider_unknown
-                ProviderOutcome.Unavailable -> R.string.keyboard_provider_unavailable
-            }
-            outcome?.let { Text(stringResource(it), modifier = Modifier.padding(vertical = 8.dp)) }
-            Text(stringResource(when {
-                session.pending != null -> R.string.keyboard_provider_waiting
-                session.remembered == ProviderMemory.ThisApp -> R.string.keyboard_provider_remembered
-                session.remembered == ProviderMemory.Other -> R.string.keyboard_provider_other
-                else -> R.string.keyboard_provider_unchecked
-            }))
-            Button(
-                enabled = session.pending == null && session.keyboard in keyboards,
-                onClick = { launch(ProviderMode.Switch) },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-            ) { Text(stringResource(R.string.keyboard_provider_use)) }
-            TextButton(enabled = session.pending == null, onClick = { launch(ProviderMode.Check) }) {
-                Text(stringResource(R.string.keyboard_provider_check))
-            }
-            TextButton(enabled = session.pending == null, onClick = { launch(ProviderMode.Settings) }) {
-                Text(stringResource(R.string.keyboard_provider_settings))
-            }
+    }
+    if (session.keyboard.isNotEmpty()) ContentCard {
+        when (session.outcome) {
+            ProviderOutcome.None -> null
+            ProviderOutcome.Switched -> R.string.keyboard_provider_switched
+            ProviderOutcome.Cancelled -> R.string.keyboard_provider_cancelled
+            ProviderOutcome.Unknown -> R.string.keyboard_provider_unknown
+            ProviderOutcome.Unavailable -> R.string.keyboard_provider_unavailable
+        }?.let { Text(stringResource(it), style = MaterialTheme.typography.titleSmall) }
+        BodyText(stringResource(when {
+            session.pending != null -> R.string.keyboard_provider_waiting
+            session.remembered == ProviderMemory.ThisApp -> R.string.keyboard_provider_remembered
+            session.remembered == ProviderMemory.Other -> R.string.keyboard_provider_other
+            else -> R.string.keyboard_provider_unchecked
+        }))
+        PrimaryButton(stringResource(R.string.keyboard_provider_use), { launch(ProviderMode.Switch) },
+            enabled = session.pending == null && session.keyboard in keyboards)
+        SecondaryButton(stringResource(R.string.keyboard_provider_check), { launch(ProviderMode.Check) },
+            enabled = session.pending == null)
+        SecondaryButton(stringResource(R.string.keyboard_provider_settings), { launch(ProviderMode.Settings) },
+            enabled = session.pending == null)
+    }
+    ContentCard {
+        CardHeading(stringResource(R.string.keyboard_provider_manual))
+        BodyText(stringResource(R.string.keyboard_provider_step_1))
+        BodyText(stringResource(R.string.keyboard_provider_step_2))
+        BodyText(stringResource(R.string.keyboard_provider_step_3))
+        MoreDetails(stringResource(R.string.keyboard_provider_trouble)) {
+            BodyText(stringResource(R.string.keyboard_provider_trouble_body))
+            BodyText(stringResource(R.string.keyboard_provider_app, context.packageName))
         }
-        Text(stringResource(R.string.keyboard_provider_manual), modifier = Modifier.padding(top = 16.dp))
     }
 }

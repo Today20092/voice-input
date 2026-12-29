@@ -23,34 +23,40 @@ import org.futo.voiceinput.settings.useDataStoreValueNullable
 import org.futo.voiceinput.theme.presets.VoiceInputTheme
 
 val DarkColorScheme = darkColorScheme(
-    primary = Slate600,
-    onPrimary = Slate50,
+    primary = Mint,
+    onPrimary = Color(0xFF0B2A25),
+    primaryContainer = Color(0xFF1F4A4C),
+    onPrimaryContainer = Color(0xFFD9F7F0),
+    inversePrimary = Color(0xFF127A66),
 
-    primaryContainer = Slate700,
-    onPrimaryContainer = Slate50,
+    secondary = Color(0xFFA5B4D2),
+    onSecondary = Navy,
+    secondaryContainer = Color(0xFF223F54),
+    onSecondaryContainer = Ice,
 
-    secondary = Slate700,
-    onSecondary = Slate50,
+    tertiary = Periwinkle,
+    onTertiary = Navy,
+    tertiaryContainer = Color(0xFF2B3563),
+    onTertiaryContainer = Color(0xFFE0E4FF),
 
-    secondaryContainer = Slate600,
-    onSecondaryContainer = Slate50,
+    background = Navy,
+    onBackground = Ice,
+    surface = NavyRaised,
+    onSurface = Ice,
+    surfaceVariant = Color(0xFF26325A),
+    onSurfaceVariant = Color(0xFFA5B4D2),
+    surfaceTint = Mint,
+    surfaceContainerLowest = Navy,
+    surfaceContainerLow = NavyRaised,
+    surfaceContainer = NavyRaised,
+    surfaceContainerHigh = Color(0xFF1F2A4A),
+    surfaceContainerHighest = Color(0xFF26325A),
 
-    tertiary = Stone700,
-    onTertiary = Stone50,
+    outline = Color(0xFF7F90B5),
+    outlineVariant = Color(0xFF2A3654),
 
-    tertiaryContainer = Stone600,
-    onTertiaryContainer = Stone50,
-
-    background = Slate900,
-    onBackground = Slate50,
-
-    surface = Slate800,
-    onSurface = Slate50,
-
-    outline = Slate300,
-
-    surfaceVariant = Slate800,
-    onSurfaceVariant = Slate300
+    error = Color(0xFFFF8C9B),
+    onError = Color(0xFF3B0710)
 )
 
 fun applyWindowColors(context: Context, backgroundColor: Color) {

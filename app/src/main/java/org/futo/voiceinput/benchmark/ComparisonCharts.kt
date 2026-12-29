@@ -14,13 +14,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.CardHeading
+import org.futo.voiceinput.settings.ContentCard
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: Int, startup: Boolean, onStartup: (Boolean) -> Unit) {
     var metric by rememberSaveable { mutableStateOf(ResultMetric.SPEED) }
-    ComparisonCard {
-        ComparisonHeading("At a glance")
+    ContentCard {
+        CardHeading("At a glance")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ResultMetric.entries.forEach { choice ->
                 FilterChip(metric == choice, { metric = choice }, label = { Text(choice.label) })
@@ -35,8 +38,8 @@ internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: 
             ResultMetric.ACCURACY -> "Word error rate"
             ResultMetric.MEMORY -> "Sampled peak app RAM"
         }
-        ComparisonHeading(title)
-        ComparisonText(when (metric) {
+        CardHeading(title)
+        BodyText(when (metric) {
             ResultMetric.SPEED -> if (startup) "Loading and first decode of recording 1. Lower is faster."
                 else "Sum of each recording's already-loaded median across $clipCount ${if (clipCount == 1) "recording" else "recordings"}. Lower is faster."
             ResultMetric.ACCURACY -> "Word errors across all recordings, weighted by reference word count. Lower is better; 0% means no word errors."
@@ -45,7 +48,7 @@ internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: 
         val sorted = rows.sortedWith(compareBy<ComparisonResultSummary> { it.value(metric, startup) == null }.thenBy { it.value(metric, startup) })
         val maximum = sorted.mapNotNull { it.value(metric, startup) }.maxOrNull() ?: 0.0
         val suffix = if (metric == ResultMetric.ACCURACY) "%" else " ${metric.unit}"
-        if (sorted.none { it.value(metric, startup) != null }) ComparisonText("No comparable measurements available.")
+        if (sorted.none { it.value(metric, startup) != null }) BodyText("No comparable measurements available.")
         sorted.forEach { row ->
             val value = row.value(metric, startup)
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -57,7 +60,7 @@ internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: 
                 }
                 if (value != null) Box(Modifier.fillMaxWidth().height(10.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     Box(Modifier.fillMaxWidth(if (maximum > 0) (value / maximum).toFloat().coerceIn(0f, 1f) else 0f)
-                        .fillMaxHeight().background(MaterialTheme.colorScheme.secondary))
+                        .fillMaxHeight().background(MaterialTheme.colorScheme.primary))
                 } else Text(when {
                     row.result.status != "completed" -> "${row.result.status.replaceFirstChar { it.uppercase() }} · excluded from ranking"
                     row.result.loadsEveryPass && metric != ResultMetric.ACCURACY -> if (metric == ResultMetric.MEMORY) "Worker RAM is not measured" else "Reloads each pass; use Load + first run"

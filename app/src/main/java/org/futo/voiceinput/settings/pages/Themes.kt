@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavHostController
@@ -20,10 +19,9 @@ import org.futo.voiceinput.theme.selector.ThemePicker
 fun ThemeScreen(navController: NavHostController = rememberNavController()) {
     val (theme, setTheme) = useDataStore(THEME_KEY)
 
-    val context = LocalContext.current
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.theme), showBack = true, navController)
-        ThemePicker {
+        ThemePicker(theme) {
             setTheme(it.key)
         }
     }

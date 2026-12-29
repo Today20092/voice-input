@@ -4,14 +4,8 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -21,21 +15,15 @@ import org.futo.voiceinput.R
 import org.futo.voiceinput.settings.pages.PaymentThankYouScreen
 import org.futo.voiceinput.settings.pages.ShareFeedbackOption
 import org.futo.voiceinput.startAppActivity
-import org.futo.voiceinput.theme.UixThemeAuto
 
 class PaymentCompleteActivity : ComponentActivity() {
     private fun updateContent() {
         setContent {
-            UixThemeAuto {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    PaymentThankYouScreen(onExit = {
-                        startAppActivity(SettingsActivity::class.java, clearTop = true)
-                        finish()
-                    })
-                }
+            AppPage {
+                PaymentThankYouScreen(onExit = {
+                    startAppActivity(SettingsActivity::class.java, clearTop = true)
+                    finish()
+                })
             }
         }
     }
@@ -60,18 +48,10 @@ class PaymentCompleteActivity : ComponentActivity() {
                 finish()
             } else {
                 setContent {
-                    UixThemeAuto {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background
-                        ) {
-                            Column {
-                                Text(
-                                    getString(R.string.license_check_failed),
-                                    modifier = Modifier.padding(8.dp)
-                                )
-                                ShareFeedbackOption()
-                            }
+                    AppPage {
+                        MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.payment_error)) {
+                            MessageText(stringResource(R.string.license_check_failed))
+                            SettingsCard { ShareFeedbackOption() }
                         }
                     }
                 }

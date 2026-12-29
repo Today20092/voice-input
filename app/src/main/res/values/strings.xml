@@ -1,30 +1,22 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="settings_speech">Speech</string>
-    <string name="settings_recording">Recording</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_support">Support</string>
-    <string name="recording_options">Recording options</string>
-    <string name="diagnostics">Diagnostics</string>
-    <string name="diagnostics_subtitle">Reports, transcript capture, and ZIP export</string>
-    <string name="test_dictation">Test dictation</string>
-    <string name="audio_history">Audio history</string>
-    <string name="audio_history_subtitle">Recover recordings and copy transcripts</string>
-    <string name="audio_history_save">Back up recordings</string>
-    <string name="audio_history_private">Save every recording on this device, including canceled attempts. Audio stays in private app storage.</string>
-    <string name="audio_history_retention_info">Expired audio and text are deleted automatically. Android may delay background deletion; opening history also removes expired recordings. Turning backups off stops new saves.</string>
-    <string name="audio_history_keep_hours">Keep recordings for (hours)</string>
-    <string name="audio_history_hours_hint">1–720 hours. 2 = two hours, 24 = one day, 72 = three days. Shortening this deletes older recordings.</string>
-    <string name="audio_history_apply">Apply retention</string>
-    <string name="audio_history_model_info">Retranscription uses your current model, language, and cleanup settings. Change the model in Model Options to try another one.</string>
-    <string name="audio_history_empty">No saved recordings yet. New recordings will appear here while backups are enabled.</string>
-    <string name="audio_history_duration">%1$s seconds</string>
+    <string name="recording_options">Recording</string>
+    <string name="diagnostics">Report a problem</string>
+    <string name="diagnostics_subtitle">Make a report you can check before you share it</string>
+    <string name="audio_history">History</string>
+    <string name="audio_history_save">Save my recordings</string>
+    <string name="audio_history_private">Only on this phone, including canceled ones</string>
+    <string name="audio_history_retention_info">Old recordings and their text are deleted for you. Android can delay this a little.</string>
+    <string name="audio_history_keep_hours">Hours</string>
+    <string name="audio_history_hours_hint">1 to 720 hours. 24 is one day.</string>
+    <string name="audio_history_apply">Save</string>
+    <string name="audio_history_empty">No recordings yet. While saving is on, new ones appear here.</string>
     <string name="audio_history_recording">Recording or processing in progress</string>
     <string name="audio_history_transcribing">Transcribing… Keep this screen open.</string>
     <string name="audio_history_open">Show full transcript</string>
     <string name="audio_history_hide">Show less</string>
-    <string name="audio_history_no_text">No saved transcript. Retranscribe this audio to recover the text.</string>
-    <string name="audio_history_retranscribe">Retranscribe</string>
-    <string name="audio_history_copy">Copy text</string>
+    <string name="audio_history_no_text">No text was saved. Tap Transcribe again to get it.</string>
+    <string name="audio_history_retranscribe">Transcribe again</string>
+    <string name="audio_history_copy">Copy</string>
     <string name="audio_history_copied">Text copied</string>
     <string name="audio_history_delete">Delete</string>
     <string name="audio_history_delete_question">Delete this recording?</string>
@@ -32,7 +24,7 @@
     <string name="audio_history_delete_failed">Could not delete this recording. It may still be in use.</string>
     <string name="audio_history_clear">Clear history</string>
     <string name="audio_history_clear_question">Clear saved history?</string>
-    <string name="audio_history_clear_info">Permanently delete saved recordings and their transcripts. Recordings currently being captured or transcribed will be kept. New recordings will still be saved while backups are enabled.</string>
+    <string name="audio_history_clear_info">This deletes your saved recordings and their text for good. Recordings in use are kept. New recordings are still saved while saving is on.</string>
     <string name="audio_history_clear_result">Deleted: %1$d. Kept because they are in use: %2$d. Could not delete: %3$d.</string>
     <string name="audio_history_clear_failed">Could not clear history. Try again.</string>
     <string name="audio_history_save_failed">Could not save the audio backup or transcript. Check available storage.</string>
@@ -47,7 +39,6 @@
     <string name="re_enable_30s_limit">Re-enable legacy 30-second limit</string>
     <string name="testing_menu">Testing Menu</string>
     <string name="verbose_mode">Verbose Mode</string>
-    <string name="go">Go</string>
     <string name="navigate_back">Navigate back</string>
     <string name="thanks_for_the_voice_recognition_model">Thanks for the voice recognition model.</string>
     <string name="thanks_for_the_machine_learning_inference_library">Thanks for the machine learning inference library</string>
@@ -58,35 +49,15 @@
     <string name="thanks_for_icon">Thanks for the icons used within the app</string>
     <string name="view_other_dependencies">View Other Dependencies</string>
     <string name="name_legal">The authors, contributors or copyright holders listed above are not affiliated with this product and do not endorse or promote this product. Reference to the authors, contributors or copyright holders is solely for attribution purposes. Mention of their names does not imply approval or endorsement.</string>
-    <string name="just_a_demonstration">This is just a demonstration of how Voice Input Moonshine looks</string>
-    <string name="help_paragraph_1">You have installed Voice Input Moonshine and enabled the Voice input method. You should now be able to use Voice Input Moonshine within supported apps and keyboards.</string>
-    <string name="help_paragraph_2">When you open Voice Input Moonshine, it will look something like this:</string>
-    <string name="voice_input_will_look_like_this">Voice Input Moonshine will look like this</string>
-    <string name="look_for_the_big_off_center_futo_logo_in_the_background">Look for the big off-center FUTO logo in the background!</string>
-    <string name="stop_recording">Stop Recording</string>
-    <string name="once_you_re_done_talking_you_can_hit_the_microphone_button_to_stop">Once you\'re done talking, you can hit the microphone button to stop</string>
-    <string name="help_futo_keyboard_external">FUTO Keyboard has its own built-in recognizer. Voice Input Moonshine is a separate app; installing it does not automatically select it inside FUTO Keyboard.</string>
-    <string name="help_futo_keyboard_setup">In this app\'s settings, open FUTO Keyboard under Support. Select the installed keyboard, then tap Use this app in FUTO Keyboard. Opening the page only checks status. A remembered provider does not prove external voice input is enabled. If automatic setup is unsupported, use Open keyboard settings and follow the manual instructions on that page. Test dictation and cancellation from the keyboard microphone afterward.</string>
-    <string name="help_voice_keyboard_picker">To use this app as an Android voice keyboard, enable Voice Input Moonshine in input method settings, then select it in the system keyboard picker when available. The Open input method settings button below opens those settings. This does not change FUTO Keyboard\'s built-in recognizer.</string>
-    <string name="help_swiftkey_upstream_report">Upstream FUTO Voice Input reports text loss with Microsoft SwiftKey. This has not been verified on this fork; it is not a confirmed incompatibility here.</string>
-    <string name="help_paragraph_3">You can use one of the following open-source keyboards that are tested to work:</string>
-    <string name="aosp_keyboard_included_in_aosp_based_roms">• AOSP Keyboard, included in AOSP-based ROMs</string>
-    <string name="heliboard_info">• HeliBoard, a fork of OpenBoard</string>
-    <string name="florisboard_info">• FlorisBoard (listed as compatible by upstream; not verified on this fork)</string>
-    <string name="anysoftkeyboard_available_on_f_droid_and_google_play">• AnySoftKeyboard, available on F-Droid and Google Play</string>
-    <string name="help_paragraph_5">Everything you type is seen by your keyboard app, and proprietary commercial keyboards often have lengthy and complicated privacy policies. Choose carefully!</string>
-    <string name="help_paragraph_6">The following proprietary keyboards may also work, but they are not recommended as they may not respect your privacy:</string>
-    <string name="grammarly_keyboard" translatable="false">• Grammarly Keyboard</string>
-    <string name="microsoft_swiftkey" translatable="false">• Microsoft SwiftKey</string>
-    <string name="help_paragraph_7">Note: Not all keyboards are compatible with Voice Input. You need to make sure you\'re using a compatible keyboard.</string>
-    <string name="help_paragraph_8">Some keyboards are simply incompatible, as they do not integrate with Android APIs for voice input. If your keyboard is listed here, you will need to use a different one as it is NOT compatible:</string>
-    <string name="gboard" translatable="false">• Gboard</string>
-    <string name="samsung_keyboard_one_ui_5" translatable="false">• Samsung Keyboard (One UI 5)</string>
-    <string name="typewise" translatable="false">• TypeWise</string>
-    <string name="simple_keyboard" translatable="false">• Simple Keyboard</string>
-    <string name="unexpected_keyboard" translatable="false">• Unexpected Keyboard (at least v1.23)</string>
-    <string name="help_paragraph_9">Some non-keyboard apps also support voice input! Look for a voice button in Firefox, Organic Maps, etc.</string>
-    <string name="help_with_email">Report issues or suggestions on the GitHub issue tracker for this fork using the buttons below. Feedback posted there is public.</string>
+    <string name="help_futo_keyboard_external">FUTO Keyboard has its own voice typing. Installing this app does not switch it on there.</string>
+    <string name="help_paragraph_5">Your keyboard app can see everything you type, so choose one you trust.</string>
+    <string name="grammarly_keyboard" translatable="false">Grammarly Keyboard</string>
+    <string name="microsoft_swiftkey" translatable="false">Microsoft SwiftKey</string>
+    <string name="gboard" translatable="false">Gboard</string>
+    <string name="samsung_keyboard_one_ui_5" translatable="false">Samsung Keyboard (One UI 5)</string>
+    <string name="typewise" translatable="false">TypeWise</string>
+    <string name="simple_keyboard" translatable="false">Simple Keyboard</string>
+    <string name="unexpected_keyboard" translatable="false">Unexpected Keyboard (at least v1.23)</string>
     <string name="multilingual_enabled_english_will_be_slower">Multilingual enabled</string>
     <string name="using_smaller_models_accuracy_may_be_worse">Using smaller models, accuracy may be worse</string>
     <string name="using_smaller_model_accuracy_may_be_worse">Using smaller model, accuracy may be worse</string>
@@ -94,24 +65,21 @@
     <string name="using_larger_model_speed_may_be_slower">Using larger model, speed may be slower</string>
     <string name="using_non_default_models">Using non-default models</string>
     <string name="using_non_default_model">Using non-default model</string>
-    <string name="futo_voice_input_settings">FUTO Voice Input Moonshine Settings</string>
-    <string name="help">Help</string>
+    <string name="help">Help &amp; feedback</string>
     <string name="languages">Languages</string>
-    <string name="model">Model</string>
-    <string name="sounds">Sounds</string>
+    <string name="model">Speech model</string>
+    <string name="sounds">Start and stop sounds</string>
     <string name="animations">Animations</string>
-    <string name="will_play_a_sound_when_started_cancelled">Will play a sound when started / cancelled</string>
-    <string name="will_not_play_sounds_when_started_cancelled">Will not play sounds when started / cancelled</string>
     <string name="payment">Payment</string>
     <string name="credits">Credits</string>
     <string name="thank_you_for_using_the_paid_version_of_futo_voice_input">Thank you for using the paid version of FUTO Voice Input Moonshine!</string>
-    <string name="input_test_field">Input test field</string>
-    <string name="trigger_voice_input_intent">Trigger voice input</string>
+    <string name="input_test_field">Your words appear here</string>
+    <string name="trigger_voice_input_intent">Start talking</string>
     <string name="try_saying_something">Try saying something</string>
     <string name="no_audio_detected_is_your_microphone_blocked">No audio detected, is your microphone blocked?</string>
     <string name="listening">Listening… (Tap to stop)</string>
     <string name="grant_microphone_permission_to_use_voice_input">Grant microphone permission to use Voice Input</string>
-    <string name="open_voice_input_settings">Open Voice Input Settings</string>
+    <string name="open_voice_input_settings">Open settings</string>
     <string name="extracting_features">Extracting features…</string>
     <string name="running_encoder">Running encoder…</string>
     <string name="decoding_started">Decoding started…</string>
@@ -121,13 +89,15 @@
     <string name="initializing">Initializing…</string>
     <string name="cancel">Cancel</string>
     <string name="futo_logo">FUTO Logo</string>
-    <string name="enable_ime_body">To integrate with existing keyboards, you need to enable the Voice Input Method.</string>
-    <string name="open_input_method_settings">Open Input Method Settings</string>
+    <string name="enable_ime_body">The microphone button on your keyboard can then use this app. On the next screen, turn on “%1$s”, then come back here.</string>
+    <string name="setup_ime_title">Connect it to your keyboard</string>
+    <string name="setup_mic_title">Let it hear you</string>
+    <string name="open_input_method_settings">Open keyboard settings</string>
     <string name="step_1_of_2">Step 1 of 2</string>
     <string name="step_2_of_2">Step 2 of 2</string>
-    <string name="grant_microphone_body">In order to use Voice Input, you need to grant microphone permission.</string>
-    <string name="grant_microphone_permission">Grant Microphone</string>
-    <string name="incompatible_keyboard">Incompatible keyboard</string>
+    <string name="grant_microphone_body">Voice typing needs your microphone. Your phone turns your speech into text by itself, without the internet.</string>
+    <string name="grant_microphone_permission">Allow microphone</string>
+    <string name="incompatible_keyboard">Your keyboard does not work with this app</string>
     <string name="gboard_incompatible_details">You appear to be using Gboard. This keyboard is incompatible with FUTO Voice Input Moonshine.\n\nGboard relies on its own voice typing system and does not appear to integrate with standard Android APIs for voice input at this time. You will need to use a different keyboard if you want to use FUTO Voice Input Moonshine with your keyboard.\n\nPlease visit the Help page in settings for more information.</string>
     <string name="gboard_incompatible_accept">I understand Gboard is incompatible</string>
     <string name="typewise_incompatible_details">You appear to be using Typewise. This keyboard does not have a voice input button at this time, so you will need to use a different keyboard if you want to use FUTO Voice Input Moonshine with your keyboard.</string>
@@ -136,7 +106,7 @@
     <string name="intent_was_cancelled">Intent was cancelled</string>
     <string name="unknown_intent_result">Unknown intent result</string>
     <string name="model_picker">Model Picker</string>
-    <string name="model_options">Model Options</string>
+    <string name="model_options">Choose a speech model</string>
     <string name="parameter_count_tip">Tip: The number is the model\'s parameter count in millions. More parameters = slower and more accurate</string>
     <string name="english_model">English Model</string>
     <string name="multilingual_model">Multilingual Model</string>
@@ -186,7 +156,7 @@
     <string name="payment_pending_body">Your payment is still pending, but it should clear soon.</string>
     <string name="purchase_will_help_body">Your purchase will help continued development of Voice Input, and other FUTO projects.</string>
     <string name="thank_you">Thank you</string>
-    <string name="payment_pending">Payment Pending</string>
+    <string name="payment_pending">Payment pending</string>
     <string name="payment_failed_body">Your payment failed. For FUTO payment help, email voiceinput@futo.org directly. The feedback button below opens the public GitHub issue tracker for this fork. Do not post payment details or license keys there.</string>
     <string name="payment_failed_body_ex">There may have been a problem with your payment. If it went through, you should receive an email with a license key. For FUTO payment help, email voiceinput@futo.org directly. The feedback button below opens the public GitHub issue tracker for this fork. Do not post payment details or license keys there.</string>
     <string name="continue_">Continue</string>
@@ -194,13 +164,12 @@
     <string name="pay">Pay</string>
     <string name="i_already_paid">I already paid</string>
     <string name="i_already_paid_2">I already paid (tap again)</string>
-    <string name="remind_me_in_x">"Remind me in "</string>
-    <string name="in_x_days">" days"</string>
     <string name="developer_mode_payment_methods">You are on the Developer release, so you are seeing all payment methods</string>
-    <string name="download_required">Download Required</string>
-    <string name="download_required_body">To continue, one or more speech recognition model resources need to be downloaded. This may incur data fees if you\'re using mobile data instead of Wi-Fi</string>
-    <string name="import_required_body">The imported model file is missing or damaged. Import the GGUF file again in Model Options.</string>
+    <string name="download_required">Download needed</string>
+    <string name="download_required_body">Voice typing needs these speech model files. Use Wi-Fi if your mobile data is limited.</string>
+    <string name="import_required_body">The imported model file is missing or damaged. Import the GGUF file again on the Speech model page.</string>
     <string name="download_source">Source: %1$s</string>
+    <string name="download_files">Files (%1$d)</string>
     <string name="download_transfer_size">Download size: %1$s</string>
     <string name="download_required_space">Required free space: %1$s</string>
     <string name="download_network_cellular">Current network: cellular data</string>
@@ -211,28 +180,21 @@
     <string name="download_file_count">Downloaded %1$d of %2$d files</string>
     <string name="update_available">Update Available</string>
     <string name="update_available_notification">An update is available (<xliff:g name="versionDiff" example="v1 -> v2">%s</xliff:g>). Tap to download</string>
-    <string name="pay_now">Pay Now</string>
+    <string name="pay_now">Pay now</string>
     <string name="unpaid_indicator">Unpaid</string>
-    <string name="download_progress">Download Progress</string>
-    <string name="advanced_settings">Advanced Settings</string>
+    <string name="download_progress">Downloading</string>
     <string name="languages_title">Languages</string>
     <string name="language_tip_1">With more than one language enabled, you choose a language before each recording. Turn off manual language selection to detect it automatically.</string>
-    <string name="language_tip_2">Some languages may work better than others, depending on the amount of training data.</string>
-    <string name="language_tip_3">You can configure multilingual model switching behavior in the Input Options section</string>
+    <string name="language_tip_2">Languages with more training hours usually work better.</string>
     <string name="may_be_low_accuracy_x_hours">May be low accuracy (<xliff:g name="hourCount" example="1">%d</xliff:g>h)</string>
     <string name="trained_on_x_hours">Trained on <xliff:g name="hourCount" example="1">%d</xliff:g> hours</string>
-    <string name="input_testing">Input testing</string>
-    <string name="payment_error">Payment Error</string>
-    <string name="help_title">Help</string>
-    <string name="credits_title">Credits</string>
-    <string name="payment_title">Payment</string>
+    <string name="payment_error">Payment problem</string>
+    <string name="payment_title">Pay for the app</string>
     <string name="dependencies">Dependencies</string>
     <string name="simplekeyboard_incompatible_details">You appear to be using Simple Keyboard. Unfortunately, this keyboard does not have a voice input button at this time. You will need to use a different keyboard if you want to trigger Voice Input from your keyboard.</string>
     <string name="simplekeyboard_incompatible_accept">I understand Simple Keyboard is incompatible</string>
-    <string name="wrong_voice_input_body">If your keyboard is listed as compatible but is opening the wrong voice input, you may need to disable the other one from your input method settings.</string>
-    <string name="change_default_voice_input">Change default Voice Input</string>
-    <string name="try_out_voice_input">Try out Voice Input</string>
-    <string name="wrong_voice_input_text">If the wrong voice input is being used, you may need to disable the other one here.</string>
+    <string name="change_default_voice_input">Another app handles voice typing</string>
+    <string name="wrong_voice_input_text">Open Android settings and turn off the other voice input</string>
     <string name="options">Options</string>
     <string name="miscellaneous">Miscellaneous</string>
     <string name="advanced">Advanced</string>
@@ -240,8 +202,8 @@
     <string name="having_trouble">Having trouble?</string>
     <string name="recognize_activity">Voice Input Moonshine</string>
     <string name="voice_input">Voice Input Moonshine</string>
-    <string name="wrong_default_body">It looks like the default voice input app is set to a different app (<xliff:g name="package" example="com.example.example">%s</xliff:g>). You may wish to change this.</string>
-    <string name="clear_app_s_defaults">Clear app\'s defaults</string>
+    <string name="wrong_default_body">Your phone opens <xliff:g name="package" example="com.example.example">%s</xliff:g> when an app asks for voice typing. To use this app instead, clear the defaults of that app.</string>
+    <string name="clear_app_s_defaults">Clear its defaults</string>
     <string name="dismiss">Dismiss</string>
     <string name="samsung_keyboard_incompatible_details">You appear to be using Samsung Keyboard.\n\nUnfortunately, Samsung Keyboard is currently hardcoded to only allow the choice between Samsung Voice Input and Google Voice Input. You will need to use a different keyboard if you want to trigger FUTO Voice Input Moonshine from your keyboard.\n\nPlease visit the Help page in settings for more information.</string>
     <string name="samsung_keyboard_incompatible_accept">I understand Samsung Keyboard is incompatible</string>
@@ -249,28 +211,19 @@
     <string name="model_downloader">Model Downloader</string>
     <string name="update_checking_service">Update Checking service</string>
     <string name="license_check_failed">Failed to verify license. If you believe this to be an error, please contact us.</string>
-    <string name="send_feedback">Send Feedback</string>
-    <string name="issue_tracker">Public Issue Tracker</string>
+    <string name="send_feedback">Send feedback</string>
+    <string name="issue_tracker">See known problems</string>
     <string name="contact_support">Contact Support</string>
     <string name="only_language_enabled">Enable another language to disable this one</string>
     <string name="input_options">Input</string>
-    <string name="stop_on_silence">Automatically stop on silence</string>
-    <string name="stop_on_silence_info">If you speak with pauses, you may wish to disable the option below. You can also pause automatic stopping temporarily by tapping and holding.</string>
-    <string name="end_of_speech_profile">End-of-speech timing</string>
-    <string name="end_of_speech_fast">Fast — stops after about 1 second</string>
-    <string name="end_of_speech_balanced">Balanced — stops after about 2 seconds</string>
-    <string name="end_of_speech_patient">Patient — stops after about 3 seconds</string>
-    <string name="parakeet_stop_on_silence">Parakeet auto-stop on silence</string>
-    <string name="parakeet_stop_on_silence_info">Turn this off to match AndroidTranscribeApp-style recording, where transcription starts only after tapping stop.</string>
-    <string name="prefer_bt_device">Prefer Bluetooth</string>
-    <string name="prefer_bt_device_subtitle">Recording starts on a connected Bluetooth microphone</string>
-    <string name="prefer_bt_device_disabled_subtitle">Recording starts on the default microphone</string>
-    <string name="request_audio_focus">Pause videos/music</string>
-    <string name="request_audio_focus_subtitle">Asks other apps to pause playback while you record</string>
-    <string name="request_audio_focus_disabled_subtitle">Does not ask other apps to pause playback</string>
-    <string name="manual_stop_drain">Stop button extra recording</string>
-    <string name="manual_stop_drain_value">%1$d ms</string>
-    <string name="manual_stop_drain_info">If the last word is sometimes cut off after tapping stop, increase this. Higher values add a small delay before transcription starts.</string>
+    <string name="end_of_speech_fast">Fast</string>
+    <string name="end_of_speech_balanced">Balanced</string>
+    <string name="end_of_speech_patient">Patient</string>
+    <string name="prefer_bt_device">Use Bluetooth microphone</string>
+    <string name="request_audio_focus">Pause music and videos</string>
+    <string name="manual_stop_drain">Last word cut off?</string>
+    <string name="manual_stop_drain_value">%1$.1f s</string>
+    <string name="manual_stop_drain_info">Keep listening a little after I tap stop</string>
     <string name="use_language_specific_models">Use language-specific models</string>
     <string name="use_language_specific_models_info">Language-specific models may be more accurate, but take extra time to switch after detecting the language. Currently only has effect with English.</string>
     <string name="ending_soon_30s">Ending soon - 30s limit</string>
@@ -284,35 +237,39 @@
     <string name="recognition_failed">Voice recognition failed. Please try again.</string>
     <string name="manually_select_language">Enable manual language selection</string>
 
-    <string name="amoled_dark_theme_name">AMOLED Dark Purple</string>
-    <string name="classic_material_dark_theme_name">AOSP Material Dark</string>
-    <string name="classic_material_light_theme_name">AOSP Material Light</string>
-    <string name="voice_input_theme_name">FUTO VI Theme</string>
-    <string name="dev_theme_name">Dev Theme Yellow</string>
+    <string name="amoled_dark_theme_name">Black and purple</string>
+    <string name="classic_material_dark_theme_name">Classic dark</string>
+    <string name="classic_material_light_theme_name">Classic light</string>
+    <string name="voice_input_theme_name">Voice Input</string>
+    <string name="dev_theme_name">Yellow (test builds)</string>
 
-    <string name="dynamic_system_theme_name">Dynamic System</string>
-    <string name="dynamic_light_theme_name">Dynamic Light</string>
-    <string name="dynamic_dark_theme_name">Dynamic Dark</string>
-    <string name="theme">Theme</string>
+    <string name="dynamic_system_theme_name">Phone colors, automatic</string>
+    <string name="dynamic_light_theme_name">Phone colors, light</string>
+    <string name="dynamic_dark_theme_name">Phone colors, dark</string>
+    <string name="theme">Appearance</string>
     <string name="migration_screen">Migration Screen</string>
-    <string name="model_update_notice">Updating your models is required to continue using FUTO Voice Input Moonshine. The old inference engine has been deprecated in March 2024, and it has now been removed, while the new inference engine brings improvements.</string>
-    <string name="model_update_features_1">Better: Personal Dictionary feature\nFaster: up to ~6x faster depending on speaking length</string>
+    <string name="model_update_notice">Your saved model uses an older engine that this app no longer includes. The new one is faster and knows your own words.</string>
     <string name="support_thank_you_notice">Thank you for supporting FUTO Voice Input Moonshine!</string>
-    <string name="model_update_finish">Update has finished! To use the personal dictionary feature, visit the Model settings. If you have any feedback about the update, feel free to contact us.</string>
-    <string name="model_update">Model Update</string>
+    <string name="model_update_finish">To add your own words, open My words in settings.</string>
+    <string name="model_update_finish_title">Your model is up to date</string>
+    <string name="model_update_network_error_title">No connection</string>
+    <string name="model_update">Update your speech model</string>
     <string name="update_requires_your_attention">Update requires your attention</string>
-    <string name="model_update_question">Would you like to update them now or later?\n(This may incur data fees if you\'re using mobile data instead of Wi-Fi). If updating is not possible at this time, you can also disable all languages except English and select the smallest model which is builtin.</string>
+    <string name="model_update_question">Use Wi-Fi if your mobile data is limited. If you cannot update now, turn off every language except English and choose the smallest model, which is already in the app.</string>
     <string name="update_later">Later</string>
     <string name="update_now">Update now</string>
-    <string name="model_update_network_error_1">There was a network error attempting to fetch the new model info. If you don\'t have internet right now, you can return to this screen later.</string>
-    <string name="model_update_network_error_2">If you\'ve blocked network permission for the app, please re-enable it temporarily to do the model update.</string>
+    <string name="model_update_network_error_1">The app could not reach the download server. You can come back to this page later.</string>
+    <string name="model_update_network_error_2">If you blocked network access for this app, allow it until the update is done.</string>
     <string name="check_permissions">Check permissions</string>
     <string name="use_beam_search">Use beam search</string>
     <string name="recommended">Recommended</string>
-    <string name="new_model_features_tip">Models have been updated for better accuracy and faster performance. You can now also add words/phrases in the personal dictionary. If you have any issues or feedback after this change please contact us.</string>
-    <string name="personal_dictionary_placeholder">One preferred word or phrase per line. Use heard phrase => preferred phrase for exact corrections, for example: photo => FUTO</string>
-    <string name="personal_dictionary">Personal Dictionary</string>
-    <string name="dictionary_help">Words and phrases are corrected after recognition and optional transcript cleanup, including with Orukeet. This does not train the recognition model. Use an exact mapping when it hears a different phrase.</string>
+    <string name="new_model_features_tip">Models have been updated for better accuracy and faster performance. You can now also add words and phrases in My words. If you have any issues or feedback after this change please contact us.</string>
+    <string name="personal_dictionary_placeholder">One word or phrase per line. To replace an exact phrase, write: photo =&gt; FUTO</string>
+    <string name="personal_dictionary">My words</string>
+    <string name="dictionary_help">Add names and words that it often gets wrong. Your spelling then replaces what it heard.</string>
+    <string name="dictionary_example">Example: photo becomes FUTO</string>
+    <string name="dictionary_how">How it works</string>
+    <string name="dictionary_how_body">Your words are corrected after speech recognition and text cleanup, with every speech model. This does not train the model. If it hears a different phrase, write an exact replacement with =&gt;.</string>
     <string name="dictionary_entries">Your entries · saved automatically</string>
     <string name="dictionary_add_multiple">Add multiple entries</string>
     <string name="dictionary_import_file">Import text file</string>
@@ -330,12 +287,13 @@
     <string name="dictionary_too_large">The dictionary import is too large. Use at most 1 MiB of text.</string>
     <string name="dictionary_import_failed">Could not read this file. Choose an accessible plain-text .txt file and try again.</string>
     <string name="manual_language_selection_toggle_subtitle">Avoids model switching delay if you have multiple languages enabled</string>
-    <string name="unpaid_futo_voice_input">Unpaid FUTO Voice Input Moonshine</string>
-    <string name="pay_for_futo_voice_input">Pay for FUTO Voice Input Moonshine</string>
+    <string name="unpaid_futo_voice_input">Do you find this app useful?</string>
+    <string name="pay_for_futo_voice_input">Support the app</string>
     <string name="already_paid_title">Already paid?</string>
     <string name="already_paid_body">If you already paid for FUTO Keyboard or FUTO Voice Input Moonshine, tap below.</string>
-    <string name="remind_later">Remind later</string>
-    <string name="remind_later_body">This will hide the reminder for the period of days entered.</string>
+    <string name="remind_later">Remind me later</string>
+    <string name="remind_days">Days</string>
+    <string name="remind_later_body">Hides the payment reminder for a number of days.</string>
     <string name="sustainable_development_title">Sustainable Development</string>
     <string name="sustainable_development_body">FUTO\'s mission is for open-source software and non-malicious software business practices to become a sustainable income source for projects and their developers. For this reason, we are in favor of users actually paying for software.</string>
     <string name="commitment_to_privacy_title">Commitment to Privacy</string>
@@ -352,4 +310,69 @@
     <string name="download_restarted">This file must restart because the server or saved download cannot be resumed safely. Validated files are kept.</string>
     <string name="recognizer_provisional_transcript">Live transcript · may change</string>
     <string name="finish_recording">Finish recording</string>
+
+    <string name="version">Version %1$s</string>
+    <string name="home_title">Voice Input</string>
+    <string name="cleanup_title">Clean up text</string>
+    <string name="home_ready">Ready when you are</string>
+    <string name="home_private">Your voice stays on this phone</string>
+    <string name="home_needs_model">One step left</string>
+    <string name="home_needs_model_body">Your speech model is not on this phone yet</string>
+    <string name="home_try">Try it</string>
+    <string name="home_get_model">Get the speech model</string>
+    <string name="summary_off">Off</string>
+    <string name="cleanup_summary_both">Basic cleanup and AI rewrite</string>
+    <string name="cleanup_summary_basic">Basic cleanup</string>
+    <string name="cleanup_summary_rewrite">AI rewrite</string>
+    <string name="cleanup_summary_built_in">Built into this model</string>
+    <string name="recording_summary_tap">Stops when you tap</string>
+    <string name="words_summary_empty">Add names and words it gets wrong</string>
+    <string name="send_feedback_subtitle">Opens a public GitHub page</string>
+    <string name="auto_stop_title">When should it stop?</string>
+    <string name="seconds_short">%1$d s</string>
+    <string name="auto_stop_tap">I tap</string>
+    <string name="auto_stop_tap_label">No timer</string>
+    <string name="auto_stop_hold_tip">While recording, tap and hold to pause the timer.</string>
+    <string name="help_how_title">How to use it</string>
+    <string name="help_how_1">1. Tap the microphone on your keyboard, or pick Voice Input Moonshine in the Android keyboard switcher.</string>
+    <string name="help_how_2">2. Speak. It also works with voice buttons in apps such as Firefox and Organic Maps.</string>
+    <string name="help_how_3">3. Pause, or tap the microphone to stop. Your text appears.</string>
+    <string name="help_keyboards_title">Does my keyboard work?</string>
+    <string name="heliboard">HeliBoard</string>
+    <string name="aosp_keyboard">AOSP Keyboard</string>
+    <string name="anysoftkeyboard">AnySoftKeyboard</string>
+    <string name="florisboard">FlorisBoard</string>
+    <string name="keyboard_works">Works</string>
+    <string name="keyboard_untested">Should work, not tested here</string>
+    <string name="keyboard_privacy">May work, but check its privacy policy</string>
+    <string name="keyboard_swiftkey">May work, but some people lost text</string>
+    <string name="keyboard_no">Does not work with this app</string>
+    <string name="help_wrong_title">The wrong voice input opens</string>
+    <string name="help_report_title">Something wrong?</string>
+    <string name="audio_history_keep">Delete them after</string>
+    <string name="audio_history_1_day">1 day</string>
+    <string name="audio_history_3_days">3 days</string>
+    <string name="audio_history_1_week">1 week</string>
+    <string name="audio_history_other">Other</string>
+    <string name="audio_history_other_hours">%1$d hours</string>
+    <string name="audio_history_recordings">Recordings</string>
+    <string name="audio_history_when">%1$s, %2$s · %3$s s</string>
+    <string name="audio_history_shorten_question">Delete older recordings now?</string>
+    <string name="audio_history_shorten_info">Some saved recordings are older than this. They and their text will be deleted for good.</string>
+    <plurals name="recording_summary_auto">
+        <item quantity="one">Stops after %d second of silence</item>
+        <item quantity="other">Stops after %d seconds of silence</item>
+    </plurals>
+    <plurals name="words_summary">
+        <item quantity="one">%d word it should know</item>
+        <item quantity="other">%d words it should know</item>
+    </plurals>
+    <plurals name="history_summary_days">
+        <item quantity="one">Kept for %d day</item>
+        <item quantity="other">Kept for %d days</item>
+    </plurals>
+    <plurals name="history_summary_hours">
+        <item quantity="one">Kept for %d hour</item>
+        <item quantity="other">Kept for %d hours</item>
+    </plurals>
 </resources>

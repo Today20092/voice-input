@@ -1,15 +1,11 @@
 package org.futo.voiceinput.settings.pages
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -21,23 +17,26 @@ import org.futo.voiceinput.R
 import org.futo.voiceinput.nemotron.NEMOTRON_MULTILINGUAL_LANGUAGES
 import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
-import org.futo.voiceinput.settings.SettingRadio
-import org.futo.voiceinput.settings.useDataStoreValueNullable
 import org.futo.voiceinput.settings.ALLOW_UNDERTRAINED_LANGUAGES
 import org.futo.voiceinput.settings.ENABLE_MULTILINGUAL
 import org.futo.voiceinput.settings.LANGUAGE_TOGGLES
-import org.futo.voiceinput.settings.MULTILINGUAL_MODEL_INDEX
 import org.futo.voiceinput.settings.MANUALLY_SELECT_LANGUAGE
-import org.futo.voiceinput.settings.USE_LANGUAGE_SPECIFIC_MODELS
-import org.futo.voiceinput.settings.SettingToggleDataStore
+import org.futo.voiceinput.settings.MULTILINGUAL_MODEL_INDEX
+import org.futo.voiceinput.settings.PageText
 import org.futo.voiceinput.settings.ScreenTitle
+import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SettingListLazy
+import org.futo.voiceinput.settings.SettingRadio
+import org.futo.voiceinput.settings.SettingToggleDataStore
 import org.futo.voiceinput.settings.SettingToggleRaw
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsSeparator
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.Tip
-import org.futo.voiceinput.settings.ScrollableList
+import org.futo.voiceinput.settings.USE_LANGUAGE_SPECIFIC_MODELS
 import org.futo.voiceinput.settings.setModelLanguage
 import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useDataStoreValueNullable
 import org.futo.voiceinput.settings.useModelLanguage
 import org.futo.voiceinput.settings.useModelSelection
 import org.futo.voiceinput.settings.useSelectedModel
@@ -83,7 +82,7 @@ fun LanguagesScreen(
         val model = useSelectedModel() ?: return
         ScrollableList {
             ScreenTitle(stringResource(R.string.languages_title), showBack = true, navController = navController)
-            ScreenTitle(model.displayName)
+            SettingsSeparator(model.fullName)
             RecognitionModelLanguageOptions(model)
         }
     }
@@ -142,49 +141,40 @@ private fun WhisperLanguagesScreen(navController: NavHostController) {
         }
 
         item {
-            if (languages.size > 1 && languages.contains("en")) {
-                Tip(stringResource(R.string.use_language_specific_models_info))
-                SettingToggleDataStore(
-                    stringResource(R.string.use_language_specific_models),
-                    USE_LANGUAGE_SPECIFIC_MODELS
-                )
-            }
-            if (languages.size > 1) {
-                SettingToggleDataStore(
+            PageText(stringResource(R.string.language_tip_2))
+            SettingsCard {
+                if (languages.size > 1) SettingToggleDataStore(
                     stringResource(R.string.manually_select_language),
                     MANUALLY_SELECT_LANGUAGE,
                     subtitle = stringResource(R.string.manual_language_selection_toggle_subtitle)
                 )
+                if (languages.size > 1 && languages.contains("en")) SettingToggleDataStore(
+                    stringResource(R.string.use_language_specific_models),
+                    USE_LANGUAGE_SPECIFIC_MODELS,
+                    subtitle = stringResource(R.string.use_language_specific_models_info)
+                )
             }
             Tip(stringResource(R.string.language_tip_1))
-            Tip(stringResource(R.string.language_tip_2))
-            Tip(stringResource(R.string.language_tip_3))
         }
 
-        items(LANGUAGE_LIST.size) {
-            val language = LANGUAGE_LIST[it]
-
-            if(allowUndertrainedLanguages && it > 0) {
-                if (language.trainedHourCount < 1000 && LANGUAGE_LIST[it - 1].trainedHourCount >= 1000) {
-                    Spacer(modifier = Modifier.height(48.dp))
-                    Tip(stringResource(R.string.language_unsupported_warning_1000))
-                } else if (language.trainedHourCount < 100 && LANGUAGE_LIST[it - 1].trainedHourCount >= 100) {
-                    Spacer(modifier = Modifier.height(48.dp))
-                    Tip(stringResource(R.string.language_unsupported_warning_100))
+        // Languages with little training data stay hidden unless they are turned on in Advanced:
+        // the tiny model makes many mistakes in them.
+        fun group(warning: Int?, hours: IntRange) = LANGUAGE_LIST.filter { it.trainedHourCount in hours }.let { group ->
+            if (group.isNotEmpty()) item {
+                warning?.let { Tip(stringResource(it)) } ?: SettingsSeparator(stringResource(R.string.languages))
+                SettingsCard {
+                    group.forEach { language ->
+                        LanguageToggle(language.id, language.name, languages, setLanguages, stringResource(
+                            if (language.trainedHourCount < 1000) R.string.may_be_low_accuracy_x_hours else R.string.trained_on_x_hours,
+                            language.trainedHourCount))
+                    }
                 }
             }
-
-            val subtitle = if (language.trainedHourCount < 1000) {
-                stringResource(R.string.may_be_low_accuracy_x_hours, language.trainedHourCount)
-            } else {
-                stringResource(R.string.trained_on_x_hours, language.trainedHourCount)
-            }
-
-            // Only show languages trained with over 1000 hours for now, as anything lower
-            // can be laughably bad on the tiny model
-            if (allowUndertrainedLanguages || language.trainedHourCount > 1000) {
-                LanguageToggle(language.id, language.name, languages, setLanguages, subtitle)
-            }
+        }
+        group(null, (if (allowUndertrainedLanguages) 1000 else 1001)..Int.MAX_VALUE)
+        if (allowUndertrainedLanguages) {
+            group(R.string.language_unsupported_warning_1000, 100..999)
+            group(R.string.language_unsupported_warning_100, 0..99)
         }
     }
 }
