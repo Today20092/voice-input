@@ -82,161 +82,171 @@ class ModelComparisonUiTest {
         assertEquals("Button label must not split: $text", 1, layouts.single().lineCount)
     }
 
-    @Test fun darkDraftGroupsActionsAndModels() = withComparison(DevThemeYellow) { activity, model ->
-        compose.onNodeWithText("Model comparison").assertIsDisplayed()
-        compose.onNodeWithText("Import audio").performScrollTo().assertIsEnabled()
-        capture(activity, "dark-audio")
-        compose.onNodeWithText("Compare selected models").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Recording tips and file limits").performScrollTo().performClick()
-        compose.onNodeWithText("Up to 8 recordings", substring = true).performScrollTo().assertIsDisplayed()
-        val candidate = model.models.first { it.managed?.runtimeId == "moonshine" }
-        compose.onNodeWithText(candidate.name).performScrollTo().assertIsOff().performClick().assertIsOn()
-        compose.runOnIdle { assertTrue(candidate.id in model.selected) }
-        capture(activity, "dark-models")
+    private val clip = BenchmarkClip("clip-ui", "original", "canonical", 16000 * 12, "leave it inside the front door", "reference", createdAtMs = 1L)
+
+    private fun useRecording(model: BenchmarkViewModel) = compose.runOnIdle {
+        model.recordings = listOf(clip); model.ticked = setOf(clip.id); model.language = "en"; model.saved = emptyList()
     }
 
-    @Test fun lightResultsKeepTranscriptsAndExportsDiscoverable() = withComparison(ClassicMaterialLight) { activity, model ->
-        val candidate = model.models.first()
-        val clip = BenchmarkClip("preview", "original", "canonical", 16000, "hello world", "reference")
-        val result = BenchmarkCaseResult(candidate.id, status = "completed", initializationNs = 1000000L,
-            observations = mutableListOf(DecodeObservation(clip.id, "first", 0, 2000000L,
-                "hello word", BenchmarkScoring.score(clip.reference, "hello word"))), identity = candidate.identity(activity))
-        compose.runOnIdle {
-            model.report = BenchmarkReport(status = "completed", clips = listOf(clip), selectedModelIds = listOf(candidate.id),
-                installedBefore = emptyList(), cases = mutableListOf(result))
-        }
-        compose.onNodeWithText("Recognized: hello word").performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Model load and setup") and hasText("1.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("First decode") and hasText("2.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Load + first decode") and hasText("3.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.runOnIdle {
-            val warm = listOf(4000000L, 6000000L).mapIndexed { index, elapsed ->
-                DecodeObservation(clip.id, "warm", index + 1, elapsed,
-                    "hello word", BenchmarkScoring.score(clip.reference, "hello word"))
-            }
-            model.report = model.report!!.copy(cases = mutableListOf(result.copy(observations = (result.observations + warm).toMutableList())))
-        }
-        compose.onNode(hasText("Loaded median") and hasText("5.0 ms")).performScrollTo().assertIsDisplayed()
-        capture(activity, "light-results")
-        compose.onNodeWithText("Every transcript and timing").performScrollTo().performClick()
-        compose.onNode(hasText("Pass 1") and hasText("4.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Export JSON").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Export Markdown").performScrollTo().assertIsDisplayed()
-        capture(activity, "light-exports")
+    @Test fun firstVisitOnlyAsksForARecording() = withComparison(DevThemeYellow) { activity, model ->
+        compose.runOnIdle { model.recordings = emptyList(); model.saved = emptyList() }
+        compose.onNodeWithText("Read this out loud").assertIsDisplayed()
+        compose.onNodeWithText("Record").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Next: pick models").assertDoesNotExist()
+        compose.onNodeWithText("Your recordings").assertDoesNotExist()
+        capture(activity, "talk-first")
+        compose.onNodeWithText("Other ways to record").performScrollTo().performClick()
+        compose.onNodeWithText("Use an audio file").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Choose another passage").performScrollTo().performClick()
+        compose.onNodeWithText("Speak freely").performScrollTo().performClick()
+        compose.onNodeWithText("Say anything", substring = true).performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun errorsAndProgressStayNearTheHeader() = withComparison(DevThemeYellow) { activity, model ->
-        compose.runOnIdle {
-            model.report = BenchmarkReport(clips = emptyList(), selectedModelIds = emptyList(), installedBefore = emptyList())
-            model.error = "Cannot import audio. Choose another recording."; model.busy = true; model.progress = "Comparing models"
-        }
-        compose.onNodeWithText("Cannot import audio. Choose another recording.").assertIsDisplayed()
-        compose.onNodeWithText("Cancel comparison").performScrollTo().assertIsEnabled()
-        capture(activity, "error-progress")
-        compose.runOnIdle { model.busy = false }
-    }
-
-    @Test fun whistleTimingsDoNotClaimAnAlreadyLoadedModel() = withComparison(DevThemeYellow) { _, model ->
-        val clip = BenchmarkClip("preview", "original", "canonical", 16000, null, "reference")
-        compose.runOnIdle {
-            model.report = BenchmarkReport(status = "completed", clips = listOf(clip), selectedModelIds = listOf("whistle"),
-                installedBefore = emptyList(), cases = mutableListOf(BenchmarkCaseResult("whistle", status = "completed",
-                    initializationNs = 1000000L, observations = mutableListOf(
-                        DecodeObservation(clip.id, "warm", 1, 4000000L, "hello", BenchmarkScoring.score(null, "hello"))))))
-        }
-        compose.onNode(hasText("Backend setup") and hasText("1.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Whistle reloads a worker every pass.", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Median incl. worker load") and hasText("4.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Loaded median").assertDoesNotExist()
-    }
-
-    @Test fun referenceEditingKeepsKeyboardFocusAndBackNavigation() = withComparison(DevThemeYellow) { activity, _ ->
-        val passage = "Please compare this recording. ".repeat(30)
-        compose.onNodeWithText("Passage").performScrollTo().performClick()
-            .performTextReplacement(passage)
-        compose.onNodeWithText("Passage").assertIsFocused()
-        capture(activity, "editing")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.onNodeWithText("Import audio").performScrollTo().assertIsEnabled()
-        compose.onNodeWithText("Model comparison").performClick()
-        compose.waitUntil(5000) { activity.isFinishing }
-    }
-
-    @Test fun recordingKeepsPassageInPlace() = checkRecordingPassagePosition()
-
-    @Test fun longPassagesExpandWithoutInternalScrolling() = checkPassageExpansion()
-
-    @Test fun longPassagesExpandAtLargeText() = checkPassageExpansion(320, 2f)
-
-    private fun checkPassageExpansion(width: Int? = null, fontScale: Float = 1f) =
-        withComparison(DevThemeYellow, width, fontScale) { activity, model ->
-            val text = (1..12).joinToString("\n") { "Passage line $it" }
-            compose.onNodeWithText("Passage").performScrollTo().performTextReplacement(text)
-            androidx.test.espresso.Espresso.closeSoftKeyboard()
-            compose.runOnIdle {
-                model.clips = listOf(BenchmarkClip("long", "original", "canonical", 16000, text, "reference"))
-            }
-            for (label in listOf("Passage", "Words spoken")) {
-                val field = compose.onNodeWithText(label)
-                field.performScrollTo()
-                val layouts = mutableListOf<TextLayoutResult>()
-                field.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                val layout = layouts.single()
-                assertTrue("Expected a long reference", layout.lineCount >= 12)
-                assertTrue("$label must expand to fit every line",
-                    field.fetchSemanticsNode().layoutInfo.height >= layout.size.height)
-            }
-            compose.onNodeWithText("Passage").performScrollTo()
-            capture(activity, "expanded-passage")
-        }
-
-    @Test fun multiplePassagesExplainThatEveryRecordingIsCompared() = withComparison(DevThemeYellow) { _, model ->
-        compose.runOnIdle {
-            model.clips = (1..3).map { index ->
-                BenchmarkClip("clip-$index", "original", "canonical", 16000, "Passage $index", "reference")
-            }
-            model.selected = setOf(model.models.first { it.supportsLanguage(model.language) }.id)
-        }
-        compose.onNodeWithText("Record another").performScrollTo().assertIsEnabled()
-        compose.onNodeWithText("3 of 8 recordings added.", substring = true).assertExists()
-        for (index in 1..3) {
-            compose.onNodeWithText("Recording $index").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Passage $index").performScrollTo().assertIsDisplayed()
-        }
-        compose.onNodeWithText("Compare selected models").performScrollTo().performClick()
-        compose.onNodeWithText("Every selected model will transcribe all 3 recordings.").assertIsDisplayed()
+    @Test fun aSavedRecordingLeadsStraightToTheModels() = withComparison(DevThemeYellow) { activity, model ->
+        useRecording(model)
+        compose.onNode(hasText(clip.reference!!) and isToggleable()).assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithText("Next: pick models").assertDoesNotExist()
+        compose.onNode(hasText(clip.reference!!) and isToggleable()).performClick()
+        capture(activity, "talk-again")
+        compose.onNodeWithText("Next: pick models").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Pick models").assertIsDisplayed()
+        compose.runOnIdle { model.selected = emptySet() }
+        compose.onNodeWithText("Tick a model").assertIsNotEnabled()
+        compose.onNodeWithText("Download more").performScrollTo().performClick()
+        val offered = model.models.first { it.id !in model.installed && it.supportsLanguage("en") }
+        compose.onNode(hasText(offered.name) and isToggleable()).performScrollTo().assertIsOff().performClick().assertIsOn()
+        capture(activity, "models")
+        compose.onNodeWithText("Compare 1 model").assertIsEnabled().performClick()
+        compose.onNodeWithText("Download and compare").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Model comparison").performClick()
+        compose.onNodeWithText("Talk").assertIsDisplayed()
     }
+
+    @Test fun wordsCanBeCorrectedAndDeletingARecordingAsksTwice() = withComparison(DevThemeYellow) { _, model ->
+        useRecording(model)
+        compose.onNodeWithContentDescription("Edit or delete recording").performClick()
+        compose.onNodeWithText("Words spoken").assertIsDisplayed()
+        compose.onNodeWithText("Delete recording").performClick()
+        compose.onNodeWithText("Delete it for good").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertEquals(listOf(clip), model.recordings) }
+    }
+
+    @Test fun modelsThatDoNotKnowTheLanguageCannotBeTicked() = withComparison(DevThemeYellow) { _, model ->
+        val whistle = model.models.single { it.id == "whistle" }
+        compose.runOnIdle {
+            model.recordings = listOf(clip.copy(language = "ar")); model.ticked = setOf(clip.id); model.language = "ar"
+            model.installed = setOf(whistle.id); model.selected = setOf(whistle.id); model.pickingModels = true
+        }
+        compose.onNode(hasText(whistle.name) and isToggleable()).performScrollTo().assertIsNotEnabled().assertIsOff()
+        compose.onNodeWithText("Tick a model").assertIsNotEnabled()
+    }
+
+    @Test fun recordingKeepsThePassageInPlace() = checkRecordingPassagePosition()
 
     @Test fun recordingKeepsLargeTextPassageInPlace() = checkRecordingPassagePosition(320, 2f)
 
     private fun checkRecordingPassagePosition(width: Int? = null, fontScale: Float = 1f) =
         withComparison(DevThemeYellow, width, fontScale) { activity, model ->
-            val passage = compose.onNodeWithText("Passage")
-            passage.performScrollTo()
+            compose.runOnIdle { model.recordings = emptyList(); model.saved = emptyList() }
+            val passage = compose.onNodeWithText("Hey Sam", substring = true)
             val before = passage.fetchSemanticsNode().boundsInRoot
-            compose.runOnIdle { model.busy = true }
+            compose.runOnIdle { model.busy = true; model.recording = true; model.progress = "Recording." }
             assertEquals(before, passage.fetchSemanticsNode().boundsInRoot)
-            compose.runOnIdle {
-                model.recording = true
-                model.progress = "Recording. Stop after reading the passage. Limit: 180 seconds."
-            }
-            assertEquals(before, passage.fetchSemanticsNode().boundsInRoot)
-            capture(activity, "recording-passage")
-            compose.onNodeWithText("Stop recording").performScrollTo().assertIsEnabled().performClick()
+            capture(activity, "recording")
+            compose.onNodeWithText("Stop").performScrollTo().assertIsEnabled().performClick()
             compose.runOnIdle { assertFalse(model.recording); model.busy = false }
         }
 
-    @Test fun whistleSelectionRequiresAudioAndASupportedLanguage() = withComparison(DevThemeYellow) { activity, model ->
-        compose.runOnIdle { model.selected = emptySet(); model.language = "fr" }
-        compose.onNode(hasText("Whistle") and isToggleable()).performScrollTo().assertIsOff().performClick().assertIsOn()
-        capture(activity, "whistle-selected")
-        compose.onNodeWithText("Compare selected models").performScrollTo().assertIsNotEnabled()
-        compose.runOnIdle { model.clips = listOf(BenchmarkClip("readiness", "original", "canonical", 16000, null, "reference")) }
-        compose.onNodeWithText("Compare selected models").performScrollTo().assertIsEnabled()
-        compose.runOnIdle { model.language = "ar" }
-        compose.onNode(hasText("Whistle") and isToggleable()).performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Compare selected models").performScrollTo().assertIsNotEnabled()
+    /** Phonon hears one word wrong, the rest are right. */
+    private fun report(status: String = "completed", done: Int = 3): BenchmarkReport {
+        val catalog = BenchmarkModel.all()
+        val ids = listOf(catalog.first { it.managed?.runtimeId == "orukeet" }.id, catalog.first { it.managed?.runtimeId == "phonon" }.id, "whistle")
+        return BenchmarkReport(status = status, clips = listOf(clip), selectedModelIds = ids, installedBefore = emptyList(),
+            warmRepetitions = 2, cases = ids.take(done).mapIndexed { index, id ->
+                val transcript = if (index == 1) "leave it beside the front door" else clip.reference!!
+                BenchmarkCaseResult(id, status = "completed", initializationNs = 1000000L, sampledPeakPssKb = 204800L + index * 102400,
+                    observations = (0..2).map { pass ->
+                        DecodeObservation(clip.id, if (pass == 0) "first" else "warm", pass, (index + 1) * 200000000L, transcript,
+                            BenchmarkScoring.score(clip.reference, transcript))
+                    }.toMutableList())
+            }.toMutableList())
+    }
+
+    @Test fun resultsArriveWhileTheOtherModelsWait() = withComparison(DevThemeYellow) { activity, model ->
+        val running = report("running", 1)
+        compose.runOnIdle { model.busy = true; model.progress = "Phonon"; model.show(running) }
+        compose.onNodeWithText("Model 2 of 3").assertIsDisplayed()
+        compose.onNodeWithText("Orukeet").performScrollTo().assertHasClickAction()
+        compose.onNode(hasText("Whistle") and hasText("Waiting")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Best for your voice").assertDoesNotExist()
+        compose.onNodeWithText("Stop").performScrollTo().assertIsEnabled()
+        capture(activity, "running")
+        compose.runOnIdle { model.busy = false }
+    }
+
+    @Test fun theBestModelComesFirstAndOpensItsMistakes() = withComparison(ClassicMaterialLight) { activity, model ->
+        compose.runOnIdle { model.daily = null; model.show(report()) }
+        compose.onNodeWithText("Best for your voice").assertIsDisplayed()
+        compose.onNode(hasText("wrong of 6 words") and hasText("0")).assertIsDisplayed()
+        compose.onNodeWithText("Too close to call", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Use this model").assertIsEnabled()
+        capture(activity, "results")
+        val phonon = model.models.first { it.managed?.runtimeId == "phonon" }.name
+        compose.onNode(hasText(phonon) and hasText("0.4 s") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("leave it (heard beside, you said inside) the front door").assertIsDisplayed()
+        capture(activity, "mistakes")
+        compose.onNodeWithText("More details").performScrollTo().performClick()
+        compose.onNode(hasText("Load the model") and hasText("1.0 ms")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Try 2") and hasText("400.0 ms")).performScrollTo().assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithText("Results").assertExists()
+        compose.runOnIdle { assertFalse(activity.isFinishing); model.daily = model.report!!.selectedModelIds[0] }
+        compose.onNodeWithText("You use this model now").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun everyMeasurementAndExportStaysUnderMoreDetails() = withComparison(ClassicMaterialLight) { activity, model ->
+        compose.runOnIdle { model.show(report()) }
+        compose.onNodeWithText("Export JSON").assertDoesNotExist()
+        compose.onNodeWithText("More details").performScrollTo().performClick()
+        compose.onNode(hasText("Orukeet") and hasText("200.0 ms")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("RAM", substring = false).performScrollTo().performClick()
+        compose.onNodeWithText("Worker RAM is not measured").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Orukeet") and hasText("200.0 MiB")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("File size", substring = false).performScrollTo().performClick()
+        compose.onNodeWithText("Model files on this phone").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Export JSON").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Export Markdown").performScrollTo().assertIsEnabled()
+        capture(activity, "details")
+        compose.onNodeWithText("Delete these results").performScrollTo().performClick()
+        compose.onNodeWithText("Your recordings and models stay.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+    }
+
+    @Test fun aRecordingWithoutWordsSaysWhyNothingIsCounted() = withComparison(DevThemeYellow) { _, model ->
+        compose.runOnIdle {
+            val silent = report()
+            model.show(silent.copy(clips = listOf(clip.copy(reference = "")), cases = silent.cases.map { result ->
+                result.copy(observations = result.observations.map { it.copy(accuracy = BenchmarkScoring.score("", it.transcript)) }.toMutableList())
+            }.toMutableList()))
+        }
+        compose.onNodeWithText("Mistakes are not counted", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Best for your voice").assertDoesNotExist()
+        compose.onNodeWithText("Wrong").assertDoesNotExist()
+    }
+
+    @Test fun narrowLargeTextStaysReadable() = withComparison(DevThemeYellow, 320, 2f) { activity, model ->
+        useRecording(model)
+        compose.onNode(hasText(clip.reference!!) and isToggleable()).assertIsDisplayed()
+        assertSingleLineLabel("Record")
+        capture(activity, "narrow-talk")
+        compose.runOnIdle { model.show(report()) }
+        for (label in listOf("Use this model", "New comparison")) { compose.onNodeWithText(label).performScrollTo(); assertSingleLineLabel(label) }
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onAllNodesWithText("Wrong", useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(1, layouts.single().lineCount)
+        capture(activity, "narrow-results")
     }
 
     @Test fun textMeetsContrastInEveryTheme() {
@@ -253,92 +263,5 @@ class ModelComparisonUiTest {
                     (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f) >= 4.5f)
             }
         }
-    }
-
-    @Test fun narrowLargeTextKeepsChoicesAndEditingAccessible() = withComparison(DevThemeYellow, 320, 2f) { activity, _ ->
-        compose.onNodeWithText("Import audio").performScrollTo().assertIsEnabled()
-        assertSingleLineLabel("Record")
-        assertSingleLineLabel("Import audio")
-        capture(activity, "narrow-audio")
-        compose.onNodeWithText("Select all").performScrollTo()
-        assertSingleLineLabel("Select all")
-        assertSingleLineLabel("Select none")
-        assertSingleLineLabel("Installed only")
-        compose.onNode(hasText("Whistle") and isToggleable()).performScrollTo().assertIsEnabled().performClick().assertIsOn()
-        capture(activity, "narrow-models")
-        compose.onNodeWithText("Compare selected models").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Passage").performScrollTo().performClick()
-            .performTextReplacement("A longer passage for checking text editing. ".repeat(30))
-        compose.onNodeWithText("Passage").assertIsFocused()
-        capture(activity, "narrow-editing")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-    }
-
-    @Test fun wideLightLayoutKeepsAudioAndModelChoicesReadable() = withComparison(ClassicMaterialLight, 640) { activity, _ ->
-        compose.onNodeWithText("Import audio").assertIsDisplayed()
-        capture(activity, "wide-audio")
-        compose.onNode(hasText("Whistle") and isToggleable()).performScrollTo().assertIsEnabled()
-        capture(activity, "wide-models")
-    }
-
-    @Test fun allModelsAreDirectlySelectableAndSelectNoneClearsThem() = withComparison(DevThemeYellow) { _, model ->
-        compose.onAllNodes(isToggleable()).assertCountEquals(model.models.size)
-        compose.onNodeWithText("Select all").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals(model.models.filter { it.supportsLanguage(model.language) }.map { it.id }.toSet(), model.selected)
-            assertTrue(model.selected.isNotEmpty())
-        }
-        compose.onNodeWithText("Select none").performScrollTo().performClick()
-        compose.runOnIdle { assertTrue(model.selected.isEmpty()) }
-        compose.onNode(hasText("Whistle") and isToggleable()).performScrollTo().assertIsOff().performClick().assertIsOn()
-        compose.onNodeWithText("Select none").performScrollTo().performClick()
-        compose.onNode(hasText("Whistle") and isToggleable()).performScrollTo().assertIsOff()
-    }
-
-    private fun chartReport(): BenchmarkReport {
-        val catalog = BenchmarkModel.all()
-        val ids = listOf(catalog.first { it.managed?.runtimeId == "orukeet" }.id,
-            catalog.first { it.managed?.runtimeId == "phonon" }.id, "whistle")
-        val clip = BenchmarkClip("chart", "original", "canonical", 16000, "hello world", "reference")
-        return BenchmarkReport(status = "completed", clips = listOf(clip), selectedModelIds = ids, installedBefore = emptyList(),
-            warmRepetitions = 2, cases = ids.mapIndexed { index, id ->
-                val transcript = if (index == 1) "hello word" else "hello world"
-                BenchmarkCaseResult(id, status = "completed", initializationNs = 1000000L, sampledPeakPssKb = 204800L + index * 102400,
-                    observations = mutableListOf(
-                        DecodeObservation(clip.id, "first", 0, (index + 2) * 1000000L, transcript, BenchmarkScoring.score(clip.reference, transcript)),
-                        DecodeObservation(clip.id, "warm", 1, (index + 1) * 4000000L, transcript, BenchmarkScoring.score(clip.reference, transcript)),
-                        DecodeObservation(clip.id, "warm", 2, (index + 1) * 6000000L, transcript, BenchmarkScoring.score(clip.reference, transcript))))
-            }.toMutableList())
-    }
-
-    @Test fun chartsSwitchMetricsAndKeepMissingWorkerMeasurementsExplicit() = withComparison(ClassicMaterialLight) { activity, model ->
-        compose.runOnIdle { model.report = chartReport() }
-        compose.onNodeWithText("At a glance").assertIsDisplayed()
-        compose.onNode(hasText("Orukeet") and hasText("5.0 ms")).performScrollTo().assertIsDisplayed()
-        capture(activity, "charts-speed")
-        compose.onNodeWithText("Load + first run").performScrollTo().performClick()
-        compose.onNode(hasText("Whistle") and hasText("5.0 ms")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Accuracy", substring = false).performScrollTo().performClick()
-        compose.onNode(hasText("Orukeet") and hasText("0.0%")).performScrollTo().assertIsDisplayed()
-        capture(activity, "charts-accuracy")
-        compose.onNodeWithText("RAM", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Worker RAM is not measured").performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Orukeet") and hasText("200.0 MiB")).performScrollTo().assertIsDisplayed()
-        capture(activity, "charts-memory")
-        compose.onNodeWithText("Smallest model", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Sort by · Smallest model").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("clip-metrics-whistle-chart").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Recordings and references").performScrollTo().performClick()
-        compose.onAllNodesWithText("hello world", substring = false).assertCountEquals(1)
-    }
-
-    @Test fun narrowLargeTextChartsAndTablesRemainReadable() = withComparison(DevThemeYellow, 320, 2f) { activity, model ->
-        compose.runOnIdle { model.report = chartReport() }
-        compose.onNodeWithText("Transcription time").performScrollTo().assertIsDisplayed()
-        capture(activity, "charts-narrow")
-        val orukeet = model.models.first { it.managed?.runtimeId == "orukeet" }.id
-        compose.onNodeWithTag("clip-metrics-$orukeet-chart").performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Load + first decode") and hasText("3.0 ms")).performScrollTo().assertIsDisplayed()
-        capture(activity, "table-narrow")
     }
 }

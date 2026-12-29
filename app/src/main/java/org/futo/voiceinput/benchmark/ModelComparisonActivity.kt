@@ -17,29 +17,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.recognition.isIncludedInApp
-import org.futo.voiceinput.R
 import org.futo.voiceinput.settings.AppPage
-import org.futo.voiceinput.settings.BodyText
-import org.futo.voiceinput.settings.CardHeading
-import org.futo.voiceinput.settings.ContentCard
-import org.futo.voiceinput.settings.MoreDetails
-import org.futo.voiceinput.settings.PageText
-import org.futo.voiceinput.settings.PrimaryButton
 import org.futo.voiceinput.settings.ScreenTitle
-import org.futo.voiceinput.settings.SecondaryButton
 import org.futo.voiceinput.settings.TextAction
 import org.futo.voiceinput.settings.Tip
 import org.json.JSONArray
@@ -59,39 +46,53 @@ class ModelComparisonActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        player?.release(); player = null
+        stopListening()
         if (model.recording) model.stopRecording()
         super.onStop()
     }
     override fun onResume() { super.onResume(); model.refreshReports() }
 
     override fun onDestroy() {
-        player?.release(); player = null
+        stopListening()
         if (isFinishing) model.cancel()
         super.onDestroy()
     }
 
-    private fun preview(reportId: String, clip: BenchmarkClip) {
-        player?.release()
+    private fun listen(clip: BenchmarkClip) {
+        stopListening()
         try {
             player = MediaPlayer().apply {
-                setDataSource(File(model.benchmark.store.directory(reportId), "${clip.id}.original").absolutePath)
-                setOnCompletionListener { it.release(); player = null }
+                setDataSource(model.benchmark.store.originalFile(BenchmarkStore.RECORDINGS_ID, clip.id).absolutePath)
+                setOnCompletionListener { stopListening() }
                 prepare(); start()
             }
-        } catch (_: Exception) { player?.release(); player = null; model.error = "Cannot play this recording. Try importing it again." }
+        } catch (_: Exception) { stopListening(); model.error = "Cannot play this recording." }
     }
 
-    @OptIn(ExperimentalLayoutApi::class)
+    private fun stopListening() { player?.release(); player = null }
+
+    private fun back() = when {
+        model.opened != null -> model.opened = null
+        model.busy -> model.cancel()
+        model.report != null -> model.compareAgain(sameRecordings = false)
+        model.pickingModels -> model.pickingModels = false
+        else -> finish()
+    }
+
     @Composable
     private fun Comparison() {
         val scope = rememberCoroutineScope()
-        var reference by rememberSaveable { mutableStateOf("Please remind me to pick up milk, eggs, and coffee after work tomorrow.") }
-        val prompts = remember { JSONArray(assets.open("benchmark-prompts.json").bufferedReader().use { it.readText() }) }
+        val prompts = remember {
+            val list = JSONArray(assets.open("benchmark-prompts.json").bufferedReader().use { it.readText() })
+            List(list.length()) { list.getJSONObject(it).getString("title") to list.getJSONObject(it).getString("text") }
+        }
+        // Long enough to tell models apart, short enough to read in half a minute. Empty means speaking freely.
+        var passage by rememberSaveable { mutableStateOf(prompts[1].second) }
         var showPrompts by remember { mutableStateOf(false) }
         var showLanguages by remember { mutableStateOf(false) }
         var confirmRun by remember { mutableStateOf(false) }
-        var confirmDelete by remember { mutableStateOf<BenchmarkReport?>(null) }
+        var confirmDelete by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf<BenchmarkClip?>(null) }
         var showCleanup by remember { mutableStateOf(false) }
         var cleanupIds by remember { mutableStateOf(setOf<String>()) }
         var exportRunId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -110,10 +111,10 @@ class ModelComparisonActivity : ComponentActivity() {
             onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         }
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            if (it) model.record(reference) else model.error = "Microphone permission is required to record. You can import audio instead."
+            if (it) model.record(passage) else model.error = "The app needs the microphone to record. You can use an audio file instead."
         }
         val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-            it?.let { uri -> model.import(uri, reference) }
+            it?.let { uri -> model.import(uri, "") }
         }
         val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) scope.launch {
@@ -124,238 +125,69 @@ class ModelComparisonActivity : ComponentActivity() {
                 } } catch (_: Exception) { model.error = "Cannot save report. Choose another location." }
             }
         }
-        BackHandler(model.busy) { model.cancel() }
-        Column(Modifier.fillMaxSize().imePadding()) {
-            org.futo.voiceinput.settings.ScreenTitle("Model comparison", showBack = true,
-                onBack = { if (model.busy) model.cancel() else finish() })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
-                if (model.report == null) PageText("Compare the same audio across models on this phone. Your daily model and settings stay unchanged.")
-                model.error?.let { Tip(it, error = true) }
-                if (model.busy && model.report != null) ContentCard {
-                    CardHeading("Comparison in progress")
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                    BodyText(model.progress, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    SecondaryButton("Cancel comparison", model::cancel)
-                    BodyText("Keep this screen open. Cancellation may wait for the current decode; completed measurements are kept.")
-                }
-                if (model.report == null) {
-                    ContentCard {
-                        CardHeading("Audio")
-                        BodyText("Add up to 8 recordings. Record a passage, then choose another and record again. Every selected model runs on all recordings.")
-                        SecondaryButton("Language: ${org.futo.voiceinput.LANGUAGE_LIST.firstOrNull { it.id == model.language }?.name ?: model.language}",
-                            { showLanguages = true }, enabled = !model.busy && model.clips.isEmpty())
-                        OutlinedTextField(reference, { if (it.length <= 6000) reference = it },
-                            label = { Text("Passage") }, supportingText = { Text("Optional") },
-                            modifier = Modifier.fillMaxWidth(), readOnly = model.busy)
-                        TextAction("Choose a passage", { showPrompts = true }, enabled = !model.busy)
-                        if (model.recording) PrimaryButton("Stop recording", model::stopRecording)
-                        else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2) {
-                            PrimaryButton(if (model.clips.isEmpty()) "Record" else "Record another", {
-                                player?.release(); player = null
-                                if (ContextCompat.checkSelfPermission(this@ModelComparisonActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.record(reference)
-                                else permission.launch(Manifest.permission.RECORD_AUDIO)
-                            }, Modifier.weight(1f).widthIn(min = 128.dp), enabled = !model.busy && model.clips.size < 8)
-                            SecondaryButton("Import audio", { importer.launch(arrayOf("audio/*")) },
-                                Modifier.weight(1f).widthIn(min = 128.dp), enabled = !model.busy && model.clips.size < 8)
-                        }
-                        if (model.busy) {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                            BodyText(model.progress, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                            SecondaryButton(if (model.recording) "Cancel recording" else "Cancel", model::cancel)
-                        }
-                        if (model.clips.isEmpty()) BodyText("No recordings yet. Add audio to start a comparison.")
-                        else BodyText("${model.clips.size} of 8 recordings added. ${if (model.clips.size < 8) "Add another passage above, or compare all recordings below." else "Ready to compare all recordings below."} Listen back and check each recording’s words.")
-                        MoreDetails("Recording tips and file limits") {
-                            BodyText("The reference must match the words actually spoken, including fillers. Edit it after listening, or leave it blank to compare transcripts without an accuracy score.")
-                            BodyText("Use one language per comparison. Single-language models are skipped for other languages; automatic-detection models report that configuration.")
-                            BodyText("Up to 8 recordings, 180 seconds and 64 MiB per file. Import AAC M4A or 16-bit PCM WAV, mono/stereo, 8–48 kHz. Audio stays in private comparison storage.")
-                        }
-                    }
-                    model.clips.forEachIndexed { index, clip ->
-                        key(clip.id) {
-                            ContentCard {
-                                CardHeading("Recording ${index + 1}")
-                                BodyText("Audio length: %.1f seconds".format(clip.durationSeconds))
-                                SecondaryButton("Listen", { preview(model.draftId, clip) }, enabled = !model.busy, icon = painterResource(R.drawable.ph_speaker))
-                                OutlinedTextField(clip.reference.orEmpty(), { model.reference(clip.id, it) },
-                                    label = { Text("Words spoken") }, modifier = Modifier.fillMaxWidth(), enabled = !model.busy)
-                                TextAction("Remove recording", { player?.release(); player = null; model.removeClip(clip.id) }, enabled = !model.busy, danger = true)
-                            }
-                        }
-                    }
-                    ContentCard {
-                        val selectedCount = model.models.count { it.id in model.selected && it.supportsLanguage(model.language) }
-                        CardHeading("Models")
-                        BodyText("$selectedCount selected for this recording language. Check the models and variants to compare.")
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2) {
-                            TextButton(onClick = { model.selected = model.models.filter { it.supportsLanguage(model.language) }.map { it.id }.toSet() },
-                                enabled = !model.busy, modifier = Modifier.weight(1f).widthIn(min = 128.dp)) { Text("Select all") }
-                            TextButton(onClick = { model.selected = emptySet() },
-                                enabled = !model.busy, modifier = Modifier.weight(1f).widthIn(min = 128.dp)) { Text("Select none") }
-                            TextButton(onClick = { model.selected = model.models.filter { it.id in model.installed && it.supportsLanguage(model.language) }.map { it.id }.toSet() },
-                                enabled = !model.busy, modifier = Modifier.weight(1f).widthIn(min = 128.dp)) { Text("Installed only") }
-                        }
-                        org.futo.voiceinput.settings.pages.modelFamiliesForDisplay().forEach { (family, cards) ->
-                            val ids = cards.flatMap { it.models }.map { it.id }.toSet()
-                            val candidates = model.models.filter { it.managed?.id in ids || (it.whisper != null && cards.any { card -> card.id == "whisper" }) }
-                            ComparisonModelFamily(family, candidates, model.selected, model.installed, model.language, !model.busy) { id, checked ->
-                                model.selected = if (checked) model.selected + id else model.selected - id
-                            }
-                        }
-                        BodyText("Additional download: ${mib(model.downloadBytes)} MiB · Installed storage: ${mib(model.storageBytes)} MiB")
-                        BodyText("Archives may need temporary extra space. Shared model files are counted once.")
-                        PrimaryButton("Compare selected models", { confirmRun = true },
-                            enabled = !model.busy && model.clips.isNotEmpty() && selectedCount > 0)
-                        if (model.clips.isEmpty()) BodyText("Add a recording above to enable comparison.")
-                        else if (selectedCount == 0) BodyText("Select at least one model that supports the recording language.")
-                    }
-                }
-                model.report?.takeUnless { model.busy }?.let { report ->
-                    var resultOrder by rememberSaveable(report.runId) { mutableStateOf(ResultOrder.SPEED) }
-                    var startupSpeed by rememberSaveable(report.runId) { mutableStateOf(false) }
-                    val summaries = comparisonSummaries(report, model.models)
-                    ContentCard {
-                        CardHeading("Results")
-                        BodyText("${report.status.replaceFirstChar { it.uppercase() }} · ${report.cases.count { it.status == "completed" }} of ${report.selectedModelIds.size} models completed")
-                    }
-                    ComparisonOverview(summaries, report.clips.size, startupSpeed) { startupSpeed = it }
-                    ContentCard {
-                        CardHeading("Model details")
-                        BodyText("Sort by · ${resultOrder.label}${if (resultOrder == ResultOrder.SPEED) if (startupSpeed) " (load + first run)" else " (already loaded)" else ""}")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ResultOrder.entries.forEach { order ->
-                                FilterChip(resultOrder == order, { resultOrder = order }, label = { Text(order.label) })
-                            }
-                        }
-                        MoreDetails("Recordings and references") {
-                            report.clips.forEachIndexed { index, clip ->
-                                CardHeading("Recording ${index + 1} · %.1f s audio".format(clip.durationSeconds))
-                                Text(clip.reference ?: "No reference provided", style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-                    summaries.ordered(resultOrder, startupSpeed).forEach { summary ->
-                        val result = summary.result
-                        key(report.runId, result.modelId) {
-                            ContentCard {
-                                CardHeading(summary.name)
-                                BodyText(result.status.replaceFirstChar { it.uppercase() } + result.reason?.let { ": $it" }.orEmpty())
-                                ComparisonMetricTable(listOf(
-                                    (if (result.loadsEveryPass) "Backend setup" else "Model load and setup") to "${ms(result.initializationNs)} ms",
-                                    "Model files" to (summary.modelBytes?.let { "${resultNumber(it / 1e6)} MB" } ?: "—"),
-                                    "Peak app RAM" to (summary.ramMiB?.let { "${resultNumber(it)} MiB" } ?: "—")
-                                ), "model-metrics-${result.modelId}")
-                                if (result.loadsEveryPass) BodyText("Whistle reloads a worker every pass. Separate load/already-loaded timings and worker RAM are unavailable.")
-                                report.clips.forEachIndexed { index, clip ->
-                                    val observations = result.observations.toList().filter { it.clipId == clip.id }
-                                    val warm = observations.filter { it.phase == "warm" }.map { it.elapsedNs }.sorted()
-                                    CardHeading("Recording ${index + 1} · %.1f s audio".format(clip.durationSeconds))
-                                    val metrics = mutableListOf<Pair<String, String>>()
-                                    if (warm.isNotEmpty()) metrics += (if (result.loadsEveryPass) "Median incl. worker load" else "Loaded median") to "${ms(warm.medianNs())} ms"
-                                    observations.firstOrNull { it.phase == "first" }?.let { first ->
-                                        metrics += (if (result.loadsEveryPass) "First incl. worker load" else "First decode") to "${ms(first.elapsedNs)} ms"
-                                        metrics += "Load + first decode" to "${ms(result.initializationNs?.plus(first.elapsedNs))} ms"
-                                    }
-                                    observations.firstOrNull()?.let { observation ->
-                                        metrics += "Word error rate" to (observation.accuracy.words?.let { "%.1f%%".format(it.rate * 100) } ?: "No score")
-                                    }
-                                    ComparisonMetricTable(metrics, "clip-metrics-${result.modelId}-${clip.id}")
-                                    observations.firstOrNull()?.let { observation ->
-                                        if (observation.accuracy.words == null) BodyText(observation.accuracy.unavailable ?: "No word score available")
-                                        androidx.compose.foundation.text.selection.SelectionContainer {
-                                            Text("Recognized: ${observation.transcript}", style = MaterialTheme.typography.bodyMedium)
-                                        }
-                                    }
-                                }
-                                MoreDetails("Every transcript and timing") {
-                                    result.identity["memoryNotice"]?.let { BodyText(it) }
-                                    report.clips.forEachIndexed { index, clip ->
-                                        val observations = result.observations.toList().filter { it.clipId == clip.id }
-                                        CardHeading("Recording ${index + 1} · ${observations.count { it.phase == "warm" }}/${report.warmRepetitions} repeated passes")
-                                        ComparisonMetricTable(observations.filter { it.phase == "warm" }.map {
-                                            "Pass ${it.repetition}" to "${ms(it.elapsedNs)} ms"
-                                        }, "passes-${result.modelId}-${clip.id}")
-                                        val representative = observations.firstOrNull()?.transcript
-                                        observations.filter { it.phase == "warm" && it.transcript != representative }.forEach { observation ->
-                                            Text("Pass ${observation.repetition}: ${observation.transcript}", style = MaterialTheme.typography.bodyMedium)
-                                        }
-                                    }
-                                }
-                                model.models.firstOrNull { it.id == result.modelId && result.status == "completed" }?.let { candidate ->
-                                    SecondaryButton("Use as daily model", { model.select(candidate) })
-                                }
-                            }
-                        }
-                    }
-                    ContentCard {
-                        CardHeading("Save or manage results")
-                        BodyText("Your recordings are saved with these results. Reuse them to compare other models without recording again.")
-                        PrimaryButton("Compare these recordings again", { model.reuseRecordings() }, enabled = report.clips.isNotEmpty())
-                        SecondaryButton("New comparison with new audio", model::startNew)
-                        BodyText(report.contentNotice)
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SecondaryButton("Export JSON", { exportRunId = report.runId; exportMarkdown = false; exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.json") })
-                            SecondaryButton("Export Markdown", { exportRunId = report.runId; exportMarkdown = true; exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.md") })
-                        }
-                        MoreDetails("How to read these results") {
-                            BodyText("Lower word error rate means fewer substitutions, missing words and extra words. It can exceed 100%. Punctuation and capitalization are not scored; number formatting stays literal.")
-                            BodyText("Model load and setup measures backend creation and loading, including validation. First transcription is the first decode after that load. Load + first transcription adds both measurements and excludes downloads, audio conversion and report saving.")
-                            BodyText("Already-loaded transcription is the median of the repeated timed passes after one untimed warm-up, excluding loading. Whistle starts and loads a worker every pass, so its repeated timings include that work. Filesystem caches may already be warm; these are not cold-device measurements.")
-                            BodyText("Results describe these recordings and this phone, not a general model ranking.")
-                            BodyText(report.cacheNotice)
-                        }
-                        TextButton(onClick = {
+        val report = model.report
+        val opened = report?.let { comparisonSummaries(it, model.models) }?.firstOrNull { it.result.modelId == model.opened }
+        BackHandler(model.busy || report != null || model.pickingModels) { back() }
+        val pages = rememberSaveableStateHolder()
+        Column(Modifier.fillMaxSize()) {
+            ScreenTitle(opened?.name ?: "Model comparison", showBack = true, onBack = ::back)
+            model.error?.let { Tip(it, error = true) }
+            // Each page keeps its own scroll position, so coming back from a model lands on the same row.
+            pages.SaveableStateProvider(opened?.result?.modelId ?: report?.runId ?: model.pickingModels) {
+                when {
+                    report != null && opened != null -> ModelResultPage(model, report, opened, ::listen)
+                    report != null -> ResultsStep(model, report,
+                        onExport = { markdown ->
+                            exportRunId = report.runId; exportMarkdown = markdown
+                            exporter.launch("benchmark-${report.runId}-WITH-TRANSCRIPTS.${if (markdown) "md" else "json"}")
+                        },
+                        onRemoveModels = {
                             cleanupIds = report.selectedModelIds.filter { it !in report.installedBefore && it in model.installed }.toSet()
                             showCleanup = true
-                        }) { Text("Optional model removal") }
-                        TextAction("Delete this benchmark and its audio", { confirmDelete = report }, danger = true)
+                        },
+                        onDelete = { confirmDelete = true })
+                    model.pickingModels -> ModelsStep(model) {
+                        stopListening()
+                        if (model.missing.isEmpty()) model.run() else confirmRun = true
                     }
-                }
-                if (!model.busy && model.report == null) {
-                    ContentCard {
-                        CardHeading("Saved comparisons")
-                        if (model.saved.isEmpty()) BodyText("Completed comparisons and saved recordings appear here.")
-                        model.saved.forEach { saved ->
-                            TextButton(onClick = { model.show(saved) }, modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(saved.createdAtMs)),
-                                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                                    BodyText("${saved.status.replaceFirstChar { it.uppercase() }} · ${saved.clips.size} recordings · ${saved.selectedModelIds.size} models")
-                                }
-                            }
-                        }
-                    }
+                    else -> TalkStep(model, passage, onPassage = { showPrompts = true }, onLanguage = { showLanguages = true },
+                        onRecord = {
+                            stopListening()
+                            if (ContextCompat.checkSelfPermission(this@ModelComparisonActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.record(passage)
+                            else permission.launch(Manifest.permission.RECORD_AUDIO)
+                        },
+                        onImport = { importer.launch(arrayOf("audio/*")) }, onListen = ::listen, onEdit = { editing = it })
                 }
             }
         }
-        if (showPrompts) AlertDialog(onDismissRequest = { showPrompts = false }, title = { Text("Choose a passage") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) { repeat(prompts.length()) { index ->
-                val prompt = prompts.getJSONObject(index)
-                TextButton(onClick = { reference = prompt.getString("text"); showPrompts = false }) { Text(prompt.getString("title")) }
-            } }
-        }, confirmButton = { TextButton(onClick = { showPrompts = false }) { Text("Close") } })
-        if (showLanguages) AlertDialog(onDismissRequest = { showLanguages = false }, title = { Text("Recording language") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                org.futo.voiceinput.LANGUAGE_LIST.forEach { language ->
-                    TextButton(onClick = { model.language = language.id; showLanguages = false }) { Text(language.name) }
-                }
-            }
-        }, confirmButton = { TextButton(onClick = { showLanguages = false }) { Text("Close") } })
-        if (confirmRun) AlertDialog(onDismissRequest = { confirmRun = false }, title = { Text("Start comparison?") },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Every selected model will transcribe all ${model.clips.size} recordings.")
-                Text("Check that each reference matches the words spoken. Leave it blank to compare transcripts without an accuracy score.")
-                Text("Download ${mib(model.downloadBytes)} MiB and retain ${mib(model.storageBytes)} MiB of additional models. Your daily model stays selected.")
-                BodyText("Each model runs sequentially: a first pass, an untimed warm-up and five timed passes. Large models can take several minutes. Failed or missing models are listed in the results.")
-            } },
-            confirmButton = { TextButton(onClick = { confirmRun = false; player?.release(); player = null; model.run() }) { Text("Download and compare") } },
+        if (showPrompts) ChoiceDialog("Choose a passage", prompts.map { (title, text) -> "$title · ${text.split(' ').size} words" } + "Speak freely",
+            { showPrompts = false }) { passage = prompts.getOrNull(it)?.second.orEmpty() }
+        if (showLanguages) ChoiceDialog("Language you speak", org.futo.voiceinput.LANGUAGE_LIST.map { it.name }, { showLanguages = false }) {
+            model.language = org.futo.voiceinput.LANGUAGE_LIST[it].id
+            // The passages are English.
+            if (model.language != "en" && prompts.any { prompt -> prompt.second == passage }) passage = ""
+        }
+        editing?.let { clip ->
+            var sure by remember(clip.id) { mutableStateOf(false) }
+            var words by rememberSaveable(clip.id) { mutableStateOf(clip.reference.orEmpty()) }
+            AlertDialog(onDismissRequest = { editing = null }, title = { Text("What did you say?") },
+                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Mistakes are counted against these words. Type them exactly as spoken.")
+                    OutlinedTextField(words, { if (it.length <= 6000) words = it }, Modifier.fillMaxWidth(), label = { Text("Words spoken") })
+                    if (!sure) TextAction("Delete recording", { sure = true }, danger = true)
+                    else TextAction("Delete it for good", { editing = null; stopListening(); model.deleteRecording(clip.id) }, danger = true)
+                } },
+                confirmButton = { TextButton(onClick = { editing = null; model.reference(clip.id, words) }) { Text("Save") } },
+                dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } })
+        }
+        if (confirmRun) AlertDialog(onDismissRequest = { confirmRun = false }, title = { Text("Download ${megabytes(model.downloadBytes)}?") },
+            text = { Text("${count(model.missing.size, "model")} will be downloaded and use ${megabytes(model.storageBytes)} on this phone. The model you use now stays the same.") },
+            confirmButton = { TextButton(onClick = { confirmRun = false; model.run() }) { Text("Download and compare") } },
             dismissButton = { TextButton(onClick = { confirmRun = false }) { Text("Cancel") } })
-        confirmDelete?.let { report -> AlertDialog(onDismissRequest = { confirmDelete = null }, title = { Text("Delete benchmark?") },
-            text = { Text("Delete this benchmark's recordings, references and reports. Recognition models have separate removal controls.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = null; model.deleteReport(report) }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } }) }
+        if (confirmDelete && report != null) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete these results?") },
+            text = { Text("Your recordings and models stay. You can delete recordings in step 1.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; model.deleteReport(report) }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
         if (showCleanup) AlertDialog(onDismissRequest = { showCleanup = false }, title = { Text("Remove selected model downloads") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("New downloads are checked by default. Your daily model and bundled assets are protected.")
@@ -368,8 +200,15 @@ class ModelComparisonActivity : ComponentActivity() {
             dismissButton = { TextButton(onClick = { showCleanup = false }) { Text("Keep models") } })
     }
 
+    @Composable
+    private fun ChoiceDialog(title: String, choices: List<String>, onClose: () -> Unit, onChoose: (Int) -> Unit) =
+        AlertDialog(onDismissRequest = onClose, title = { Text(title) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                choices.forEachIndexed { index, choice -> TextButton(onClick = { onChoose(index); onClose() }) { Text(choice) } }
+            }
+        }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
+
     private fun BuildConfigBundled(model: BenchmarkModel) = model.managed?.isIncludedInApp == true ||
         (org.futo.voiceinput.BuildConfig.BUNDLE_PARAKEET_MODEL && model.managed?.runtimeId == "parakeet")
     private fun mib(bytes: Long) = "%.1f".format(bytes / 1048576.0)
-    private fun ms(ns: Long?) = ns?.let { "%.1f".format(it / 1e6) } ?: "unavailable"
 }

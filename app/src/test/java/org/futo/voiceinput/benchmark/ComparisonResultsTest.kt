@@ -26,12 +26,15 @@ class ComparisonResultsTest {
         assertEquals(120.0, summary.startupMs!!, 0.0001)
         assertEquals(200.0 / 11, summary.wordErrorPercent!!, 0.0001)
         assertEquals(200.0, summary.ramMiB!!, 0.0001)
+        assertEquals(2, summary.wrongWords); assertEquals(11, summary.spokenWords)
+        assertEquals("average of the two recordings", 5.0, summary.waitMs!!, 0.0001)
     }
 
     @Test fun workerMetricsAreNotRankedAsLoadedOrAsCompleteProcessMemory() {
         val summary = comparisonSummaries(report(result("whistle")), emptyList()).single()
         assertNull(summary.readyMs)
         assertNull(summary.ramMiB)
+        assertEquals("its real wait includes loading", 5.0, summary.waitMs!!, 0.0001)
         assertEquals(120.0, summary.startupMs!!, 0.0001)
         assertNotNull(summary.wordErrorPercent)
     }
@@ -53,14 +56,29 @@ class ComparisonResultsTest {
         assertEquals(300.0, comparisonSummaries(report(high), emptyList()).single().wordErrorPercent!!, 0.0)
     }
 
-    @Test fun sortingUsesMeasuredValuesAndKeepsMissingValuesLast() {
-        val base = comparisonSummaries(report(result()), emptyList()).single()
-        val fast = base.copy(name = "fast", readyMs = 1.0, modelBytes = 50)
-        val small = base.copy(name = "small", readyMs = 2.0, modelBytes = 10)
-        val unknown = base.copy(name = "unknown", readyMs = null, modelBytes = null)
-        val rows = listOf(unknown, small, fast)
-        assertEquals(listOf("fast", "small", "unknown"), rows.ordered(ResultOrder.SPEED, false).map { it.name })
-        assertEquals(listOf("small", "fast", "unknown"), rows.ordered(ResultOrder.SIZE, false).map { it.name })
-        assertEquals(rows, rows.ordered(ResultOrder.RUN, false))
+    private fun row(name: String, wrong: Int?, wait: Double?) = ComparisonResultSummary(
+        BenchmarkCaseResult(name, status = "completed"), name, null, null, null, null, null, wait, wrong, 100)
+
+    @Test fun bestHasFewestMistakesAmongModelsThatAnswerWithinASecond() {
+        val rows = listOf(row("slow", 0, 1500.0), row("good", 2, 900.0), row("quick", 5, 200.0), row("unknown", null, 100.0))
+        assertEquals("good", bestPick(rows)!!.best.name)
+        assertTrue(bestPick(rows)!!.quick)
+        assertTrue(bestPick(rows)!!.close.isEmpty())
+        assertEquals("slow", bestPick(rows)!!.slower?.name)
+        assertEquals(listOf("slow", "good", "quick", "unknown"), rows.shuffled().bestFirst().map { it.name })
+    }
+
+    @Test fun oneWordApartIsTooCloseToCallAndEqualMistakesPreferTheShorterWait() {
+        val pick = bestPick(listOf(row("a", 3, 800.0), row("b", 3, 300.0), row("c", 4, 100.0), row("d", 5, 50.0)))!!
+        assertEquals("b", pick.best.name)
+        assertEquals(listOf("a", "c"), pick.close.map { it.name })
+    }
+
+    @Test fun noQuickModelFallsBackAndOneModelIsNoChoice() {
+        val pick = bestPick(listOf(row("a", 1, 3000.0), row("b", 4, 1200.0)))!!
+        assertEquals("a", pick.best.name)
+        assertFalse(pick.quick)
+        assertNull(pick.slower)
+        assertNull(bestPick(listOf(row("a", 1, 300.0), row("b", null, 200.0))))
     }
 }

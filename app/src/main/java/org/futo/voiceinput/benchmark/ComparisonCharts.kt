@@ -23,7 +23,7 @@ import org.futo.voiceinput.settings.ContentCard
 internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: Int, startup: Boolean, onStartup: (Boolean) -> Unit) {
     var metric by rememberSaveable { mutableStateOf(ResultMetric.SPEED) }
     ContentCard {
-        CardHeading("At a glance")
+        CardHeading("All measurements")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ResultMetric.entries.forEach { choice ->
                 FilterChip(metric == choice, { metric = choice }, label = { Text(choice.label) })
@@ -37,6 +37,7 @@ internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: 
             ResultMetric.SPEED -> if (startup) "Load + first recording" else "Transcription time"
             ResultMetric.ACCURACY -> "Word error rate"
             ResultMetric.MEMORY -> "Sampled peak app RAM"
+            ResultMetric.SIZE -> "Model files on this phone"
         }
         CardHeading(title)
         BodyText(when (metric) {
@@ -44,6 +45,7 @@ internal fun ComparisonOverview(rows: List<ComparisonResultSummary>, clipCount: 
                 else "Sum of each recording's already-loaded median across $clipCount ${if (clipCount == 1) "recording" else "recordings"}. Lower is faster."
             ResultMetric.ACCURACY -> "Word errors across all recordings, weighted by reference word count. Lower is better; 0% means no word errors."
             ResultMetric.MEMORY -> "Sampled peak app-process PSS, including app overhead. Lower is less RAM; this is not model allocation size."
+            ResultMetric.SIZE -> "Storage each model takes."
         })
         val sorted = rows.sortedWith(compareBy<ComparisonResultSummary> { it.value(metric, startup) == null }.thenBy { it.value(metric, startup) })
         val maximum = sorted.mapNotNull { it.value(metric, startup) }.maxOrNull() ?: 0.0

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -39,7 +40,7 @@ class ModelComparisonFlowTest {
         assertTrue(identity.getValue("memoryNotice").contains("excludes the Whistle worker"))
     }
 
-    @Test fun draftRemovalAndDownloadHandoffSurviveRecreation() {
+    @Test fun recordingsAndDownloadHandoffSurviveRecreation() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val source = File.createTempFile("comparison-flow", ".wav", context.cacheDir)
         val bytes = ByteBuffer.allocate(44 + 3200).order(ByteOrder.LITTLE_ENDIAN)
@@ -48,28 +49,31 @@ class ModelComparisonFlowTest {
             .put("data".toByteArray()).putInt(3200)
         source.writeBytes(bytes.array())
         var model: BenchmarkViewModel? = null
+        val added = mutableListOf<String>()
+        val own = { requireNotNull(model).recordings.filter { it.id in added } }
         try {
             ActivityScenario.launch<ModelComparisonActivity>(Intent(context, ModelComparisonActivity::class.java)).use { scenario ->
                 scenario.onActivity { model = ViewModelProvider(it)[BenchmarkViewModel::class.java] }
                 val state = requireNotNull(model)
                 compose.waitUntil(10000) { !state.busy }
                 repeat(2) {
+                    val before = state.recordings.map { it.id }
                     scenario.onActivity { state.import(Uri.fromFile(source), "actual spoken words") }
                     compose.waitUntil(10000) { !state.busy }
                     assertNull(state.error)
+                    added += state.recordings.map { it.id } - before.toSet()
                 }
-                val retained = state.clips.last()
-                val removed = state.clips.first()
-                scenario.onActivity { state.removeClip(removed.id) }
+                val (newest, oldest) = own()
+                assertTrue("New recordings are ticked", state.ticked.containsAll(added))
+                scenario.onActivity { state.deleteRecording(newest.id) }
                 compose.waitUntil(10000) { !state.busy }
-                assertEquals(listOf(retained), state.clips)
-                assertFalse(state.benchmark.store.audioFile(state.draftId, removed.id).exists())
-                scenario.onActivity { state.import(Uri.fromFile(source), "third recording") }
+                assertEquals(listOf(oldest), own())
+                val store = state.benchmark.store
+                assertFalse(store.audioFile(BenchmarkStore.RECORDINGS_ID, newest.id).exists())
+                scenario.onActivity { state.reference(oldest.id, "corrected words") }
                 compose.waitUntil(10000) { !state.busy }
-                assertNull(state.error)
-                assertEquals(2, state.clips.size)
-                assertNotEquals(retained.id, state.clips.last().id)
-                assertArrayEquals(FloatArray(1600), state.benchmark.store.readAudio(state.draftId, retained), 0f)
+                assertEquals("corrected words", store.recordings().first { it.id == oldest.id }.reference)
+                assertArrayEquals(FloatArray(1600), store.readAudio(BenchmarkStore.RECORDINGS_ID, oldest), 0f)
 
                 val completed = AtomicReference<Boolean?>(null)
                 scenario.onActivity {
@@ -83,16 +87,16 @@ class ModelComparisonFlowTest {
                 }
                 compose.waitUntil(5000) { completed.get() != null }
                 assertEquals(true, completed.get())
-                assertEquals(2, state.clips.size)
+                assertEquals(1, own().size)
                 compose.onNodeWithText("Model comparison").assertIsDisplayed()
             }
         } finally {
-            model?.let { it.benchmark.store.delete(it.draftId) }
+            model?.benchmark?.store?.let { store -> added.filter { id -> store.recordings().any { it.id == id } }.forEach(store::deleteRecording) }
             source.delete()
         }
     }
 
-    @Test fun savedComparisonShowsEachModelsTranscriptAndTiming() {
+    @Test fun savedComparisonShowsEachModelsMistakes() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val models = BenchmarkModel.all().take(2)
         val clip = BenchmarkClip("test", "original", "canonical", 16000, "hello world", "reference")
@@ -112,61 +116,48 @@ class ModelComparisonFlowTest {
                 scenario.onActivity { model = ViewModelProvider(it)[BenchmarkViewModel::class.java] }
                 compose.waitUntil(10000) { !model.busy }
                 scenario.onActivity { model.show(report) }
-                compose.onNodeWithText("Recognized: hello world").performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText("Recognized: hello word").performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText("Export JSON").performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(models[0].name).performScrollTo().performClick()
+                compose.onNodeWithText("Every word is right.").assertIsDisplayed()
+                compose.onNodeWithText(models[0].name).performClick()
+                compose.onNodeWithText(models[1].name).performScrollTo().performClick()
+                compose.onNodeWithText("hello world word").performScrollTo().assertIsDisplayed()
+                compose.onNodeWithContentDescription("hello (heard word, you said world)").assertExists()
                 assertTrue(store.markdown(store.load(report.runId)).contains("hello word"))
             }
         } finally { store.delete(report.runId) }
     }
 
-    @Test fun completedRecordingsCanBeReusedWithoutChangingPriorResults() {
+    @Test fun oneRecordingIsReusedForAnotherComparisonAndOutlivesTheResults() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = BenchmarkStore(File(context.filesDir, "model-benchmarks"))
-        val source = BenchmarkReport(status = "completed", clips = emptyList(), selectedModelIds = listOf("whistle"), installedBefore = emptyList())
-        val original = File(store.directory(source.runId), "reuse.original").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val samples = floatArrayOf(-0.5f, 0f, 0.5f)
-        val clip = BenchmarkClip("reuse", BenchmarkStore.hashFile(original), store.saveAudio(source.runId, "reuse", samples),
+        // As an older version stored it: inside the comparison.
+        val source = BenchmarkReport(clips = emptyList(), selectedModelIds = listOf("whistle"), installedBefore = emptyList())
+        val clip = BenchmarkClip("clip-reuse-test", "source", store.saveAudio(source.runId, "clip-reuse-test", samples),
             samples.size, "Saved spoken words", "reference", language = "fr")
-        val completed = source.copy(clips = listOf(clip), cases = mutableListOf(BenchmarkCaseResult("whistle", status = "completed")))
-        store.save(completed)
-        var newId: String? = null
+        store.originalFile(source.runId, clip.id).writeBytes(byteArrayOf(1, 2, 3))
+        store.save(source.copy(status = "completed", clips = listOf(clip), cases = mutableListOf(BenchmarkCaseResult("whistle", status = "completed"))))
         try {
             ActivityScenario.launch<ModelComparisonActivity>(Intent(context, ModelComparisonActivity::class.java)).use { scenario ->
                 lateinit var model: BenchmarkViewModel
                 scenario.onActivity { model = ViewModelProvider(it)[BenchmarkViewModel::class.java] }
-                compose.waitUntil(10000) { !model.busy }
+                compose.waitUntil(30000) { !model.busy }
+                assertTrue(model.recordings.any { it.id == clip.id })
                 scenario.onActivity { model.show(store.load(source.runId)) }
-                val directoriesBefore = store.root.listFiles()!!.map { it.name }.toSet()
-                original.writeBytes(byteArrayOf(9))
-                scenario.onActivity { model.reuseRecordings() }
-                compose.waitUntil(10000) { !model.busy }
-                assertNotNull(model.error)
-                assertEquals(source.runId, model.report!!.runId)
-                assertEquals(directoriesBefore, store.root.listFiles()!!.map { it.name }.toSet())
-                original.writeBytes(byteArrayOf(1, 2, 3))
-                compose.onNodeWithText("Compare these recordings again").performScrollTo().performClick()
-                compose.waitUntil(10000) { !model.busy }
-                assertNull(model.error)
+                compose.onNodeWithText("Try other models, same recording").performScrollTo().performClick()
+                compose.onNodeWithText("Pick models").assertIsDisplayed()
                 assertNull(model.report)
-                assertNotEquals(source.runId, model.draftId)
-                newId = model.draftId
-                assertEquals(listOf(clip), model.clips)
                 assertEquals("fr", model.language)
-                assertEquals(setOf("whistle"), model.selected)
-                assertArrayEquals(samples, store.readAudio(model.draftId, clip), 0f)
-                assertArrayEquals(original.readBytes(), File(store.directory(model.draftId), "reuse.original").readBytes())
-                assertEquals("completed", store.load(source.runId).cases.single().status)
-                assertEquals("prepared", store.load(model.draftId).status)
-                // Each comparison owns its audio, so deleting old results cannot break a reused draft.
-                store.delete(source.runId)
-                assertArrayEquals(samples, store.readAudio(model.draftId, clip), 0f)
-                scenario.recreate()
-                assertEquals(listOf(clip), store.load(model.draftId).clips)
+                assertEquals(listOf(clip.id), model.clips.map { it.id })
+                scenario.onActivity { model.deleteReport(store.load(source.runId)) }
+                compose.waitUntil(10000) { !model.busy }
+                assertFalse(File(store.root, source.runId).exists())
+                assertArrayEquals(samples, store.readAudio(BenchmarkStore.RECORDINGS_ID, model.clips.single()), 0f)
+                assertArrayEquals(byteArrayOf(1, 2, 3), store.originalFile(BenchmarkStore.RECORDINGS_ID, clip.id).readBytes())
             }
         } finally {
             if (File(store.root, source.runId).exists()) store.delete(source.runId)
-            newId?.let { store.delete(it) }
+            if (store.recordings().any { it.id == clip.id }) store.deleteRecording(clip.id)
         }
     }
 }

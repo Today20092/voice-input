@@ -44,4 +44,47 @@ class BenchmarkPersistenceTest {
         val report = BenchmarkReport(clips = listOf(clip), selectedModelIds = emptyList(), installedBefore = emptyList())
         assertTrue(BenchmarkStore(temporary.root).markdown(report).contains("````\n$words\n````"))
     }
+
+    private fun BenchmarkStore.runWith(id: String, samples: FloatArray, createdAtMs: Long, cases: MutableList<BenchmarkCaseResult>): BenchmarkReport {
+        val run = BenchmarkReport(createdAtMs = createdAtMs, clips = emptyList(), selectedModelIds = listOf("one"), installedBefore = emptyList(), cases = cases)
+        originalFile(run.runId, id).writeBytes(byteArrayOf(1, 2, 3))
+        return run.copy(clips = listOf(BenchmarkClip(id, "source", saveAudio(run.runId, id, samples), samples.size, "hello $id", "reference")),
+            status = if (cases.isEmpty()) "prepared" else "completed").also(::save)
+    }
+
+    @Test fun earlierRecordingsMoveToTheKeptOnesAndOutliveTheirResults() {
+        val store = BenchmarkStore(temporary.root)
+        val samples = floatArrayOf(0.25f, -0.5f)
+        val finished = store.runWith("clip-a", samples, 10, mutableListOf(BenchmarkCaseResult("one", status = "completed")))
+        val copy = store.runWith("clip-b", samples, 20, mutableListOf(BenchmarkCaseResult("one", status = "completed")))
+        val draft = store.runWith("clip-c", floatArrayOf(1f), 30, mutableListOf())
+        val usb = store.runWith("01-everyday", floatArrayOf(0.5f), 40, mutableListOf())
+        repeat(2) { store.adoptRecordings() }
+        assertEquals("the same sound is kept once, newest first", listOf("clip-c", "clip-b"), store.recordings().map { it.id })
+        assertEquals(listOf(30L, 20L), store.recordings().map { it.createdAtMs })
+        assertEquals(setOf(finished.runId, copy.runId, usb.runId), store.reports().map { it.runId }.toSet())
+        assertFalse(store.audioFile(finished.runId, "clip-a").exists())
+        assertTrue(store.audioFile(usb.runId, "01-everyday").exists())
+        assertArrayEquals(samples, store.inputAudio(finished.runId, finished.clips.single()), 0f)
+        assertArrayEquals(floatArrayOf(0.5f), store.inputAudio(usb.runId, usb.clips.single()), 0f)
+        store.delete(copy.runId)
+        assertArrayEquals(samples, store.inputAudio(finished.runId, finished.clips.single()), 0f)
+        assertArrayEquals(byteArrayOf(1, 2, 3), store.originalFile(BenchmarkStore.RECORDINGS_ID, "clip-b").readBytes())
+        store.deleteRecording("clip-b")
+        assertEquals(listOf("clip-c"), store.recordings().map { it.id })
+        assertFalse(store.originalFile(BenchmarkStore.RECORDINGS_ID, "clip-b").exists())
+        try { store.inputAudio(finished.runId, finished.clips.single()); fail("Deleted audio accepted") } catch (_: IllegalStateException) { }
+    }
+
+    @Test fun damagedAudioAndADamagedListAreNeverOverwritten() {
+        val store = BenchmarkStore(temporary.root)
+        val run = store.runWith("clip-a", floatArrayOf(0.25f), 10, mutableListOf())
+        store.audioFile(run.runId, "clip-a").writeBytes(ByteArray(4))
+        store.adoptRecordings()
+        assertTrue(store.recordings().isEmpty())
+        assertTrue(store.audioFile(run.runId, "clip-a").exists())
+        val list = java.io.File(store.directory(BenchmarkStore.RECORDINGS_ID), "report.json").apply { writeText("{") }
+        assertTrue(runCatching { store.adoptRecordings() }.isFailure)
+        assertEquals("{", list.readText())
+    }
 }

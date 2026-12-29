@@ -19,6 +19,20 @@ class BenchmarkScoringTest {
         listOf(null, "", "?!").forEach { assertNotNull(BenchmarkScoring.score(it, "hello").unavailable) }
         assertTrue(BenchmarkScoring.score("hello", "hello one two three").words!!.rate > 1)
     }
+    @Test fun wordPairsMarkEveryScoredMistakeInTheOriginalSpelling() {
+        fun text(said: String, heard: String) = BenchmarkScoring.compareWords(said, heard).joinToString(" ") {
+            if (it.same) it.heard!! else "[${it.said.orEmpty()}|${it.heard.orEmpty()}]"
+        }
+        assertEquals("Leave it [inside|beside] the front door.", text("leave it inside the front door", "Leave it beside the front door."))
+        assertEquals("[um|] hello", text("um hello", "hello"))
+        assertEquals("hello [|big] world", text("hello world", "hello big world"))
+        assertEquals("twenty four", text("twenty-four", "twenty four"))
+        assertEquals("[one|] [two|]", text("one two", " "))
+        for ((said, heard) in listOf("a b c d e" to "b c x e f", "I'm late - sorry!" to "im so late", "one two three" to "three two one")) {
+            val score = BenchmarkScoring.score(said, heard).words!!
+            assertEquals(score.substitutions + score.deletions + score.insertions, BenchmarkScoring.compareWords(said, heard).count { !it.same })
+        }
+    }
     @Test fun numbersAndFillersAreNotSilentlyEquivalent() {
         assertTrue(BenchmarkScoring.score("twenty four", "24").words!!.rate > 0)
         assertEquals(1, BenchmarkScoring.score("um hello", "hello").words!!.deletions)
