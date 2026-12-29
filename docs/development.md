@@ -14,16 +14,18 @@ For code changes, read [AGENTS.md](../AGENTS.md), link the relevant GitHub issue
 
 ## Git workflow
 
-- `development` is the working and integration branch. Use it for new changes and external pull requests. For one task at a time, commit directly there and push useful checkpoints to `origin/development` as a backup.
-- `master` is the reviewed release-source branch and remains the GitHub default. This repository uses the name `master` for the owner's main branch.
-- For parallel work, create temporary `codex/<scope>` branches/worktrees from current `development`. Merge finished work into `development`, then check the combined source. New changes on an old task branch need another merge before they are included.
-- Fetch before synchronization. Use `git pull --ff-only` when the branch has not diverged. Inspect divergent commits and merge deliberately; preserve existing work.
-- Promote a tested batch through a `development` → `master` pull request. Use a merge commit to preserve ancestry. Record the source commit, CI run and remaining device checks. Merge any `master`-only fixes or release metadata back into `development` before the next batch.
-- Remove temporary branches/worktrees after their work and required artifacts are retained. Preserve uncommitted files and unrelated active work. Historical branch tips can be retained as `archive/<branch>` tags; those tags do not publish a release.
+Main-only: one task = one branch = one pull request into `master` (this repository's name for the main branch). There is no `development` integration branch; it was fully merged into `master` on 2026-12-29 and is retired. If any doc or old branch says to start from `development`, it is stale: base on `origin/master`.
 
-Before promotion, run affected unit tests and lint using the commands below. The release workflow also runs standalone release unit tests, lint, Android-test compilation and signed APK/package checks. Benchmark changes under `tools/s1_speculation/` additionally use the manually dispatched `s1-speculation-proof.yml` workflow on the development ref. Android-test compilation does not replace device testing.
+1. **Worktree.** Work in a T3-managed worktree based on current `origin/master` (`git fetch` first). A thread on the main checkout moves itself with `t3_worktree_handoff` before editing. Without host tools: `git worktree add -b <type>/<scope> <path> origin/master`, then `git submodule update --init --recursive`.
+2. **Commit, never stash.** The stash is shared by every worktree; commit work in progress instead.
+3. **Finish with a PR, unasked.** Every code task ends with a commit and a PR to `master`, titled as a Conventional Commit (`feat: …`, `fix: …`). Opening a PR is safe.
+4. **Checks.** CI does not run on pull requests; run the affected unit tests and lint locally (commands below) and list them in the PR. Device checks are reported as run or not run.
+5. **Merge on request.** Merge only when the owner asks, with squash merge (the PR title becomes the commit). Release PRs and tags always wait for the owner. Advance a local `master` with `git pull --ff-only`; never rewrite pushed history.
+6. **Release triggers.** A push to `master` runs [release-apk.yml](../.github/workflows/release-apk.yml) (build and CI artifacts) and [publish-model-catalog.yml](../.github/workflows/publish-model-catalog.yml). APKs publish only on `v*` tags or a manual dispatch with `beta_tag`. Before a release, check `gh release list` and `gh run list --workflow release-apk.yml`: a draft or running release belongs to another thread.
+7. **Repository controls.** `master` is protected against force pushes and deletion and requires a pull request. Only squash merges are allowed, titled by the PR, and head branches are deleted on merge. No required status check exists because CI has no pull-request trigger, so auto-merge stays off.
+8. **Cleanup.** After merge, remove the worktree through T3 (or `git worktree remove`) once no uncommitted or unmerged work remains. Historical branch tips can be kept as `archive/<branch>` tags.
 
-The release workflow builds pushes to `development` and `master` and uploads CI artifacts. It publishes APKs on `v*` tag pushes or a manual dispatch with a nonempty `beta_tag`. Leave `beta_tag` empty for build-only verification. Source promotion, version changes and release publication are separate actions; follow the release requirements below when publication is requested.
+Before merging, run affected unit tests and lint using the commands below. The release workflow also runs standalone release unit tests, lint, Android-test compilation and signed APK/package checks. Benchmark changes under `tools/s1_speculation/` additionally use the manually dispatched `s1-speculation-proof.yml` workflow. Android-test compilation does not replace device testing.
 
 The [October 30 branch cleanup](branch-cleanup-2026-10-30.md) records what was recovered from retired branches.
 
@@ -104,11 +106,11 @@ Release CI takes the public key from the `MODEL_CATALOG_PUBLIC_KEY` secret, and 
    python3 tools/validate_model_catalog.py --check-urls catalog/v1/models.json
    ```
 
-4. Push the change to `development` or `master`. [`publish-model-catalog.yml`](../.github/workflows/publish-model-catalog.yml) validates and signs the catalog, then uploads `models.json` and `models.json.sig` to the `model-catalog-v1` release. It does not build an APK. Without the signing secret, or with a manual `dry_run`, it only uploads an unsigned workflow artifact.
+4. Merge the change to `master`. [`publish-model-catalog.yml`](../.github/workflows/publish-model-catalog.yml) validates and signs the catalog, then uploads `models.json` and `models.json.sig` to the `model-catalog-v1` release. It does not build an APK. Without the signing secret, or with a manual `dry_run`, it only uploads an unsigned workflow artifact.
 
 ## Releases and repository
 
-[`development`](https://github.com/Today20092/voice-input/tree/development) contains ongoing combined work; [`master`](https://github.com/Today20092/voice-input/tree/master) contains reviewed release source. Follow [the Git workflow](#git-workflow) for integration and promotion. Release tags preserve the source for published APKs. Historical downloads remain in [GitHub Releases](https://github.com/Today20092/voice-input/releases).
+[`master`](https://github.com/Today20092/voice-input/tree/master) contains the current source; follow [the Git workflow](#git-workflow). Release tags preserve the source for published APKs. Historical downloads remain in [GitHub Releases](https://github.com/Today20092/voice-input/releases).
 
 The [release workflow](../.github/workflows/release-apk.yml) builds on configured branch pushes and `v*` tags. A tag run publishes an APK; a branch run uploads an artifact. Before a new release, update the app version and add notes at `docs/releases/<tag>.md`, which the workflow selects automatically. Do not reuse an existing release tag.
 

@@ -10,13 +10,9 @@ import org.futo.voiceinput.recognition.RecognitionModelStore
 import org.futo.voiceinput.settings.MOONSHINE_MODEL_VARIANT
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.settings.getSettingBlocking
-import java.io.File
 
 fun MoonshineModelVariant.recognitionModel(): RecognitionModel =
     requireNotNull(RecognitionModelCatalog.modelFor("moonshine", id))
-
-fun Context.moonshineModelDir(variant: MoonshineModelVariant): File =
-    RecognitionModelStore(filesDir).modelDirectory(variant.recognitionModel())
 
 fun Context.isMoonshineModelDownloaded(variant: MoonshineModelVariant): Boolean {
     return RecognitionModelStore(filesDir).isInstalled(variant.recognitionModel())

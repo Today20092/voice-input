@@ -134,7 +134,7 @@ fun modelsSubtitle(): String? {
     return if (selection.runtimeId != WHISPER_MODEL_ID &&
         readiness?.isReady != true
     ) {
-        "$selected • Download required"
+        "$selected • ${missingModelStatus(readiness?.model?.localImported == true)}"
     } else if (readiness?.optionalUpgrade != null && !updateDismissed) {
         "$selected • Optional update"
     } else {
@@ -534,6 +534,8 @@ private fun catalogRefreshMessage(result: CatalogRefreshResult): String = when (
         CatalogRefreshFailureKind.SCHEMA -> "This app version cannot use the downloaded catalog."
         CatalogRefreshFailureKind.IO -> "The catalog could not be saved. Check your free storage and try again."
         CatalogRefreshFailureKind.UNAVAILABLE -> "Catalog updates are not available in this app."
+        CatalogRefreshFailureKind.ROLLBACK ->
+            "The downloaded catalog is older than the current catalog, so it was not used."
     }
 }
 

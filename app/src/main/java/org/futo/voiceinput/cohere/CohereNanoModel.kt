@@ -7,7 +7,6 @@ import org.futo.voiceinput.recognition.TranscriptionBehavior
 
 object CohereNanoModel {
     const val FILE_NAME = "cohere-transcribe-2.0-nano-Q4_K_M.gguf"
-    const val AUTO_LANGUAGE = "auto"
     private const val REVISION = "e964315c3683c5c767418452ccce0819f455ac11"
 
     val model = RecognitionModel(
@@ -32,8 +31,4 @@ object CohereNanoModel {
             sha256 = "96685bb54510d43e6cd7c729d02931a232466721cc4de3cec5d5d4f3438bcf81"
         ))
     )
-
-    /** The language to ask the model for, or null to let it choose. */
-    fun requestedLanguage(setting: String): String? =
-        if (setting == AUTO_LANGUAGE) null else setting.toCohereLanguage().id
 }

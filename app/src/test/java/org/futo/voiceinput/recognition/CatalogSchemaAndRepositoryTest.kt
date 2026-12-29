@@ -182,8 +182,14 @@ class CatalogSchemaAndRepositoryTest {
 
         assertEquals(CatalogRefreshFailureKind.SIGNATURE, failure(fetched(body, null)))
         assertEquals(CatalogRefreshFailureKind.SIGNATURE, failure(fetched(body, "forged".toByteArray())))
-        assertEquals(CatalogRefreshFailureKind.SCHEMA,
+        assertEquals(CatalogRefreshFailureKind.ROLLBACK,
             failure(fetched(catalog(json(model()), version = BUNDLED_VERSION - 1).toByteArray(), signature)))
+        assertEquals(CatalogRefreshFailureKind.SCHEMA, failure(fetched("not json".toByteArray(), signature)))
+        // An unsupported schema is reported as such, even when the catalog is also older.
+        for (version in listOf(BUNDLED_VERSION - 1, BUNDLED_VERSION + 1)) {
+            assertEquals(CatalogRefreshFailureKind.SCHEMA,
+                failure(fetched(catalog(json(model()), version = version, schema = 2).toByteArray(), signature)))
+        }
         assertEquals(CatalogRefreshFailureKind.SIZE_LIMIT,
             failure(fetched(ByteArray(CatalogValidator.MAX_CATALOG_BYTES + 1), signature)))
         assertEquals(CatalogRefreshFailureKind.NETWORK,
@@ -202,7 +208,7 @@ class CatalogSchemaAndRepositoryTest {
         repository().refresh(json(model("newest")), version = BUNDLED_VERSION + 2)
         val restarted = repository()
         for (version in listOf(BUNDLED_VERSION, BUNDLED_VERSION + 1)) {
-            assertEquals(CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SCHEMA),
+            assertEquals(CatalogRefreshResult.Failed(CatalogRefreshFailureKind.ROLLBACK),
                 restarted.refresh(json(model("stale")), version = version))
             assertEquals(BUNDLED_VERSION + 2, restarted.current.value.catalogVersion)
             assertNotNull(restarted.modelById("newest"))

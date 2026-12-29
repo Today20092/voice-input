@@ -2,6 +2,7 @@ package org.futo.voiceinput.settings.pages
 
 import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.MULTILINGUAL_MODELS
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.recognition.TranscriptionBehavior
 import org.junit.Assert.assertEquals
@@ -116,6 +117,21 @@ class ModelPresentationTest {
         assertTrue(presentation.details.contains("License/attribution: NVIDIA Open Model License"))
         assertTrue(presentation.details.contains("Version: 2026-04-25"))
         assertTrue(presentation.details.contains("Performance class: Balanced"))
+    }
+
+    @Test
+    fun missingImportedModelAsksForItsFileInsteadOfADownload() {
+        val downloadable = RecognitionModelCatalog.nemotronEnglishBalanced
+        val imported = downloadable.copy(localImported = true)
+        fun status(model: RecognitionModel, installed: Boolean, selected: Boolean) =
+            presentRecognitionModel(model, installed, selected).fields.toMap().getValue("Status")
+
+        assertEquals("Import needed", status(imported, installed = false, selected = false))
+        assertEquals("Selected • Import needed", status(imported, installed = false, selected = true))
+        assertEquals("Installed", status(imported, installed = true, selected = false))
+        assertEquals("Selected", status(imported, installed = true, selected = true))
+        assertEquals("Download required", status(downloadable, installed = false, selected = false))
+        assertEquals("Selected • Download required", status(downloadable, installed = false, selected = true))
     }
 
     @Test
