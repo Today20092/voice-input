@@ -1,5 +1,15 @@
 package org.futo.voiceinput.settings.pages
 
+import org.futo.voiceinput.settings.CardShape
+import org.futo.voiceinput.settings.ConditionalUpdate
+import org.futo.voiceinput.settings.IS_ALREADY_PAID
+import org.futo.voiceinput.settings.NavigationItem
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsDestination
+import org.futo.voiceinput.settings.SettingsSeparator
+import org.futo.voiceinput.settings.cardColor
+import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.BuildConfig
 import android.content.Intent
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
@@ -8,9 +18,7 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,11 +45,11 @@ fun CreditItem(name: String, thanksFor: String, link: String, license: String, c
     val uriHandler = LocalUriHandler.current
 
     Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = cardColor(),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp),
-        shape = RoundedCornerShape(4.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        shape = CardShape
     ) {
         ClickableText(text = buildAnnotatedString {
             val fullString =
@@ -49,7 +57,7 @@ fun CreditItem(name: String, thanksFor: String, link: String, license: String, c
 
             addStyle(
                 style = SpanStyle(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = Typography.bodyMedium.fontSize,
                     fontWeight = Typography.bodyMedium.fontWeight
                 ),
@@ -63,9 +71,9 @@ fun CreditItem(name: String, thanksFor: String, link: String, license: String, c
 
             addStyle(
                 style = SpanStyle(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    fontSize = Typography.titleLarge.fontSize,
-                    fontWeight = Typography.titleLarge.fontWeight,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = Typography.titleSmall.fontSize,
+                    fontWeight = Typography.titleSmall.fontWeight,
                     textDecoration = TextDecoration.Underline
                 ),
                 start = start,
@@ -81,7 +89,7 @@ fun CreditItem(name: String, thanksFor: String, link: String, license: String, c
             append(fullString)
         }, onClick = {
             uriHandler.openUri(link)
-        }, modifier = Modifier.padding(8.dp), style = Typography.bodyLarge)
+        }, modifier = Modifier.padding(16.dp), style = Typography.bodyLarge)
     }
 }
 
@@ -89,7 +97,28 @@ fun CreditItem(name: String, thanksFor: String, link: String, license: String, c
 @Preview
 fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostController = rememberNavController()) {
     ScrollableList {
-        ScreenTitle(title = stringResource(id = R.string.credits_title), showBack = true, navController = navController)
+        ScreenTitle(title = stringResource(R.string.about), showBack = true, navController = navController)
+
+        SettingsCard {
+            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), style = Typography.titleSmall,
+                modifier = Modifier.padding(16.dp))
+            ConditionalUpdate()
+            UnpaidNoticeCondition(showOnlyIfReminder = true) {
+                NavigationItem(
+                    title = stringResource(R.string.payment),
+                    navigate = { navController.navigate(SettingsDestination.PleasePay.route) }
+                )
+            }
+            NavigationItem(title = stringResource(R.string.view_other_dependencies), navigate = openDependencies)
+        }
+        if (useDataStore(IS_ALREADY_PAID).value) {
+            Text(
+                stringResource(R.string.thank_you_for_using_the_paid_version_of_futo_voice_input),
+                style = Typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            )
+        }
+
+        SettingsSeparator(stringResource(R.string.credits))
 
         CreditItem(
             name = "OpenAI Whisper",
@@ -236,6 +265,22 @@ fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostContr
         )
 
         CreditItem(
+            name = "Plus Jakarta Sans",
+            thanksFor = "The app's typeface; license bundled in PLUS-JAKARTA-SANS-OFL.txt",
+            link = "https://github.com/tokotype/PlusJakartaSans",
+            license = "SIL Open Font License 1.1",
+            copyright = "Copyright 2020 The Plus Jakarta Sans Project Authors"
+        )
+
+        CreditItem(
+            name = "Phosphor Icons",
+            thanksFor = stringResource(R.string.thanks_for_icon) + "; license bundled in PHOSPHOR-LICENSE.txt",
+            link = "https://github.com/phosphor-icons/core",
+            license = "MIT",
+            copyright = "Copyright (c) 2020 Phosphor Icons"
+        )
+
+        CreditItem(
             name = "Feather Icons",
             thanksFor = stringResource(R.string.thanks_for_icon),
             link = "https://github.com/feathericons/feather",
@@ -243,17 +288,10 @@ fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostContr
             copyright = "Copyright (c) 2013-2017 Cole Bemis"
         )
 
-        Button(
-            onClick = openDependencies, modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
-        ) {
-            Text(stringResource(R.string.view_other_dependencies))
-        }
         Text(
             stringResource(R.string.name_legal),
             style = Typography.bodyMedium,
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
         )
     }
 }

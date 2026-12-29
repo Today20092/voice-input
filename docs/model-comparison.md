@@ -8,7 +8,7 @@ hardware, language and speech. This feature is available in stable 1.4.7.
 
 ## Compare a few passages
 
-1. Open **Advanced settings → Model comparison** and choose the recording language.
+1. Open **Advanced → Model comparison** and choose the recording language.
 2. Choose a passage or enter your own. Tap **Record**, read it, then **Stop recording**.
    You can also **Import audio**. The passage box expands to fit the full text.
 3. Listen back and edit **Words spoken** to match the actual recording, including

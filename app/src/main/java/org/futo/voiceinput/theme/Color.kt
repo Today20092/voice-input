@@ -4,6 +4,13 @@ package org.futo.voiceinput.theme
 
 import androidx.compose.ui.graphics.Color
 
+// Default theme, in the same family as Waft.
+val Mint = Color(0xFF5FD6BF)
+val Periwinkle = Color(0xFF7F8BFF)
+val Navy = Color(0xFF0F172A)
+val NavyRaised = Color(0xFF1A2440)
+val Ice = Color(0xFFEEF4FF)
+
 // Colors from Tailwind - https://tailwindcss.com/docs/customizing-colors
 
 val Slate50 = Color(0xfff8fafc)

@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 @Preview
-fun ConditionalUpdate() {
+fun ConditionalUpdate(onlyWhenAvailable: Boolean = false) {
     val (updateInfo, _) = useDataStore(LAST_UPDATE_CHECK_RESULT)
 
     val lastUpdateResult = if(!LocalInspectionMode.current){
@@ -31,10 +31,9 @@ fun ConditionalUpdate() {
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
-    NavigationItem(
+    if (!onlyWhenAvailable) NavigationItem(
         title = if (checking) "Checking for updates…" else "Check for updates",
         subtitle = status ?: "Installed ${UpdateResult.currentVersionString()} · GitHub stable releases",
-        style = NavigationItemStyle.Misc,
         navigate = {
             if (!checking) {
                 checking = true
@@ -61,9 +60,8 @@ fun ConditionalUpdate() {
     )
     if(lastUpdateResult != null && lastUpdateResult.isNewer()) {
         NavigationItem(
-            title = "Update Available",
-            subtitle = "${UpdateResult.currentVersionString()} -> ${lastUpdateResult.nextVersionString}",
-            style = NavigationItemStyle.Misc,
+            title = "Update available",
+            subtitle = "${UpdateResult.currentVersionString()} → ${lastUpdateResult.nextVersionString}",
             navigate = {
                 context.openURI(lastUpdateResult.apkUrl)
             }

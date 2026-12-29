@@ -33,6 +33,7 @@ import org.futo.voiceinput.settings.SettingToggleDataStore
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.SettingListLazy
 import org.futo.voiceinput.settings.SettingToggleRaw
+import org.futo.voiceinput.settings.SettingsSeparator
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.ScrollableList
@@ -83,7 +84,7 @@ fun LanguagesScreen(
         val model = useSelectedModel() ?: return
         ScrollableList {
             ScreenTitle(stringResource(R.string.languages_title), showBack = true, navController = navController)
-            ScreenTitle(model.displayName)
+            SettingsSeparator(model.fullName)
             RecognitionModelLanguageOptions(model)
         }
     }

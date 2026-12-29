@@ -5,7 +5,7 @@
 
 1.4.11 starts with included **ASR4ALL Medium** for English dictation.
 Orukeet remains selectable as a separate download. Existing saved choices remain
-selected. Try **Advanced settings → Model comparison**.
+selected. Try **Advanced → Model comparison**.
 We recommend comparing two or three typical passages on your own phone before
 choosing a daily model. Speed, recognition quality and memory use depend on the
 device, language and speech. See the [comparison instructions](model-comparison.md).
@@ -13,11 +13,15 @@ device, language and speech. See the [comparison instructions](model-comparison.
 See the [bundled-model change and current S25 checks](testing/asr4all-bundled-default-2026-10-30.md)
 for the offline default, migration behavior and measured comparison.
 
-## Model Options screenshots
+## Choose a model in the app
 
-The current interface shows the selected model and expandable model families.
-Open a family to see variants, language coverage, download and unpacked model
-sizes. Details link to model information and the package used by the app.
+**Speech model** shows the model in use, then asks which language you speak and
+lists the models that know it. Each row says when the text appears, the download
+size, and one to three bars for how hard the phone works. Tap a row to download or
+use a model. The info button shows languages, licence, links, unpacked size and
+the delete button.
+
+The screenshot shows the 1.4.7 layout with expandable model families:
 
 <img src="screenshots/v1.4.7/models-overview.png" alt="Expandable model families with Orukeet selected" width="280">
 
@@ -174,7 +178,7 @@ cadence, keyboard behavior, sustained heat and battery use require that check.
 
 Whistle adds a 16.9 MB final-only model for English, German, French, Spanish,
 Italian, Dutch and Polish, with automatic language detection. Download it from
-Model Options, then select it. ASR4ALL Medium is included by default.
+**Speech model**, then select it. ASR4ALL Medium is included by default.
 
 The app uses revision-pinned, SHA-256-checked [Cactus Whistle weights](https://huggingface.co/Cactus-Compute/whistle)
 and an unmodified [Needle ARM64 runtime](https://huggingface.co/Cactus-Compute/needle3),
@@ -194,15 +198,14 @@ cold model load; the publisher's desktop timings do not measure this app.
 ### Cohere Transcribe 2.0 Nano experimental option
 
 Nano returns text after Stop. English is selected at first; pick another of the 14
-languages, or Auto-detect, below the model in **Model Options** or in
-**Languages**. With Auto-detect, S1-mini cleanup is skipped because the app does
+languages, or Auto-detect, under **Speech model → Recognition language**. With Auto-detect, S1-mini cleanup is skipped because the app does
 not know whether the text is English. It runs on the phone's processor through
 [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp).
 
 ### TinyASR experimental option
 
 Each TinyASR download covers one group of languages. If it has more than one,
-choose the language below the model in **Model Options** or in **Languages**.
+choose the language under **Speech model → Recognition language**.
 If you switch to a download without your saved language, the app uses the first
 language of that download. TinyASR publishes more language groups and live
 recognition; this app has four groups and final text only.
@@ -237,15 +240,15 @@ Models download separately into app-private storage. The normal APK does not bun
 
 ### Refreshable catalog and local GGUF import
 
-Open **Model Options → Model catalog** to manage updates and local files:
+Go to the end of **Speech model** to manage updates and local files:
 
 - **Check for new models** fetches the signed
   [model-catalog-v1](https://github.com/Today20092/voice-input/releases/tag/model-catalog-v1)
   prerelease over HTTPS and verifies its ECDSA P-256 signature before applying
   new or updated entries. Unsigned, tampered, or older catalogs are rejected.
-- **Reset to built-in catalog** clears the cached remote catalog and returns to
+- **Go back to the built-in list** clears the cached remote catalog and returns to
   the bundled baseline while keeping installed models.
-- **Import local GGUF model** probes a local `transcribe.cpp` `.gguf` file and
+- **Import a model file** probes a local `transcribe.cpp` `.gguf` file and
   adds it to your model list. Unsupported or invalid files are rejected without
   changing your existing models.
 

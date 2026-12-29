@@ -259,11 +259,34 @@ val PARAKEET_USE_VAD = SettingsKey(booleanPreferencesKey("parakeet_use_vad"), tr
 
 enum class EndOfSpeechProfile(
     val id: String,
-    val silenceFrames: Int
+    val silenceFrames: Int,
+    /** [silenceFrames] as the number shown to the user. */
+    val seconds: Int
 ) {
-    Fast("fast", 33),
-    Balanced("balanced", 66),
-    Patient("patient", 100)
+    Fast("fast", 33, 1),
+    Balanced("balanced", 66, 2),
+    Patient("patient", 100, 3)
+}
+
+/** The silence that ends a recording, or null when only the user ends it. Parakeet has its own extra switch. */
+fun autoStop(vadEnabled: Boolean, parakeetSelected: Boolean, parakeetVad: Boolean, profile: String): EndOfSpeechProfile? =
+    profile.toEndOfSpeechProfile().takeIf { vadEnabled && (!parakeetSelected || parakeetVad) }
+
+@Composable
+fun useAutoStop(): EndOfSpeechProfile? = autoStop(
+    useDataStore(IS_VAD_ENABLED).value, isParakeetSelected(),
+    useDataStore(PARAKEET_USE_VAD).value, useDataStore(END_OF_SPEECH_PROFILE).value
+)
+
+/** Turning auto-stop off keeps the last chosen silence. Choosing one turns it on for every model. */
+suspend fun Context.setAutoStop(profile: EndOfSpeechProfile?) {
+    dataStore.edit {
+        it[IS_VAD_ENABLED.key] = profile != null
+        if (profile != null) {
+            it[PARAKEET_USE_VAD.key] = true
+            it[END_OF_SPEECH_PROFILE.key] = profile.id
+        }
+    }
 }
 
 fun String.toEndOfSpeechProfile(): EndOfSpeechProfile {

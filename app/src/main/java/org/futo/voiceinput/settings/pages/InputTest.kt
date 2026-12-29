@@ -1,15 +1,15 @@
 package org.futo.voiceinput.settings.pages
 
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsDestination
+import org.futo.voiceinput.settings.SettingsSeparator
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -30,10 +30,8 @@ import androidx.navigation.compose.rememberNavController
 import org.futo.voiceinput.R
 import org.futo.voiceinput.settings.FORCE_SHOW_NOTICE
 import org.futo.voiceinput.settings.NavigationItem
-import org.futo.voiceinput.settings.NavigationItemStyle
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
-import org.futo.voiceinput.settings.SettingItem
 import org.futo.voiceinput.settings.SettingsActivity
 import org.futo.voiceinput.settings.openImeOptions
 import org.futo.voiceinput.settings.setSetting
@@ -64,7 +62,7 @@ fun TestScreen(
     }
 
     ScrollableList {
-        ScreenTitle(title = stringResource(R.string.input_testing), showBack = true, navController = navController)
+        ScreenTitle(title = stringResource(R.string.home_try), showBack = true, navController = navController)
         TextField(
             value = text,
             onValueChange = { text = it },
@@ -95,18 +93,18 @@ fun TestScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         SettingsSeparator(stringResource(R.string.having_trouble))
-        SettingItem(
-            title = stringResource(R.string.open_input_method_settings),
-            subtitle = stringResource(R.string.wrong_voice_input_text),
-            onClick = { openImeOptions(context) }
-        ) {
-            Icon(Icons.Default.ArrowForward, contentDescription = stringResource(R.string.go))
+        SettingsCard {
+            NavigationItem(
+                title = stringResource(R.string.open_input_method_settings),
+                subtitle = stringResource(R.string.wrong_voice_input_text),
+                navigate = { openImeOptions(context) },
+                icon = painterResource(R.drawable.ph_keyboard)
+            )
+            NavigationItem(
+                title = stringResource(R.string.help),
+                navigate = { navController.navigate(SettingsDestination.Help.route) },
+                icon = painterResource(R.drawable.ph_question)
+            )
         }
-        NavigationItem(
-            title = stringResource(R.string.help),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate("help") },
-            icon = painterResource(R.drawable.help_circle)
-        )
     }
 }

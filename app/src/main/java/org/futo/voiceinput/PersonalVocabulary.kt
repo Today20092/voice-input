@@ -1,12 +1,17 @@
 package org.futo.voiceinput
 
 object PersonalVocabulary {
+    /** How many entries [vocabulary] holds. */
+    fun count(vocabulary: String): Int = entries(vocabulary).size
+
+    private fun entries(vocabulary: String): List<String> = vocabulary.split(ENTRY_SEPARATOR)
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+
     fun apply(text: String, vocabulary: String): String {
         if (text.isBlank() || vocabulary.isBlank()) return text
 
-        val entries = vocabulary.split(ENTRY_SEPARATOR)
-            .map(String::trim)
-            .filter(String::isNotEmpty)
+        val entries = entries(vocabulary)
         val preferredTerms = entries.map { normalize(it.substringAfter("=>").trim()) }.toSet()
         var corrected = text
 

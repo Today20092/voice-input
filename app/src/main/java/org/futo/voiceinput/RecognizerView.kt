@@ -161,6 +161,7 @@ fun InnerRecognize(
         text,
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
+        style = Typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface
     )
 }

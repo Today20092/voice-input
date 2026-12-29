@@ -47,7 +47,6 @@ import org.futo.voiceinput.isUsingTfliteLegacy
 import org.futo.voiceinput.settings.IS_ALREADY_PAID
 import org.futo.voiceinput.settings.MODELS_MIGRATED
 import org.futo.voiceinput.settings.NavigationItem
-import org.futo.voiceinput.settings.NavigationItemStyle
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.useDataStore
@@ -70,7 +69,6 @@ fun ConditionalModelUpdate() {
     if(NeedsMigration()) {
         NavigationItem(
             title = stringResource(R.string.model_update),
-            style = NavigationItemStyle.Misc,
             subtitle = stringResource(R.string.update_requires_your_attention),
             navigate = {
                 val intent = Intent(context, MigrationActivity::class.java)

@@ -1,17 +1,26 @@
 package org.futo.voiceinput.settings.pages
 
+import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +43,34 @@ import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun RetentionChoices(hours: Int, enabled: Boolean, onSelect: (Int) -> Unit, onOther: () -> Unit) {
+    val presets = listOf(24 to R.string.audio_history_1_day, 72 to R.string.audio_history_3_days,
+        168 to R.string.audio_history_1_week)
+    val custom = presets.none { it.first == hours }
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        presets.forEach { (value, label) ->
+            FilterChip(selected = hours == value, enabled = enabled, shape = CircleShape,
+                onClick = { if (hours != value) onSelect(value) }, label = { Text(stringResource(label)) })
+        }
+        FilterChip(selected = custom, enabled = enabled, shape = CircleShape, onClick = onOther, label = {
+            Text(if (custom) stringResource(R.string.audio_history_other_hours, hours)
+                else stringResource(R.string.audio_history_other))
+        })
+    }
+}
+
+@Composable
+private fun HistoryButton(@StringRes label: Int, @DrawableRes icon: Int, primary: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = if (primary) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(label))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 fun AudioHistoryScreen(navController: NavHostController) {
     val context = LocalContext.current
     val store = remember(context) { context.audioHistory() }
@@ -41,7 +78,10 @@ fun AudioHistoryScreen(navController: NavHostController) {
     val lifecycleScope = LocalLifecycleOwner.current.lifecycleScope
     val clipboard = LocalClipboardManager.current
     val retention = useDataStore(AUDIO_HISTORY_RETENTION_HOURS)
-    var hours by remember { mutableStateOf(retention.value.toString()) }
+    // The text in the "Other" dialog, or null while it is closed.
+    var customHours by remember { mutableStateOf<String?>(null) }
+    // A shorter time that would delete saved recordings, waiting for the user's answer.
+    var confirmHours by remember { mutableStateOf<Int?>(null) }
     var entries by remember { mutableStateOf<List<AudioHistoryStore.Entry>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -54,9 +94,22 @@ fun AudioHistoryScreen(navController: NavHostController) {
     var clearResult by remember { mutableStateOf<AudioHistoryStore.ClearResult?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
-    val requestedHours = hours.toIntOrNull()?.takeIf { it in 1..720 }
 
-    LaunchedEffect(retention.value) { hours = retention.value.toString() }
+    fun saveRetention(hours: Int) {
+        scope.launch {
+            try {
+                context.setSetting(AUDIO_HISTORY_RETENTION_HOURS, hours)
+                revision++
+            } catch (failure: CancellationException) { throw failure
+            } catch (failure: Exception) { error = context.getString(R.string.audio_history_save_failed) }
+        }
+    }
+
+    fun requestRetention(hours: Int) {
+        val cutoff = System.currentTimeMillis() - hours * 3_600_000L
+        if (entries.any { it.createdAt < cutoff }) confirmHours = hours else saveRetention(hours)
+    }
+
     LaunchedEffect(retention.value, revision, selected) {
         transcript = null
         reading = true
@@ -80,36 +133,20 @@ fun AudioHistoryScreen(navController: NavHostController) {
     SettingListLazy {
         item {
             ScreenTitle(stringResource(R.string.audio_history), true, navController)
-            SettingToggleDataStore(stringResource(R.string.audio_history_save), AUDIO_HISTORY_ENABLED,
-                subtitle = stringResource(R.string.audio_history_private))
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.audio_history_retention_info),
+            SettingsCard {
+                SettingToggleDataStore(stringResource(R.string.audio_history_save), AUDIO_HISTORY_ENABLED,
+                    subtitle = stringResource(R.string.audio_history_private),
+                    icon = { RowIcon(painterResource(R.drawable.ph_history)) })
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(stringResource(R.string.audio_history_keep), style = MaterialTheme.typography.titleSmall)
+                    RetentionChoices(retention.value, enabled = running == null,
+                        onSelect = ::requestRetention, onOther = { customHours = retention.value.toString() })
+                }
+            }
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!loaded || clearing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (loaded && entries.isEmpty()) Text(stringResource(R.string.audio_history_empty),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(value = hours, onValueChange = { hours = it },
-                    label = { Text(stringResource(R.string.audio_history_keep_hours)) },
-                    supportingText = { Text(stringResource(R.string.audio_history_hours_hint)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true, isError = requestedHours == null, modifier = Modifier.fillMaxWidth())
-                Button(enabled = requestedHours != null && requestedHours != retention.value && running == null,
-                    onClick = {
-                        scope.launch {
-                            try {
-                                context.setSetting(AUDIO_HISTORY_RETENTION_HOURS, requestedHours!!)
-                                revision++
-                            } catch (failure: CancellationException) { throw failure
-                            } catch (failure: Exception) { error = context.getString(R.string.audio_history_save_failed) }
-                        }
-                    }) { Text(stringResource(R.string.audio_history_apply)) }
-                Text(stringResource(R.string.audio_history_model_info),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (loaded && entries.isEmpty()) Text(stringResource(R.string.audio_history_empty))
-                if (entries.isNotEmpty()) TextButton(
-                    enabled = !clearing,
-                    onClick = { confirmClear = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(stringResource(R.string.audio_history_clear)) }
-                if (clearing) LinearProgressIndicator(Modifier.fillMaxWidth())
                 clearResult?.let { result ->
                     Text(stringResource(R.string.audio_history_clear_result,
                         result.deleted, result.inUse, result.failed),
@@ -117,16 +154,30 @@ fun AudioHistoryScreen(navController: NavHostController) {
                 }
                 if (selected == null) error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
+            if (entries.isNotEmpty()) Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.audio_history_recordings), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).semantics { heading() })
+                TextButton(
+                    enabled = !clearing,
+                    onClick = { confirmClear = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text(stringResource(R.string.audio_history_clear)) }
+            }
         }
         items(entries, key = { it.id }) { entry ->
             var previewOverflows by remember(entry.preview) { mutableStateOf(false) }
-            Card(Modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
+            val actionsEnabled = !entry.busy && running == null && !clearing
+            SettingsCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(DateFormat.getDateTimeInstance().format(Date(entry.createdAt)),
-                        style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.audio_history_duration,
-                        String.format(Locale.getDefault(), "%.1f", entry.durationSeconds)),
-                        style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(R.string.audio_history_when,
+                        // "Today" and "Yesterday" for recent days, otherwise the date.
+                        DateUtils.getRelativeTimeSpanString(entry.createdAt, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS),
+                        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.createdAt)),
+                        String.format(Locale.getDefault(), "%.0f", entry.durationSeconds)),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (entry.busy || running == entry.id) Text(stringResource(
                         if (running == entry.id) R.string.audio_history_transcribing else R.string.audio_history_recording))
@@ -153,21 +204,10 @@ fun AudioHistoryScreen(navController: NavHostController) {
                             error = null
                         }) { Text(stringResource(if (selected == entry.id) R.string.audio_history_hide else R.string.audio_history_open)) }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = !entry.busy && running == null && !reading && !clearing, onClick = {
-                            selected = entry.id
-                            running = entry.id
-                            error = null
-                            scope.launch {
-                                try { transcript = context.retranscribeAudio(entry.id, lifecycleScope)
-                                } catch (failure: CancellationException) { throw failure
-                                } catch (failure: OutOfMemoryError) { error = context.getString(R.string.audio_history_memory_failed)
-                                } catch (failure: Exception) { error = context.getString(R.string.audio_history_transcribe_failed)
-                                } finally { running = null; revision++ }
-                            }
-                        }) { Text(stringResource(R.string.audio_history_retranscribe)) }
-                        TextButton(enabled = !entry.preview.isNullOrEmpty() && running == null && !clearing,
-                            onClick = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HistoryButton(R.string.audio_history_copy, R.drawable.ph_copy, primary = true,
+                                enabled = !entry.preview.isNullOrEmpty() && running == null && !clearing) {
                                 scope.launch(Dispatchers.Main) {
                                     try {
                                         val text = withContext(Dispatchers.IO) { store.transcript(entry.id) }
@@ -182,13 +222,65 @@ fun AudioHistoryScreen(navController: NavHostController) {
                                         Toast.makeText(context, R.string.audio_history_read_failed, Toast.LENGTH_SHORT).show()
                                     }
                                 }
-                            }) { Text(stringResource(R.string.audio_history_copy)) }
-                        TextButton(enabled = !entry.busy && running == null && !clearing,
-                            onClick = { deleteId = entry.id }) { Text(stringResource(R.string.audio_history_delete)) }
+                            }
+                            HistoryButton(R.string.audio_history_retranscribe, R.drawable.ph_retry, primary = false,
+                                enabled = actionsEnabled && !reading) {
+                                selected = entry.id
+                                running = entry.id
+                                error = null
+                                scope.launch {
+                                    try { transcript = context.retranscribeAudio(entry.id, lifecycleScope)
+                                    } catch (failure: CancellationException) { throw failure
+                                    } catch (failure: OutOfMemoryError) { error = context.getString(R.string.audio_history_memory_failed)
+                                    } catch (failure: Exception) { error = context.getString(R.string.audio_history_transcribe_failed)
+                                    } finally { running = null; revision++ }
+                                }
+                            }
+                        }
+                        IconButton(enabled = actionsEnabled, onClick = { deleteId = entry.id }) {
+                            Icon(painterResource(R.drawable.ph_trash),
+                                contentDescription = stringResource(R.string.audio_history_delete))
+                        }
                     }
                 }
             }
         }
+    }
+    customHours?.let { text ->
+        val requested = text.toIntOrNull()?.takeIf { it in 1..720 }
+        AlertDialog(onDismissRequest = { customHours = null },
+            title = { Text(stringResource(R.string.audio_history_keep)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(value = text, onValueChange = { customHours = it },
+                        label = { Text(stringResource(R.string.audio_history_keep_hours)) },
+                        supportingText = { Text(stringResource(R.string.audio_history_hours_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true, isError = requested == null, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.audio_history_retention_info), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            dismissButton = { TextButton(onClick = { customHours = null }) { Text(stringResource(android.R.string.cancel)) } },
+            confirmButton = {
+                TextButton(enabled = requested != null, onClick = {
+                    customHours = null
+                    requested?.let(::requestRetention)
+                }) { Text(stringResource(R.string.audio_history_apply)) }
+            })
+    }
+    confirmHours?.let { hours ->
+        AlertDialog(onDismissRequest = { confirmHours = null },
+            title = { Text(stringResource(R.string.audio_history_shorten_question)) },
+            text = { Text(stringResource(R.string.audio_history_shorten_info)) },
+            dismissButton = { TextButton(onClick = { confirmHours = null }) { Text(stringResource(android.R.string.cancel)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmHours = null
+                    saveRetention(hours)
+                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(R.string.audio_history_delete))
+                }
+            })
     }
     if (confirmClear) {
         AlertDialog(onDismissRequest = { confirmClear = false },

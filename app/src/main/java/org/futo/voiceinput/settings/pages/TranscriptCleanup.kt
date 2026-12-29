@@ -1,5 +1,9 @@
 package org.futo.voiceinput.settings.pages
 
+import androidx.compose.ui.res.stringResource
+import org.futo.voiceinput.R
+import org.futo.voiceinput.settings.CardShape
+import org.futo.voiceinput.settings.cardColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -29,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +53,7 @@ fun TranscriptCleanupScreen(navController: NavHostController = rememberNavContro
     val builtInCleanup = useSelectedModel()?.hasBuiltInCleanup == true
     val rewriteEnabled = useDataStore(S1_MINI_ENABLED).value && !builtInCleanup
     ScrollableList {
-        ScreenTitle("Transcript Cleanup", showBack = true, navController = navController)
+        ScreenTitle(stringResource(R.string.cleanup_title), showBack = true, navController = navController)
         Column(
             Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -68,11 +70,11 @@ fun TranscriptCleanupScreen(navController: NavHostController = rememberNavContro
 
 @Composable
 internal fun CleanupCard(content: @Composable ColumnScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = if (colors.surface == colors.background) lerp(colors.surface, colors.onSurface, 0.04f) else colors.surface
+        shape = CardShape,
+        color = cardColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }

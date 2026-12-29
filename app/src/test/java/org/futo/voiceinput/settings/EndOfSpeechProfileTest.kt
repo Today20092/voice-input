@@ -12,6 +12,14 @@ class EndOfSpeechProfileTest {
     }
 
     @Test
+    fun autoStopNeedsBothSwitchesOnlyForParakeet() {
+        assertEquals(EndOfSpeechProfile.Fast, autoStop(true, parakeetSelected = false, parakeetVad = false, "fast"))
+        assertEquals(null, autoStop(true, parakeetSelected = true, parakeetVad = false, "fast"))
+        assertEquals(EndOfSpeechProfile.Fast, autoStop(true, parakeetSelected = true, parakeetVad = true, "fast"))
+        assertEquals(null, autoStop(false, parakeetSelected = false, parakeetVad = true, "fast"))
+    }
+
+    @Test
     fun unknownStoredProfileFallsBackToBalanced() {
         assertEquals(EndOfSpeechProfile.Balanced, "unknown".toEndOfSpeechProfile())
     }

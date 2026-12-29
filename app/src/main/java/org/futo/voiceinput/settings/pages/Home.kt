@@ -1,22 +1,29 @@
 package org.futo.voiceinput.settings.pages
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,67 +31,139 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import org.futo.voiceinput.R
-import org.futo.voiceinput.openURI
-import org.futo.voiceinput.theme.Typography
 import org.futo.voiceinput.BuildConfig
+import org.futo.voiceinput.PersonalVocabulary
+import org.futo.voiceinput.R
 import org.futo.voiceinput.migration.ConditionalModelUpdate
+import org.futo.voiceinput.openURI
+import org.futo.voiceinput.settings.AUDIO_HISTORY_ENABLED
+import org.futo.voiceinput.settings.AUDIO_HISTORY_RETENTION_HOURS
+import org.futo.voiceinput.settings.CardShape
+import org.futo.voiceinput.settings.CleanupPicture
 import org.futo.voiceinput.settings.ConditionalUpdate
 import org.futo.voiceinput.settings.ENABLE_MULTILINGUAL
-import org.futo.voiceinput.settings.IS_ALREADY_PAID
+import org.futo.voiceinput.settings.HARPER_ENABLED
+import org.futo.voiceinput.settings.ModelPicture
 import org.futo.voiceinput.settings.NavigationItem
-import org.futo.voiceinput.settings.NavigationItemStyle
+import org.futo.voiceinput.settings.PERSONAL_DICTIONARY
+import org.futo.voiceinput.settings.S1_MINI_ENABLED
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
-import org.futo.voiceinput.settings.SettingItem
-import org.futo.voiceinput.settings.SettingsViewModel
+import org.futo.voiceinput.settings.SettingsCard
 import org.futo.voiceinput.settings.SettingsDestination
+import org.futo.voiceinput.settings.SettingsViewModel
+import org.futo.voiceinput.settings.THEME_KEY
+import org.futo.voiceinput.settings.VoiceToTextPicture
+import org.futo.voiceinput.settings.cardColor
 import org.futo.voiceinput.settings.isParakeetSelected
+import org.futo.voiceinput.settings.useAutoStop
 import org.futo.voiceinput.settings.useDataStore
-
+import org.futo.voiceinput.settings.useSelectedModel
+import org.futo.voiceinput.theme.ThemeOptions
 
 @Composable
 fun ShareFeedbackOption(title: String = stringResource(R.string.send_feedback)) {
     val context = LocalContext.current
-    val feedbackUri = "https://github.com/Today20092/voice-input/issues/new"
-
-    val color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
-    val icon = painterResource(id = R.drawable.mail)
-    SettingItem(title = title, onClick = {
-        context.openURI(feedbackUri)
-    }, icon = {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            translate(
-                left = this.size.width / 2.0f - icon.intrinsicSize.width / 2.0f,
-                top = this.size.height / 2.0f - icon.intrinsicSize.height / 2.0f
-            ) {
-                with(icon) {
-                    draw(icon.intrinsicSize, colorFilter = ColorFilter.tint(color))
-                }
-            }
-        }
-    }) {
-        Icon(Icons.Default.Send, contentDescription = null)
-    }
+    NavigationItem(
+        title = title,
+        subtitle = stringResource(R.string.send_feedback_subtitle),
+        navigate = { context.openURI("https://github.com/Today20092/voice-input/issues/new") },
+        icon = painterResource(R.drawable.ph_chat)
+    )
 }
 
 @Composable
 fun IssueTrackerOption(title: String = stringResource(R.string.issue_tracker)) {
     val context = LocalContext.current
-    val issueTrackerUri = "https://github.com/Today20092/voice-input/issues"
-
     NavigationItem(
         title = title,
-        style = NavigationItemStyle.Misc,
-        navigate = { context.openURI(issueTrackerUri) },
-        icon = painterResource(R.drawable.alert_circle)
+        navigate = { context.openURI("https://github.com/Today20092/voice-input/issues") },
+        icon = painterResource(R.drawable.ph_list)
     )
 }
 
 @Composable
-fun SettingsSeparator(text: String) {
-    Spacer(modifier = Modifier.height(16.dp))
-    Text(text, style = Typography.labelMedium, modifier = Modifier.padding(16.dp, 0.dp))
+private fun HomeHero(modelReady: Boolean, onTry: () -> Unit, onGetModel: () -> Unit) {
+    SettingsCard {
+        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            VoiceToTextPicture()
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(if (modelReady) R.string.home_ready else R.string.home_needs_model),
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
+            )
+            Text(
+                stringResource(if (modelReady) R.string.home_private else R.string.home_needs_model_body),
+                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = if (modelReady) onTry else onGetModel,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+            ) {
+                Icon(
+                    painterResource(if (modelReady) R.drawable.ph_microphone else R.drawable.ph_download),
+                    contentDescription = null, modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (modelReady) R.string.home_try else R.string.home_get_model))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTile(
+    title: String, value: String, modifier: Modifier, onClick: () -> Unit, picture: @Composable () -> Unit
+) {
+    Surface(
+        onClick = onClick, modifier = modifier, shape = CardShape,
+        color = cardColor(), contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            picture()
+            Spacer(Modifier.height(10.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun cleanupSummary(): String {
+    val basic = useDataStore(HARPER_ENABLED).value
+    val builtIn = useSelectedModel()?.hasBuiltInCleanup == true
+    val rewrite = useDataStore(S1_MINI_ENABLED).value && !builtIn
+    return stringResource(when {
+        basic && rewrite -> R.string.cleanup_summary_both
+        basic -> R.string.cleanup_summary_basic
+        rewrite -> R.string.cleanup_summary_rewrite
+        builtIn -> R.string.cleanup_summary_built_in
+        else -> R.string.summary_off
+    })
+}
+
+@Composable
+private fun recordingSummary(): String = useAutoStop()
+    ?.let { pluralStringResource(R.plurals.recording_summary_auto, it.seconds, it.seconds) }
+    ?: stringResource(R.string.recording_summary_tap)
+
+@Composable
+private fun wordsSummary(): String {
+    val count = PersonalVocabulary.count(useDataStore(PERSONAL_DICTIONARY).value)
+    return if (count == 0) stringResource(R.string.words_summary_empty)
+        else pluralStringResource(R.plurals.words_summary, count, count)
+}
+
+@Composable
+private fun historySummary(): String {
+    val hours = useDataStore(AUDIO_HISTORY_RETENTION_HOURS).value
+    return when {
+        !useDataStore(AUDIO_HISTORY_ENABLED).value -> stringResource(R.string.summary_off)
+        hours % 24 == 0 -> pluralStringResource(R.plurals.history_summary_days, hours / 24, hours / 24)
+        else -> pluralStringResource(R.plurals.history_summary_hours, hours, hours)
+    }
 }
 
 @Composable
@@ -93,157 +172,104 @@ fun HomeScreen(
     settingsViewModel: SettingsViewModel = viewModel(),
     navController: NavHostController = rememberNavController()
 ) {
-    val isAlreadyPaid = useDataStore(IS_ALREADY_PAID)
+    fun open(destination: SettingsDestination) = navController.navigate(destination.route)
     val isMultilingual = useDataStore(ENABLE_MULTILINGUAL)
-    val parakeetSelected = isParakeetSelected()
-    val multilingualSubtitle = if (!parakeetSelected && isMultilingual.value) {
-        stringResource(R.string.multilingual_enabled_english_will_be_slower)
-    } else {
-        null
-    }
+    val model = useModelSummary()
+    // Two narrow tiles cannot hold large text, so they stack.
+    val stackTiles = LocalDensity.current.fontScale > 1.3f
 
     ScrollableList {
-        Spacer(modifier = Modifier.height(24.dp))
-        ScreenTitle(stringResource(R.string.futo_voice_input_settings))
-        Text(
-            "v${BuildConfig.VERSION_NAME}",
-            style = Typography.labelSmall,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp, 4.dp),
-            textAlign = TextAlign.End
-        )
-
+        ScreenTitle(stringResource(R.string.home_title))
 
         ConditionalUnpaidNoticeWithNav(navController)
-        ConditionalUpdate()
-        ConditionalModelUpdate()
+        SettingsCard {
+            ConditionalUpdate(onlyWhenAvailable = true)
+            ConditionalModelUpdate()
+        }
 
-        SettingsSeparator(stringResource(R.string.settings_speech))
-        NavigationItem(
-            title = stringResource(R.string.model),
-            subtitle = modelsSubtitle(),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Models.route) },
-            icon = painterResource(R.drawable.cpu)
+        HomeHero(
+            modelReady = model?.needsAttention != true,
+            onTry = { open(SettingsDestination.Testing) },
+            onGetModel = { open(SettingsDestination.Models) }
         )
-        if (!parakeetSelected) {
+
+        val modelTile: @Composable (Modifier) -> Unit = { modifier ->
+            HomeTile(stringResource(R.string.model), model?.label.orEmpty(), modifier,
+                { open(SettingsDestination.Models) }) { ModelPicture() }
+        }
+        val cleanupTile: @Composable (Modifier) -> Unit = { modifier ->
+            HomeTile(stringResource(R.string.cleanup_title), cleanupSummary(), modifier,
+                { open(SettingsDestination.TranscriptCleanup) }) { CleanupPicture() }
+        }
+        if (stackTiles) Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            modelTile(Modifier.fillMaxWidth())
+            cleanupTile(Modifier.fillMaxWidth())
+        } else Row(
+            Modifier.padding(horizontal = 16.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            modelTile(Modifier.weight(1f).fillMaxHeight())
+            cleanupTile(Modifier.weight(1f).fillMaxHeight())
+        }
+        Spacer(Modifier.height(12.dp))
+
+        SettingsCard {
+            if (!isParakeetSelected()) {
+                NavigationItem(
+                    title = stringResource(R.string.languages),
+                    subtitle = if (isMultilingual.value) {
+                        stringResource(R.string.multilingual_enabled_english_will_be_slower)
+                    } else null,
+                    navigate = { open(SettingsDestination.Languages) },
+                    icon = painterResource(R.drawable.ph_translate)
+                )
+            }
             NavigationItem(
-                title = stringResource(R.string.languages),
-                subtitle = multilingualSubtitle,
-                style = NavigationItemStyle.Misc,
-                navigate = { navController.navigate(SettingsDestination.Languages.route) },
-                icon = painterResource(R.drawable.globe)
+                title = stringResource(R.string.recording_options),
+                subtitle = recordingSummary(),
+                navigate = { open(SettingsDestination.Input) },
+                icon = painterResource(R.drawable.ph_record)
             )
-        }
-
-        NavigationItem(
-            title = "Transcript Cleanup",
-            subtitle = "Basic text cleanup and optional AI rewrite",
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.TranscriptCleanup.route) },
-            icon = painterResource(R.drawable.edit)
-        )
-
-        NavigationItem(
-            title = stringResource(R.string.personal_dictionary),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.PersonalDictionary.route) },
-            icon = painterResource(R.drawable.edit)
-        )
-
-        SettingsSeparator(stringResource(R.string.settings_recording))
-        NavigationItem(
-            title = stringResource(R.string.recording_options),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Input.route) },
-            icon = painterResource(R.drawable.shift)
-        )
-
-        NavigationItem(
-            title = stringResource(R.string.audio_history),
-            subtitle = stringResource(R.string.audio_history_subtitle),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.AudioHistory.route) },
-            icon = painterResource(R.drawable.edit)
-        )
-
-        SettingsSeparator(stringResource(R.string.settings_appearance))
-        NavigationItem(
-            title = stringResource(R.string.theme),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Themes.route) },
-            icon = painterResource(R.drawable.eye)
-        )
-
-        SettingsSeparator(stringResource(R.string.settings_support))
-        /* Hidden until a compatible upstream keyboard release is verified. See GitHub issue #16.
-        NavigationItem(
-            title = stringResource(R.string.keyboard_provider_title),
-            subtitle = stringResource(R.string.keyboard_provider_intro),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.KeyboardProvider.route) },
-            icon = painterResource(R.drawable.mic_2_)
-        )
-        */
-        NavigationItem(
-            title = stringResource(R.string.diagnostics),
-            subtitle = stringResource(R.string.diagnostics_subtitle),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Diagnostics.route) },
-            icon = painterResource(R.drawable.alert_circle)
-        )
-        NavigationItem(
-            title = stringResource(R.string.test_dictation),
-            subtitle = stringResource(R.string.try_out_voice_input),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Testing.route) },
-            icon = painterResource(R.drawable.edit)
-        )
-
-        NavigationItem(
-            title = stringResource(R.string.help),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Help.route) },
-            icon = painterResource(R.drawable.help_circle)
-        )
-        ShareFeedbackOption()
-        IssueTrackerOption()
-
-        SettingsSeparator(stringResource(R.string.advanced))
-        NavigationItem(
-            title = stringResource(R.string.advanced_settings),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Advanced.route) },
-            icon = painterResource(R.drawable.code)
-        )
-
-        SettingsSeparator(stringResource(R.string.about))
-        NavigationItem(
-            title = stringResource(R.string.credits),
-            style = NavigationItemStyle.Misc,
-            navigate = { navController.navigate(SettingsDestination.Credits.route) },
-            icon = painterResource(R.drawable.users)
-        )
-        UnpaidNoticeCondition(showOnlyIfReminder = true) {
             NavigationItem(
-                title = stringResource(R.string.payment),
-                style = NavigationItemStyle.Misc,
-                navigate = { navController.navigate(SettingsDestination.PleasePay.route) },
-                icon = painterResource(R.drawable.dollar_sign)
+                title = stringResource(R.string.personal_dictionary),
+                subtitle = wordsSummary(),
+                navigate = { open(SettingsDestination.PersonalDictionary) },
+                icon = painterResource(R.drawable.ph_words)
+            )
+            NavigationItem(
+                title = stringResource(R.string.audio_history),
+                subtitle = historySummary(),
+                navigate = { open(SettingsDestination.AudioHistory) },
+                icon = painterResource(R.drawable.ph_history)
+            )
+            NavigationItem(
+                title = stringResource(R.string.theme),
+                subtitle = ThemeOptions[useDataStore(THEME_KEY).value]?.let { stringResource(it.name) },
+                navigate = { open(SettingsDestination.Themes) },
+                icon = painterResource(R.drawable.ph_palette)
             )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
-
-        if (isAlreadyPaid.value) {
-            Text(
-                stringResource(R.string.thank_you_for_using_the_paid_version_of_futo_voice_input),
-                style = Typography.bodyMedium,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
+        /* The FUTO Keyboard provider page stays hidden until a compatible upstream keyboard release
+           is verified. See GitHub issue #16. */
+        SettingsCard {
+            NavigationItem(
+                title = stringResource(R.string.help),
+                navigate = { open(SettingsDestination.Help) },
+                icon = painterResource(R.drawable.ph_question)
+            )
+            NavigationItem(
+                title = stringResource(R.string.advanced),
+                navigate = { open(SettingsDestination.Advanced) },
+                icon = painterResource(R.drawable.ph_gear)
+            )
+            NavigationItem(
+                title = stringResource(R.string.about),
+                value = BuildConfig.VERSION_NAME,
+                navigate = { open(SettingsDestination.Credits) },
+                icon = painterResource(R.drawable.ph_info)
             )
         }
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(20.dp))
     }
 }

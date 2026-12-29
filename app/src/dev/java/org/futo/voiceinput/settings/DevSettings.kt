@@ -21,7 +21,6 @@ import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.downloader.DownloadActivity
 import org.futo.voiceinput.payments.PRODUCT_ID
 import org.futo.voiceinput.payments.PlayBilling
-import org.futo.voiceinput.settings.pages.SettingsSeparator
 import org.futo.voiceinput.settings.pages.TRIAL_PERIOD_DAYS
 
 @Composable

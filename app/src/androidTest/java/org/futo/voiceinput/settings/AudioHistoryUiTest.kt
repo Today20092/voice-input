@@ -68,12 +68,18 @@ class AudioHistoryUiTest(private val dark: Boolean, private val large: Boolean) 
         return compose.onNodeWithText(label(id)).assertIsDisplayed()
     }
 
+    private fun deleteButton(): SemanticsNodeInteraction {
+        val icon = hasContentDescription(label(R.string.audio_history_delete))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasAnyDescendant(icon))
+        return compose.onNode(icon).assertIsDisplayed()
+    }
+
     @Test fun shortTranscriptHasDirectActionsWithoutExpansion() {
         show("Please call me tomorrow.")
         compose.onNodeWithText(label(R.string.audio_history_open)).assertDoesNotExist()
         scrollTo(R.string.audio_history_copy).assertIsEnabled().performClick()
         assertClipboard("Please call me tomorrow.")
-        scrollTo(R.string.audio_history_delete).performClick()
+        deleteButton().performClick()
         compose.onNodeWithText(label(R.string.audio_history_delete_question)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(android.R.string.cancel)).performClick()
         assertEquals(1, compose.activity.audioHistory().entries().count { it.id in ids })
@@ -90,7 +96,7 @@ class AudioHistoryUiTest(private val dark: Boolean, private val large: Boolean) 
         screenshot("expanded")
         scrollTo(R.string.audio_history_hide).performClick()
         scrollTo(R.string.audio_history_open).assertIsEnabled()
-        scrollTo(R.string.audio_history_delete).assertIsEnabled()
+        deleteButton().assertIsEnabled()
         screenshot("collapsed")
     }
 
@@ -105,7 +111,7 @@ class AudioHistoryUiTest(private val dark: Boolean, private val large: Boolean) 
         scrollTo(R.string.audio_history_no_text)
         compose.onNodeWithText(label(R.string.audio_history_open)).assertDoesNotExist()
         scrollTo(R.string.audio_history_copy).assertIsNotEnabled()
-        scrollTo(R.string.audio_history_delete).assertIsEnabled()
+        deleteButton().assertIsEnabled()
         screenshot("no-transcript")
     }
 

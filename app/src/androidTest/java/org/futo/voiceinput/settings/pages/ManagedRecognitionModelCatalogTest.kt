@@ -10,16 +10,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -84,34 +83,29 @@ class ManagedRecognitionModelCatalogTest {
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
-                .fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("I speak").fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     private fun openDetails(title: String) {
-        compose.onNode(hasText("Details") and hasAnyAncestor(hasText(title)))
-            .performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Details about $title").performScrollTo().performClick()
     }
 
-    private fun toggleFamily(family: String) {
-        compose.onNode(hasText(family) and
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
-            .performScrollTo().performClick()
-    }
+    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+
+    private fun savedBackend() = runBlocking { appContext.dataStore.data.first()[SPEECH_BACKEND.key] }
 
     @Test
-    fun asr4allFamilyShowsAllThreeChoicesWithoutChangingSelection() {
+    fun englishModelsAreListedWithoutChangingSelection() {
         showCatalog()
-        toggleFamily("ASR4ALL")
-        org.futo.voiceinput.asr4all.Asr4allModels.models.forEach {
+        org.futo.voiceinput.asr4all.Asr4allModels.models.filterNot { it.displayName.endsWith("Spanish") }.forEach {
             compose.onNodeWithText(it.displayName).assertExists()
         }
-        assertEquals("orukeet", runBlocking { appContext.dataStore.data.first()[SPEECH_BACKEND.key] })
         openDetails("ASR4ALL Medium")
         compose.onNodeWithText("Shows English text as you speak. Adds punctuation, capital letters, and small corrections.",
             substring = true)
             .assertIsDisplayed()
+        assertEquals("orukeet", savedBackend())
         android.os.SystemClock.sleep(500) // Let the platform dialog animation finish before capture.
         File(appContext.filesDir, "asr4all-details.png").outputStream().use {
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
@@ -120,27 +114,29 @@ class ManagedRecognitionModelCatalogTest {
     }
 
     @Test
-    fun selectedFamilyStartsOpenAndCanCollapseWithoutChangingSelection() {
+    fun selectedModelStaysInTheShortListAndTheRestIsOneTapAway() {
         showCatalog()
-        compose.onNodeWithText("Selected: Orukeet").assertIsDisplayed()
-        compose.onNodeWithText("Model size:", substring = true).assertExists()
-        compose.onNodeWithText("Low latency").assertDoesNotExist()
-        compose.onNodeWithText("Moonshine Small").assertDoesNotExist()
-        toggleFamily("Orukeet")
-        compose.onNodeWithText("Selected: Orukeet")
-            .assertIsDisplayed()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
-        compose.onNodeWithText("Model size:", substring = true).assertDoesNotExist()
-        toggleFamily("Nemotron")
-        toggleFamily("Moonshine")
-        compose.onNodeWithText("Low latency").assertExists()
-        compose.onNodeWithText("Moonshine Small").assertExists()
-        assertEquals("orukeet", runBlocking { compose.activity.dataStore.data.first()[SPEECH_BACKEND.key] })
+        compose.onNodeWithText("Orukeet").assertIsSelected()
+        compose.onNodeWithText("Nemotron • Accuracy").assertDoesNotExist()
+        tap("Show all English models")
+        compose.onNodeWithText("Nemotron • Accuracy").assertExists()
+        compose.onNodeWithText("Show all English models").assertDoesNotExist()
+        assertEquals("orukeet", savedBackend())
         assertEquals(emptyList<Intent>(), launches)
     }
 
     @Test
-    fun savedVariantStartsOpenAndStaysIdentifiableWhenCollapsed() {
+    fun choosingALanguageListsOnlyModelsThatKnowIt() {
+        showCatalog()
+        tap("Arabic")
+        compose.onNodeWithText("Arabic models").assertExists()
+        compose.onNodeWithText("TinyASR Arabic").assertExists()
+        compose.onNodeWithText("ASR4ALL Medium").assertDoesNotExist()
+        assertEquals("orukeet", savedBackend())
+    }
+
+    @Test
+    fun savedVariantIsSelected() {
         runBlocking {
             compose.activity.dataStore.edit {
                 it[SPEECH_BACKEND.key] = "moonshine"
@@ -148,33 +144,23 @@ class ManagedRecognitionModelCatalogTest {
             }
         }
         showCatalog()
-        compose.onNodeWithText("Moonshine Medium").assertExists()
-        compose.onNodeWithText("Selected: Moonshine Medium").assertIsDisplayed()
-        compose.onNodeWithText("Low latency").assertDoesNotExist()
-        toggleFamily("Moonshine")
-        compose.onNodeWithText("Moonshine Medium").assertDoesNotExist()
-        compose.onNodeWithText("Selected: Moonshine Medium").assertIsDisplayed()
-        assertEquals("medium", runBlocking {
-            compose.activity.dataStore.data.first()[MOONSHINE_MODEL_VARIANT.key]
-        })
+        compose.onNodeWithText("Moonshine Medium").assertIsSelected()
+        compose.onNodeWithText("Moonshine Small").assertIsNotSelected()
     }
 
     @Test
-    fun downloadRemainsAvailableAfterOpeningAFamily() {
+    fun tappingAModelThatIsNotInstalledStartsItsDownload() {
         showCatalog()
-        toggleFamily("Moonshine")
-        compose.onNodeWithText("Moonshine Small").performScrollTo().performClick()
+        tap("Moonshine Small")
         assertEquals(1, launches.size)
-        assertEquals("orukeet", runBlocking { compose.activity.dataStore.data.first()[SPEECH_BACKEND.key] })
+        assertEquals("orukeet", savedBackend())
     }
 
     @Test
     fun reduxShowsFinalOnlyBehaviorAndAttribution() {
         showCatalog()
-        toggleFamily("Parakeet")
-        compose.onNode(hasText("Parakeet Redux") and
-            hasText("25 European languages", substring = true) and
-            hasText("213.3 MB", substring = true))
+        tap("Show all English models")
+        compose.onNode(hasText("Parakeet Redux") and hasText("Text when you stop · 213.3 MB"))
             .performScrollTo().assertIsDisplayed()
         openDetails("Parakeet Redux")
         compose.onNodeWithText("CC BY 4.0", substring = true).performScrollTo().assertIsDisplayed()
@@ -185,58 +171,44 @@ class ManagedRecognitionModelCatalogTest {
     @Test
     fun nemotronProfilesKeepTechnicalInformationBehindDetails() {
         showCatalog()
-        toggleFamily("Nemotron")
-        compose.onAllNodesWithText("Nemotron").assertCountEquals(1)
+        tap("Show all English models")
         listOf("Low latency" to "80 ms", "Balanced" to "160 ms", "Accuracy" to "560 ms")
             .forEach { (title, latency) ->
-                compose.onNode(hasText(title) and hasText("English", substring = true))
-                    .performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText("Source:", substring = true).assertDoesNotExist()
-                openDetails(title)
+                compose.onNodeWithText("Nemotron • $title").performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("NVIDIA Open Model License").assertDoesNotExist()
+                openDetails("Nemotron • $title")
                 compose.onNodeWithText(latency, substring = true).assertIsDisplayed()
                 compose.onNodeWithText("NVIDIA Open Model License")
                     .performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText("2026-04-25").performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText("Done").performClick()
-                compose.onNodeWithText("Source:", substring = true).assertDoesNotExist()
             }
         assertEquals(emptyList<Intent>(), launches)
-        assertEquals("orukeet", runBlocking { compose.activity.dataStore.data.first()[SPEECH_BACKEND.key] })
+        assertEquals("orukeet", savedBackend())
     }
 
     @Test
     fun parakeetUnifiedIsADistinctBufferedModel() {
         showCatalog()
-        toggleFamily("Parakeet")
-        compose.onNodeWithText("Parakeet TDT").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Parakeet Unified").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Parakeet Unified EN 0.6B").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Download: 663.0 MB", substring = true).assertIsDisplayed()
+        tap("Show all English models")
+        compose.onNode(hasText("Parakeet Unified EN 0.6B") and hasText("Text as you talk · 663.0 MB"))
+            .performScrollTo().assertIsDisplayed()
         openDetails("Parakeet Unified EN 0.6B")
-        compose.onNodeWithText("Buffered live transcription").assertIsDisplayed()
+        compose.onNodeWithText("Buffered live transcription").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Done").performClick()
-    }
-
-    @Test
-    fun nemotronMultilingualHasItsOwnCard() {
-        showCatalog()
-        toggleFamily("Nemotron")
-        compose.onNodeWithText("Nemotron 3.5 Multilingual").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("28 languages and Auto-detect", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("OpenMDW 1.1", substring = true).assertDoesNotExist()
     }
 
     @Test
     fun whisperVariantsAppearAfterExpandingWithoutSelectingWhisper() {
         showCatalog()
-        toggleFamily("Whisper (legacy)")
+        compose.onNodeWithText(ENGLISH_MODELS.first().name).assertDoesNotExist()
+        tap("Whisper (legacy)")
         listOf(ENGLISH_MODELS to "English", MULTILINGUAL_MODELS to "Multilingual").forEach { (models, language) ->
             models.forEach { model ->
-                compose.onNode(hasText(model.name) and hasText(language, substring = true))
+                compose.onNode(hasText(model.name) and hasText("$language ·", substring = true))
                     .performScrollTo().assertIsDisplayed()
             }
         }
-        compose.onNodeWithText("Transcript Cleanup").assertDoesNotExist()
         compose.onNodeWithText("S1-mini", substring = true).assertDoesNotExist()
         assertEquals(emptyList<Intent>(), launches)
     }
@@ -244,8 +216,8 @@ class ManagedRecognitionModelCatalogTest {
     @Test
     fun managedAndWhisperDetailsCanScrollAtLargeFontSizes() {
         showCatalog(fontScale = 2f)
-        toggleFamily("Cohere Transcribe")
-        toggleFamily("Whisper (legacy)")
+        tap("Show all English models")
+        tap("Whisper (legacy)")
         listOf("Cohere Transcribe", "English-39 (smallest)").forEach { title ->
             openDetails(title)
             val details = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("Source")))
@@ -254,7 +226,6 @@ class ManagedRecognitionModelCatalogTest {
             compose.waitForIdle()
             assertEquals(range.maxValue(), range.value(), 0.5f)
             compose.onNodeWithText("Done").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Source:", substring = true).assertDoesNotExist()
         }
         assertEquals(emptyList<Intent>(), launches)
     }

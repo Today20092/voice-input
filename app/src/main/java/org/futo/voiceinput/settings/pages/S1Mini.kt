@@ -1,10 +1,13 @@
 package org.futo.voiceinput.settings.pages
 
+import org.futo.voiceinput.settings.SettingsCard
+import org.futo.voiceinput.settings.SettingsSeparator
 import android.widget.Toast
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -183,24 +186,26 @@ fun S1MiniRuntimeOptions() {
         onChanged = { lifecycleOwner.lifecycleScope.launch { S1MiniClient.unload(context) } }
     )
 
-    SettingItem(
-        title = if (benchmarking.value) "Optimizing S1-mini…" else "Rerun optimization test",
-        subtitle = "Validates CPU and OpenCL output, then selects the fastest stable runtime.",
-        disabled = !installed || benchmarking.value,
-        onClick = {
-            lifecycleOwner.lifecycleScope.launch {
-                benchmarking.value = true
-                val result = S1MiniBenchmark.run(context, force = true)
-                benchmarking.value = false
-                Toast.makeText(
-                    context,
-                    result?.let { "Selected ${it.backend} (${it.threads} threads, ${it.medianMs} ms)" }
-                        ?: "No valid benchmark result; export standard diagnostics for details",
-                    Toast.LENGTH_LONG
-                ).show()
+    SettingsCard {
+        SettingItem(
+            title = if (benchmarking.value) "Optimizing S1-mini…" else "Rerun optimization test",
+            subtitle = "Validates CPU and OpenCL output, then selects the fastest stable runtime.",
+            disabled = !installed || benchmarking.value,
+            onClick = {
+                lifecycleOwner.lifecycleScope.launch {
+                    benchmarking.value = true
+                    val result = S1MiniBenchmark.run(context, force = true)
+                    benchmarking.value = false
+                    Toast.makeText(
+                        context,
+                        result?.let { "Selected ${it.backend} (${it.threads} threads, ${it.medianMs} ms)" }
+                            ?: "No valid benchmark result; export standard diagnostics for details",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
-        }
-    ) { }
+        ) { }
+    }
 
 }
 
@@ -258,7 +263,7 @@ private fun DiagnosticOptions() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    SettingToggleDataStore(stringResource(R.string.verbose_mode), VERBOSE_PROGRESS)
+    SettingsCard { SettingToggleDataStore(stringResource(R.string.verbose_mode), VERBOSE_PROGRESS) }
     SettingsSeparator("S1-mini reports")
     Tip(
         if (transcriptDiagnostics.value) {
@@ -267,7 +272,7 @@ private fun DiagnosticOptions() {
             "Standard diagnostics contain performance data only—transcripts, audio, prompts, vocabulary, and identifiers are not included."
         }
     )
-    Column {
+    SettingsCard {
         SettingToggleRaw(
             title = "Include transcripts in diagnostics",
             enabled = transcriptDiagnostics.value,
@@ -281,8 +286,10 @@ private fun DiagnosticOptions() {
             Tip("Loading captured transcripts…")
         }
         error.value?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { retry.value?.invoke() }, enabled = !busy.value) { Text("Retry") }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(message, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { retry.value?.invoke() }, enabled = !busy.value) { Text("Retry") }
+            }
         }
         SettingItem("Copy last report", disabled = busy.value, onClick = {
             perform("Unable to copy the last report.") {
