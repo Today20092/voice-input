@@ -3,7 +3,7 @@
 [Back to the README](../README.md)
 
 
-1.4.11 starts with included **ASR4ALL Medium** for English dictation.
+The app starts with included **ASR4ALL Medium** for English dictation.
 Orukeet remains selectable as a separate download. Existing saved choices remain
 selected. Try **Advanced → Model comparison**.
 We recommend comparing two or three typical passages on your own phone before
@@ -21,12 +21,9 @@ size, and one to three bars for how hard the phone works. Tap a row to download 
 use a model. The info button shows languages, licence, links, unpacked size and
 the delete button.
 
-The screenshot shows the 1.4.7 layout with expandable model families:
+<img src="screenshots/v1.4.12/speech-model.png" alt="Speech model: the model in use, the language you speak and the models that know it" width="280">
 
-<img src="screenshots/v1.4.7/models-overview.png" alt="Expandable model families with Orukeet selected" width="280">
-
-Captured in the Android emulator from the beta 8 implementation promoted to
-1.4.7. Model size means files on disk, not runtime RAM.
+Drawn from the 1.4.12 code with test data. Model size means files on disk, not runtime RAM.
 
 The following historical screenshots show the 1.4.6 layout before model families
 became expandable:
