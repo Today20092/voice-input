@@ -95,7 +95,7 @@ dictation; fixed-audio timings do not measure live update latency.
 | Very small multilingual download to test | Whistle (16.9 MB; final-only, seven languages) |
 | Arabic dictation | Cohere Transcribe with Arabic selected |
 | Experimental smaller option for Arabic and 13 other languages | Cohere Transcribe 2.0 Nano (334.7 MB; final-only) |
-| Experimental small language downloads | TinyASR (33 to 35 MB each; final-only, nine languages) |
+| Experimental small language downloads | TinyASR (33 to 35 MB each; nine languages, live text from the next release after 1.4.11) |
 | Optional legacy fallback or comparison | Whisper English; multilingual Whisper for broader language needs |
 
 <img src="docs/screenshots/v1.4.7/models-overview.png" alt="Model Options with Orukeet selected and expandable model families" width="280">

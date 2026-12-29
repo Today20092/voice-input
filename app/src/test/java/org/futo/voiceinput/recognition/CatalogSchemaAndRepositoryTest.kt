@@ -459,6 +459,6 @@ class CatalogSchemaAndRepositoryTest {
         .joinToString("") { "%02x".format(it) }
 
     private companion object {
-        const val BUNDLED_VERSION = 2026122901
+        const val BUNDLED_VERSION = 2026122903
     }
 }

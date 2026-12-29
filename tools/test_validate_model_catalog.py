@@ -600,6 +600,9 @@ class ImportTest(unittest.TestCase):
     def test_tinyasr_entry(self):
         entry = importer.tinyasr_model(TINYASR, "fr-de", ["fr", "de"])
         self.assertEqual(entry["recognitionLanguages"], "French and German")
+        self.assertEqual(entry["transcription"], "live")
+        # Apps without live TinyASR must keep the entry they know.
+        self.assertEqual(entry["requiredCapabilities"], ["streaming"])
         self.assertEqual(entry["languagePolicy"]["defaultCode"], "fr")
         self.assertEqual(entry["version"], REVISION)
         with self.assertRaisesRegex(importer.ImportFailure, "no models/ja.tzf.gz"):
