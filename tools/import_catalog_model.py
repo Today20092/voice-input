@@ -143,7 +143,6 @@ def entry(**fields):
     return {
         **fields,
         "experimental": True,
-        "transcription": "final_only",
         "performanceClass": "unmeasured",
         "hasBuiltInCleanup": False,
         "assumeEnglishForS1WhenUndetected": False,
@@ -172,10 +171,6 @@ def handy_model(source, model_id, quant, license_text=None):
         raise ImportFailure(
             f"{model_id} has a custom licence. Read https://huggingface.co/{model['repository']} "
             "and pass its name with --license"
-        )
-    if model["capabilities"]["streaming"]:
-        note(
-            f"{model_id} can stream, but transcribe_cpp returns text only after recording stops"
         )
 
     chunk_seconds = None
@@ -210,19 +205,31 @@ def handy_model(source, model_id, quant, license_text=None):
     slug = re.sub(r"[^a-z0-9._-]", "-", model_id.lower())
     variant, bits = QUANTS[quant]
     languages = language_list(codes)
+    streaming = model["capabilities"]["streaming"] and chunk_seconds is None
+    if model["capabilities"]["streaming"] and chunk_seconds is not None:
+        note(
+            f"{model_id} can stream, but transcribe_cpp live streams ignore audio past "
+            f"{chunk_seconds}s; keeping final_only so long recordings are chunked"
+        )
+    behavior = (
+        f"Shows text in {languages} as you speak. "
+        if streaming
+        else f"Turns speech in {languages} into text after you stop recording. "
+    )
     return entry(
         id=f"{slug}-{variant}",
         cardId=slug,
         familyGroup=model["name"].split()[0],
         engine="transcribe_cpp",
         minEngineVersion=model.get("minEngine"),
+        requiredCapabilities=["streaming"] if streaming else [],
         runtimeId="transcribe_cpp",
         variantId=variant,
         version=model["revision"],
         directoryName=f"{slug}-{variant}",
         displayName=model["name"],
-        description=f"Turns speech in {languages} into text after you stop recording. "
-        f"{choice}{UNTESTED}",
+        description=f"{behavior}{choice}{UNTESTED}",
+        transcription="live" if streaming else "final_only",
         source=f"{model['name']}, converted to GGUF by handy-computer",
         licenseAttribution=f"{license_text}; transcribe.cpp runtime MIT",
         infoUrl=f"https://huggingface.co/{model['repository']}",
@@ -279,6 +286,7 @@ def tinyasr_model(listing, variant, codes):
         displayName=f"TinyASR {languages}",
         description=f"Turns {languages} speech into text after you stop recording. {choice}"
         f"Among the smallest models here, it needs little storage. {UNTESTED}",
+        transcription="final_only",
         source="TinyASR by Telegram Messenger",
         licenseAttribution="Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
         infoUrl=f"https://huggingface.co/{TINYASR_REPOSITORY}",

@@ -46,7 +46,7 @@ interface CatalogSignatureVerifier {
 enum class CatalogSource { BUNDLED, CACHED_REMOTE, REMOTE }
 
 // Diagnostics store the ordinal: add new kinds at the end.
-enum class CatalogRefreshFailureKind { NETWORK, HTTP, SIZE_LIMIT, SIGNATURE, SCHEMA, IO, UNAVAILABLE }
+enum class CatalogRefreshFailureKind { NETWORK, HTTP, SIZE_LIMIT, SIGNATURE, SCHEMA, IO, UNAVAILABLE, ROLLBACK }
 
 data class CatalogSnapshot(
     val source: CatalogSource,
@@ -197,8 +197,11 @@ class RecognitionCatalogRepository(
         if (!isTrusted(payload.body, payload.signature)) {
             return CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SIGNATURE)
         }
-        val catalog = parseRemote(payload.body, minimumVersion)
+        val catalog = parseRemote(payload.body)
             ?: return CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SCHEMA)
+        if (catalog.catalogVersion < minimumVersion) {
+            return CatalogRefreshResult.Failed(CatalogRefreshFailureKind.ROLLBACK)
+        }
         val meta = RemoteMeta(payload.etag, now())
         return stateMutex.withLock {
             try {
@@ -228,7 +231,7 @@ class RecognitionCatalogRepository(
         if (signature == null) allowUnsignedOverride
         else runCatching { verifier.verify(body, signature) }.getOrDefault(false)
 
-    private fun parseRemote(body: ByteArray, minimumVersion: Int): ValidatedCatalog? {
+    private fun parseRemote(body: ByteArray, minimumVersion: Int = 1): ValidatedCatalog? {
         val text = try {
             Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(body)).toString()
         } catch (_: CharacterCodingException) {

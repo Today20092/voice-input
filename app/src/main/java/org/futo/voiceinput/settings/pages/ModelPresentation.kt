@@ -87,7 +87,7 @@ fun presentRecognitionModel(
 ): ModelPresentation {
     val installedBytes = model.artifacts.sumOf { it.sizeBytes }
     val downloadSize = if (model.isIncludedInApp) "Included in app" else model.transferBytes.megabytes()
-    val status = modelStatus(installed, selected)
+    val status = modelStatus(installed, selected, model.localImported)
     return ModelPresentation(
         title = model.displayName,
         summary = "${model.transcription.label} • ${model.recognitionLanguages}\n" +
@@ -204,11 +204,15 @@ fun selectedRecognitionModelSummary(
     }
 }
 
-private fun modelStatus(installed: Boolean, selected: Boolean): String = when {
+/** An imported model has no download, so the user must choose its file again. */
+internal fun missingModelStatus(localImported: Boolean): String =
+    if (localImported) "Import needed" else "Download required"
+
+private fun modelStatus(installed: Boolean, selected: Boolean, localImported: Boolean = false): String = when {
     selected && installed -> "Selected"
-    selected -> "Selected • Download required"
+    selected -> "Selected • ${missingModelStatus(localImported)}"
     installed -> "Installed"
-    else -> "Download required"
+    else -> missingModelStatus(localImported)
 }
 
 private fun Long.megabytes() = String.format(Locale.US, "%.1f MB", this / 1_000_000.0)
