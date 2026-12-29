@@ -550,7 +550,10 @@ class ImportTest(unittest.TestCase):
         self.assertIn("after you stop recording", entry["description"])
 
     def test_handy_streaming_entry(self):
-        entry = self.handy(capabilities={"streaming": True, "languageDetection": True})
+        entry = self.handy(
+            capabilities={"streaming": True, "languageDetection": True},
+            longFormStrategy="chunked-unbounded",
+        )
         self.assertEqual(entry["languagePolicy"]["defaultCode"], "auto")
         self.assertEqual(entry["transcription"], "live")
         self.assertEqual(entry["requiredCapabilities"], ["streaming"])
@@ -559,6 +562,24 @@ class ImportTest(unittest.TestCase):
         after = importer.insert_model(catalog("whistle"), entry, NOW)
         self.assertEqual(validate(after), [])
         self.assertEqual(after["cards"][-1]["transcription"], "live")
+
+    def test_handy_capped_streaming_stays_final_only(self):
+        source = {
+            "models": [
+                {
+                    **HANDY["models"][0],
+                    "capabilities": {"streaming": True, "languageDetection": False},
+                }
+            ]
+        }
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            entry = importer.handy_model(source, "Example-ASR_1B", "Q4_K_M", None)
+        self.assertEqual(entry["transcription"], "final_only")
+        self.assertEqual(entry["requiredCapabilities"], [])
+        self.assertEqual(entry["runtimeConfig"]["chunkSeconds"], 377)
+        self.assertIn("after you stop recording", entry["description"])
+        self.assertIn("final_only", stderr.getvalue())
 
     def test_handy_refusals(self):
         for changes, pattern in (

@@ -205,7 +205,12 @@ def handy_model(source, model_id, quant, license_text=None):
     slug = re.sub(r"[^a-z0-9._-]", "-", model_id.lower())
     variant, bits = QUANTS[quant]
     languages = language_list(codes)
-    streaming = model["capabilities"]["streaming"]
+    streaming = model["capabilities"]["streaming"] and chunk_seconds is None
+    if model["capabilities"]["streaming"] and chunk_seconds is not None:
+        note(
+            f"{model_id} can stream, but transcribe_cpp live streams ignore audio past "
+            f"{chunk_seconds}s; keeping final_only so long recordings are chunked"
+        )
     behavior = (
         f"Shows text in {languages} as you speak. "
         if streaming
