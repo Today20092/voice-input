@@ -232,7 +232,7 @@ object AppDiagnostics {
                 model.localImported -> "local_import"
                 else -> model.id
             })
-            put("recognitionModelVersion", if (model?.localImported == true) "local_import" else model?.version ?: "legacy")
+            put("recognitionModelVersion", model?.diagnosticVersion ?: "legacy")
             put("vadEnabled", context.getSetting(IS_VAD_ENABLED))
             put("durationLimitEnabled", context.getSetting(ENABLE_30S_LIMIT))
             put("manualStopDrainMs", context.getSetting(MANUAL_STOP_DRAIN_MS))

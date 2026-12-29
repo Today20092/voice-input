@@ -258,10 +258,12 @@ private fun ManagedRecognitionModelItem(
     val selected = selectedModelId == model.id
     val presentation = presentRecognitionModel(readiness?.installedModel ?: model, installed, selected)
     val showDetails = remember { mutableStateOf(false) }
-    val selectOrDownload = {
+    val needsImport = !installed && model.localImported
+    var deleteError by remember(model.id) { mutableStateOf<String?>(null) }
+    val selectOrDownload: () -> Unit = {
         if (installed) {
             modelLifecycle.select(model, context::updateRecognitionModelSelection)
-        } else {
+        } else if (!needsImport) {
             context.startRecognitionModelDownloadActivity(model)
         }
     }
@@ -278,15 +280,27 @@ private fun ManagedRecognitionModelItem(
                     Text("Update")
                 }
             }
-            if (installed && !bundled) {
+            if (needsImport) Text("Import the file again in Model catalog below.", style = MaterialTheme.typography.bodyMedium)
+            if ((installed || model.localImported) && !bundled) {
                 TextButton(
                     enabled = !selected,
                     onClick = {
+                        deleteError = null
                         lifecycleOwner.lifecycleScope.launch {
-                            modelLifecycle.delete(model, selectedModelId)
+                            try {
+                                modelLifecycle.delete(model, selectedModelId)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                deleteError = "The model could not be deleted. It may be in use. Try again later."
+                            }
                         }
                     }
                 ) { Text(if (selected) "Selected" else "Delete") }
+            }
+            deleteError?.let {
+                Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -475,9 +489,13 @@ private fun SelectedRecognitionModelNotice() {
             val needsDownload = readiness?.isReady == false ||
                 (backend == "whisper_ggml" && legacyDownloads.isNotEmpty())
             val repair = readiness?.repairReason == RecognitionModelRepairReason.INVALID_OR_INCOMPATIBLE
-            Text(if (repair) "Repair needed" else if (needsDownload) "Download needed" else "Ready to use",
+            val needsImport = readiness != null && !readiness.isReady && readiness.model.localImported
+            Text(if (needsImport) "Import needed" else if (repair) "Repair needed"
+                else if (needsDownload) "Download needed" else "Ready to use",
                 style = MaterialTheme.typography.bodyMedium)
-            if (needsDownload) {
+            if (needsImport) {
+                Text("Import the file again in Model catalog below.")
+            } else if (needsDownload) {
                 Button(onClick = {
                     if (readiness != null) context.startRecognitionModelDownloadActivity(readiness.model)
                     else context.startModelDownloadActivity(legacyDownloads)

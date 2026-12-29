@@ -65,7 +65,7 @@ suspend fun Context.retranscribeAudio(id: String, scope: LifecycleCoroutineScope
                 val loadStarted = SystemClock.elapsedRealtime()
                 runCatching { report?.event(DiagnosticEvent.MODEL_LOAD_STARTED,
                     configuration = DiagnosticConfiguration(runtime = selection.runtimeId,
-                        modelVersion = readiness?.installedModel?.version)) }
+                        modelVersion = readiness?.installedModel?.diagnosticVersion)) }
                 val backend = try {
                     lifecycle.load(this@retranscribeAudio, selection, RecognitionRuntimeCallbacks({}, {}, { null }))
                 } catch (failure: CancellationException) { throw failure

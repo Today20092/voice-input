@@ -16,7 +16,7 @@ data class DiagnosticConfiguration(
 ) {
     fun sanitized() = copy(
         runtime = runtime?.takeIf { it in runtimes },
-        modelVersion = modelVersion?.takeIf { revision.matches(it) || it == "legacy" },
+        modelVersion = modelVersion?.takeIf { revision.matches(it) || it == "legacy" || it == "local_import" },
         runtimeVersion = runtimeVersion?.takeIf { revision.matches(it) },
         language = language?.lowercase(Locale.ROOT)?.takeIf {
             it == "auto" || (it.substringBefore('-') in languages &&

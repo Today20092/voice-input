@@ -62,7 +62,7 @@ The app reads its list of downloadable models from a JSON catalog:
 - `app/src/main/assets/model-catalog.json` is bundled in the APK.
 - `catalog/v1/models.json` is the copy that installed apps can download with **Check for new models**.
 
-Both files must be identical when an APK is built; the release workflow and a unit test check this. Between releases, `catalog/v1/models.json` can move ahead, and phones get the new models without a new APK. Before the next APK build, copy it over the bundled asset and update the matching Kotlin declarations.
+Both files must be valid, and the `catalogVersion` of `catalog/v1/models.json` must not be lower than that of the bundled asset; the release workflow and a unit test check this. Between releases, `catalog/v1/models.json` can move ahead, and phones get the new models without a new APK. Before the next release, copy it over the bundled asset and update the matching Kotlin declarations.
 
 The app accepts a downloaded catalog only with a valid ECDSA P-256 signature. A build without a public key still works, but it refuses every downloaded catalog and keeps the bundled one.
 
@@ -82,7 +82,7 @@ The second command prints the public key as one line of base64 (X.509 SPKI). Add
 
 **Never commit the private key.** Keep an offline backup. An installed app trusts only the public key it was built with, so a new key pair works only after users install an APK that contains the new public key.
 
-To put the public key in an APK, in release CI as well, use one of these. The Gradle property wins if both are set.
+Release CI takes the public key from the `MODEL_CATALOG_PUBLIC_KEY` secret, and a tagged or beta release fails without it. To put the key in a local APK, use one of these. The Gradle property wins if both are set.
 
 - Add `catalog-signing.properties` at the repository root with the line `publicKey=<base64 line>`.
 - Pass `-PmodelCatalogPublicKey=<base64 line>` to Gradle.

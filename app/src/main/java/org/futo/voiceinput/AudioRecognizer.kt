@@ -514,7 +514,7 @@ abstract class RecordingSession {
                 val readiness = modelLifecycle.readiness(selection)
                 report?.event(DiagnosticEvent.MODEL_LOAD_STARTED, configuration = DiagnosticConfiguration(
                     runtime = selection.runtimeId,
-                    modelVersion = readiness?.installedModel?.version,
+                    modelVersion = readiness?.installedModel?.diagnosticVersion,
                     runtimeVersion = BuildConfig.SHERPA_ONNX_VERSION
                         .takeIf { readiness?.model?.engine?.startsWith("sherpa_") == true },
                     language = forcedLanguage.takeIf { selection.runtimeId == "whisper_ggml" }

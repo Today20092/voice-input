@@ -41,7 +41,7 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_validate_model_catalog.py'
 
       # The published catalog may be newer than the one bundled in the APK, so this does not
-      # use --bundled-asset. The release APK workflow owns that check.
+      # use --bundled-asset. The release APK workflow checks that it is not older.
       - name: Validate catalog and downloads
         run: python3 tools/validate_model_catalog.py --check-urls "$CATALOG"
 

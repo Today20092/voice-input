@@ -43,6 +43,8 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
+    env:
+      ORG_GRADLE_PROJECT_modelCatalogPublicKey: ${{ secrets.MODEL_CATALOG_PUBLIC_KEY }}
 
     steps:
       - name: Check out repository
@@ -73,8 +75,22 @@ jobs:
           EXISTING="$(git ls-remote --tags origin "refs/tags/$BETA_TAG")"
           test -z "$EXISTING"
 
-      - name: Validate model catalog
-        run: python3 tools/validate_model_catalog.py --bundled-asset app/src/main/assets/model-catalog.json catalog/v1/models.json
+      # A published APK without the key would refuse every catalog update.
+      - name: Require the model catalog key for releases
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.beta_tag != '')
+        run: test -n "$ORG_GRADLE_PROJECT_modelCatalogPublicKey" || { echo "::error::Set the MODEL_CATALOG_PUBLIC_KEY secret."; exit 1; }
+
+      # The published catalog may move ahead of the bundled one, but never behind it.
+      - name: Validate model catalogs
+        run: |
+          python3 tools/validate_model_catalog.py app/src/main/assets/model-catalog.json
+          python3 tools/validate_model_catalog.py catalog/v1/models.json
+          python3 -c "
+          import json, sys
+          bundled, published = (json.load(open(path, encoding='utf-8'))['catalogVersion'] for path in sys.argv[1:])
+          if published < bundled:
+              sys.exit(f'Published catalog {published} is older than the bundled catalog {bundled}.')
+          " app/src/main/assets/model-catalog.json catalog/v1/models.json
 
       - name: Set up JDK
         uses: actions/setup-java@v4

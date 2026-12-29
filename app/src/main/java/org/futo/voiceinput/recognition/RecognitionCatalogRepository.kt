@@ -172,7 +172,8 @@ class RecognitionCatalogRepository(
         }
         return when (response) {
             is CatalogFetchResult.Failed -> CatalogRefreshResult.Failed(response.kind)
-            is CatalogFetchResult.Fetched -> accept(response.payload)
+            is CatalogFetchResult.Fetched -> accept(response.payload,
+                minimumVersion = maxOf(bundled.catalogVersion, cached?.catalog?.catalogVersion ?: 0))
             // Without a cached catalog no ETag was sent, so the server had nothing to compare.
             CatalogFetchResult.NotModified -> if (cached == null) {
                 CatalogRefreshResult.Failed(CatalogRefreshFailureKind.HTTP)
@@ -188,14 +189,15 @@ class RecognitionCatalogRepository(
         }
     }
 
-    private suspend fun accept(payload: FetchedCatalogPayload): CatalogRefreshResult {
+    /** An older catalog can still have a valid signature, so [minimumVersion] stops a rollback. */
+    private suspend fun accept(payload: FetchedCatalogPayload, minimumVersion: Int): CatalogRefreshResult {
         if (payload.body.size > CatalogValidator.MAX_CATALOG_BYTES) {
             return CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SIZE_LIMIT)
         }
         if (!isTrusted(payload.body, payload.signature)) {
             return CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SIGNATURE)
         }
-        val catalog = parseRemote(payload.body)
+        val catalog = parseRemote(payload.body, minimumVersion)
             ?: return CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SCHEMA)
         val meta = RemoteMeta(payload.etag, now())
         return stateMutex.withLock {
@@ -226,13 +228,13 @@ class RecognitionCatalogRepository(
         if (signature == null) allowUnsignedOverride
         else runCatching { verifier.verify(body, signature) }.getOrDefault(false)
 
-    private fun parseRemote(body: ByteArray): ValidatedCatalog? {
+    private fun parseRemote(body: ByteArray, minimumVersion: Int): ValidatedCatalog? {
         val text = try {
             Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(body)).toString()
         } catch (_: CharacterCodingException) {
             return null
         }
-        return validator.parse(text, minimumCatalogVersion = bundled.catalogVersion)
+        return validator.parse(text, minimumCatalogVersion = minimumVersion)
     }
 
     private fun readCachedRemote(): Remote? {
@@ -241,7 +243,7 @@ class RecognitionCatalogRepository(
         val body = bodyFile.readBytes()
         val signature = File(cacheDirectory, SIGNATURE_FILE).takeIf { it.isFile }?.readBytes()
         if (!isTrusted(body, signature)) return null
-        val catalog = parseRemote(body) ?: return null
+        val catalog = parseRemote(body, bundled.catalogVersion) ?: return null
         val meta = runCatching {
             catalogJson.decodeFromString(RemoteMeta.serializer(), File(cacheDirectory, META_FILE).readText())
         }.getOrDefault(RemoteMeta())

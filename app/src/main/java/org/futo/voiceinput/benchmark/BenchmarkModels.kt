@@ -33,9 +33,14 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
         it.ggml.is_builtin_asset || File(context.filesDir, it.ggml.ggml_file).let { file -> file.isFile && file.length() == it.sizeBytes }
     }
 
-    fun downloadIntent(context: Context): Intent = (managed?.let { context.recognitionModelDownloadIntent(it) }
-        ?: context.modelDownloadIntent(listOf(requireNotNull(whisper))))
-        .putExtra(EXTRA_PRESERVE_MODEL_SELECTION, true)
+    fun downloadIntent(context: Context): Intent {
+        check(managed?.localImported != true) {
+            "Imported models cannot be downloaded; import the file again in Model Options."
+        }
+        return (managed?.let { context.recognitionModelDownloadIntent(it) }
+            ?: context.modelDownloadIntent(listOf(requireNotNull(whisper))))
+            .putExtra(EXTRA_PRESERVE_MODEL_SELECTION, true)
+    }
 
     fun identity(context: Context, language: String = defaultLanguage): Map<String, String> {
         val model = managed?.let { RecognitionModelStore(context.filesDir).installedVersion(it) ?: it }
@@ -84,7 +89,9 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
             override suspend fun close() { engine?.close(); engine = null }
         }
         val model = requireNotNull(managed)
-        return managedRecognitionBackend(context, model.selection(), languageOverride = language)
+        // An installed older version loads with its own manifest, as in RecognitionModelLifecycle.load.
+        return managedRecognitionBackend(context,
+            RecognitionModelStore(context.filesDir).installedVersion(model) ?: model, languageOverride = language)
     }
 
     suspend fun select(context: Context) {

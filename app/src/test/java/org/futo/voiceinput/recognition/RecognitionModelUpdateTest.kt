@@ -167,6 +167,17 @@ class RecognitionModelUpdateTest {
         assertEquals("old", File(store.modelDirectory(old), "model.bin").readText())
     }
 
+    @Test fun failedLoadKeepsAnImportedModelBecauseItCannotBeDownloadedAgain() = runBlocking {
+        val imported = fixture("1", "old").copy(localImported = true)
+        val store = RecognitionModelStore(temporaryFolder.root)
+        install(store, imported, "old")
+        val lifecycle = RecognitionModelLifecycle(store, listOf(imported))
+        assertTrue(runCatching {
+            lifecycle.acquireRuntime(RecognitionModelSelection("fixture")) { error("injected load failure") }
+        }.isFailure)
+        assertEquals(imported, store.installedVersion(imported))
+    }
+
     @Test fun canceledOrOomRuntimeLoadPreservesTheInstalledVersion() = runBlocking {
         val old = fixture("1", "old")
         val next = fixture("2", "new").copy(supportedOlderVersions = listOf(old))

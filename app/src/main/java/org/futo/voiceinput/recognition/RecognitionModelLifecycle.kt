@@ -190,7 +190,7 @@ class RecognitionModelLifecycle(
                 DiagnosticEvent.MODEL_OPERATION_FAILED, model = model.id,
                 metrics = mapOf(DiagnosticMetric.OPERATION to operation),
                 error = error, configuration = DiagnosticConfiguration(
-                    runtime = model.runtimeId, modelVersion = model.version))
+                    runtime = model.runtimeId, modelVersion = model.diagnosticVersion))
         }
     }
 
@@ -232,7 +232,8 @@ class RecognitionModelLifecycle(
             load(readiness)
         } catch (failure: Exception) {
             if (!preserveInstallation && failure !is CancellationException) {
-                readiness?.installedModel?.let(::invalidateInstallation)
+                // An imported model cannot be downloaded again, so one failed load must not disable it.
+                readiness?.installedModel?.takeUnless { it.localImported }?.let(::invalidateInstallation)
             }
             throw failure
         }

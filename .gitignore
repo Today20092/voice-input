@@ -16,6 +16,8 @@ captures/
 local.properties
 keystore.properties
 crashreporting.properties
+catalog-signing.properties
+*.pem
 
 # Build outputs
 *.apk
@@ -37,6 +39,9 @@ app/src/main/assets/parakeet-tdt-0.6b-v3-int8/
 **/*.rs.bk
 **/target/
 app/src/main/assets/HARPER-NOTICES.txt
+
+# Python caches
+__pycache__/
 
 # Logs / profiling / OS files
 *.log

@@ -85,6 +85,9 @@ data class RecognitionModel(
 
     val transferBytes = archive?.sizeBytes ?: artifacts.sumOf { it.sizeBytes }
     val requiredFreeSpaceBytes = artifacts.sumOf { it.sizeBytes } + (archive?.sizeBytes ?: 0L)
+
+    /** The version of an imported model is a hash of the user's file, so it is never recorded (ADR 0003). */
+    val diagnosticVersion: String get() = if (localImported) "local_import" else version
 }
 
 data class RecognitionModelCard(

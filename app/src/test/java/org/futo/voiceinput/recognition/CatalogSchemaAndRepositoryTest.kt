@@ -27,7 +27,6 @@ import org.futo.voiceinput.settings.savedModelSelection
 import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.writeModelLanguage
 import org.futo.voiceinput.settings.writeModelSelection
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -52,8 +51,10 @@ class CatalogSchemaAndRepositoryTest {
     // Schema
 
     @Test fun bundledJsonDescribesExactlyTheModelsDeclaredInKotlin() {
-        assertArrayEquals(File("../catalog/v1/models.json").readBytes(), asset.readBytes())
         val catalog = requireNotNull(validator.parse(asset.readText()))
+        // The published catalog can move ahead between APK releases.
+        val published = requireNotNull(validator.parse(File("../catalog/v1/models.json").readText()))
+        assertTrue(published.catalogVersion >= catalog.catalogVersion)
         assertEquals(0, catalog.skippedIncompatibleCount)
         assertEquals(builtIn.map { it.id }, catalog.models.map { it.id })
         builtIn.zip(catalog.models).forEach { (declared, parsed) -> assertEquals(declared, parsed) }
@@ -195,6 +196,21 @@ class CatalogSchemaAndRepositoryTest {
         File(cache(), "remote-catalog.json.sig").writeText("forged")
         val restarted = repository().also { it.loadOverlay() }
         assertEquals(CatalogSource.BUNDLED, restarted.current.value.source)
+    }
+
+    @Test fun olderSignedCatalogNeverReplacesANewerDownloadedOne() = runBlocking {
+        repository().refresh(json(model("newest")), version = BUNDLED_VERSION + 2)
+        val restarted = repository()
+        for (version in listOf(BUNDLED_VERSION, BUNDLED_VERSION + 1)) {
+            assertEquals(CatalogRefreshResult.Failed(CatalogRefreshFailureKind.SCHEMA),
+                restarted.refresh(json(model("stale")), version = version))
+            assertEquals(BUNDLED_VERSION + 2, restarted.current.value.catalogVersion)
+            assertNotNull(restarted.modelById("newest"))
+            assertNull(restarted.modelById("stale"))
+        }
+        val reread = repository().also { it.loadOverlay() }
+        assertEquals(BUNDLED_VERSION + 2, reread.current.value.catalogVersion)
+        assertNotNull(reread.modelById("newest"))
     }
 
     @Test fun includedModelCannotBeChangedOrRemovedByADownloadedCatalog() = runBlocking {
