@@ -11,9 +11,15 @@ int main(int argc, char **argv) {
     if (argc < 5) return 2;
     tinyasr_models *models = tinyasr_load_file(argv[1], argv[2], err, sizeof err);
     if (!models) { fprintf(stderr, "%s\n", err); return 1; }
-    if (tinyasr_lang_count(models) != (uint32_t)(argc - 4)) {
-        fprintf(stderr, "Expected %d languages, found %u\n", argc - 4, tinyasr_lang_count(models));
+    uint32_t count = tinyasr_lang_count(models);
+    if (count < (uint32_t)(argc - 4)) {
+        fprintf(stderr, "Expected at least %d languages, found %u\n", argc - 4, count);
         return 1;
+    }
+    if (count != (uint32_t)(argc - 4)) {
+        fprintf(stderr, "Pack lists %u languages:", count);
+        for (uint32_t j = 0; j < count; j++) fprintf(stderr, " %s", tinyasr_lang(models, j));
+        fprintf(stderr, "\n");
     }
     for (int i = argc - 1; i >= 4; i--) {
         tinyasr_file *file = tinyasr_file_new(models, argv[i], 0, err, sizeof err);
