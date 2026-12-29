@@ -59,7 +59,6 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: |
           rustup toolchain install 1.101.0 --profile minimal
-          python3 tools/harper_notices.py
           cd app/src/main/rust/harper_android
           cargo test --locked
 
