@@ -115,9 +115,11 @@ fun AudioHistoryScreen(navController: NavHostController) {
                     store.purge(context.getSetting(AUDIO_HISTORY_RETENTION_HOURS))
                     store.entries() to selected?.let(store::transcript)
                 }
-                entries = updatedEntries
-                transcript = updatedTranscript
-                if (entries.none { it.id == selected }) selected = null
+                withContext(Dispatchers.Main.immediate) {
+                    entries = updatedEntries
+                    transcript = updatedTranscript
+                    if (entries.none { it.id == selected }) selected = null
+                }
             } catch (failure: CancellationException) { throw failure
             } catch (failure: Exception) { error = context.getString(R.string.audio_history_read_failed) }
             loaded = true

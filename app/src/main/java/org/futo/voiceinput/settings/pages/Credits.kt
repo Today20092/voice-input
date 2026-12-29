@@ -314,7 +314,8 @@ fun DependenciesScreen(navController: NavHostController = rememberNavController(
             * { background-color: transparent; color: ${css(colors.onSurface)}; font-family: sans-serif; }
             html, body { background-color: ${css(colors.background)}; }
             body { padding: 0 12px 24px; }
-            pre { white-space: pre-wrap; font-size: 14px; }
+            .container { padding: 0; }
+            pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
             .card { background-color: ${css(cardColor(colors))}; box-shadow: none; border-radius: 22px; padding: 12px; margin: 0 0 12px; }
             p.name { font-weight: 600; }
             p.copyright, li.license { color: ${css(colors.onSurfaceVariant)}; }

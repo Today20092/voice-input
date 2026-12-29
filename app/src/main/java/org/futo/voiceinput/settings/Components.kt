@@ -46,11 +46,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
@@ -77,6 +80,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.futo.voiceinput.R
 import org.futo.voiceinput.theme.Typography
 import org.futo.voiceinput.theme.UixThemeAuto
@@ -542,6 +547,17 @@ fun<T> SettingRadio(
 @Composable
 fun ScrollableList(content: @Composable () -> Unit) {
     val scrollState = rememberScrollState()
+    // Saved settings load just after a page returns, so it is short at first and Android cuts the scroll position.
+    // This puts the page back once it is long enough again, unless someone already scrolls.
+    var saved by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(scrollState) {
+        val target = saved
+        if (target > 0) withTimeoutOrNull(1000) {
+            snapshotFlow { scrollState.maxValue in target until Int.MAX_VALUE || scrollState.isScrollInProgress }.first { it }
+            if (!scrollState.isScrollInProgress) scrollState.scrollTo(target)
+        }
+        snapshotFlow { scrollState.value }.collect { saved = it }
+    }
 
     Column(
         modifier = Modifier

@@ -29,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.futo.voiceinput.R
 import org.futo.voiceinput.recognition.RecognitionCatalogRepository
@@ -221,7 +222,7 @@ private fun DiagnosticOptions() {
         busy.value = true
         error.value = null
         retry.value = null
-        scope.launch {
+        scope.launch(Dispatchers.Main) {
             var actionCompleted = false
             try {
                 action()
