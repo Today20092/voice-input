@@ -80,7 +80,7 @@ Focused unit-test example:
 
 For native packaging changes, follow [model catalog release verification](docs/release/model-catalog-verification.md). Microphone routing, text insertion, and inference changes also require device evidence under [contribution guidance](docs/development.md#contributing); report checks you could not run. Compiling instrumentation tests does not execute them on a device.
 
-Only `arm64-v8a` is packaged. [Release CI](.github/workflows/release-apk.yml) uses JDK 21 and runs standalone release unit tests, lint, dev-debug instrumentation compilation, release assembly, and APK content/signature checks. Use the workflow as the source for current CI commands.
+Only `arm64-v8a` is packaged. [Release CI](.github/workflows/release-apk.yml) uses JDK 21 and runs standalone release unit tests, lint, dev-debug instrumentation compilation, release assembly, and APK content/signature checks. [PR checks](.github/workflows/pr-checks.yml) run the tests and lint on every pull request; `pr-ok` must pass before a merge. Use the workflows as the source for current CI commands.
 
 ## Product Flavors
 
@@ -96,7 +96,7 @@ Generated APK names are customized in `app/build.gradle`. Debug output is under 
 
 ## Development Notes
 
-- Before branch setup, integration, promotion or cleanup, read [the Git workflow](docs/development.md#git-workflow).
+- Before branch, worktree, pull request, merge or cleanup work, read [the Git workflow](docs/development.md#git-workflow).
 - Prefer existing Compose/settings patterns in `settings/Components.kt`, `settings/Hooks.kt`, and `settings/pages/*`.
 - Keep backend-agnostic recognition behavior in `AudioRecognizer` or `RecognizerView`; keep Parakeet specifics in `parakeet/*`.
 - Check each recognition model's declared `TranscriptionBehavior` before changing live or final-only transcription; Parakeet variants differ. See [the NVIDIA runtime decision](docs/adr/0001-use-sherpa-onnx-for-nvidia-streaming.md).

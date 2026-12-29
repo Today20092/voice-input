@@ -1,0 +1,80 @@
+name: PR checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # `master` requires this job by name, so it always runs and skips its own slow steps instead.
+  pr-ok:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          submodules: recursive
+
+      - name: Find out whether only documentation changed
+        id: changes
+        run: |
+          FILES="$(git diff --name-only HEAD^1 HEAD)"
+          printf '%s\n' "$FILES"
+          if printf '%s\n' "$FILES" | grep -qvE '^docs/|\.md$'; then echo "code=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Validate model catalogs and test the tools
+        run: |
+          python3 tools/validate_model_catalog.py app/src/main/assets/model-catalog.json
+          python3 tools/validate_model_catalog.py catalog/v1/models.json
+          python3 -m unittest discover -s tools -p 'test_*.py'
+
+      - name: Set up JDK
+        if: steps.changes.outputs.code == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Android SDK
+        if: steps.changes.outputs.code == 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android build components
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Test Harper rules
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          python3 tools/harper_notices.py
+          cd app/src/main/rust/harper_android
+          cargo test --locked
+
+      - name: Run unit tests and lint, compile Android tests
+        if: steps.changes.outputs.code == 'true'
+        run: >-
+          ./gradlew --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' -Ps1NgramSpeculation=false
+          :app:testStandaloneReleaseUnitTest :app:lintStandaloneRelease :app:compileDevDebugAndroidTestKotlin --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-check-reports
+          if-no-files-found: ignore
+          path: |
+            app/build/test-results/testStandaloneReleaseUnitTest/*.xml
+            app/build/reports/lint-results-standaloneRelease.*

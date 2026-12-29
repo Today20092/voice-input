@@ -4,7 +4,6 @@ name: Publish model catalog
 on:
   push:
     branches:
-      - "development"
       - "master"
     paths:
       - "catalog/v1/models.json"
@@ -67,7 +66,7 @@ jobs:
           path: ${{ env.CATALOG }}
           if-no-files-found: error
 
-      # Both branches can publish. An older branch must not roll users back.
+      # A manual run can use any branch. An older branch must not roll users back.
       - name: Refuse to replace a newer published catalog
         if: steps.mode.outputs.publish == 'true'
         env:
