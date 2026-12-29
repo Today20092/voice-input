@@ -17,18 +17,13 @@ voice keyboard and speech-recognition activity. It includes ASR4ALL Medium
 for English dictation without a model download. Other models download separately;
 recognition and cleanup run on your phone. Saved model choices are preserved.
 
-[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.11.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
+[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.12.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
 
-Stable [1.4.11](https://github.com/Today20092/voice-input/releases/tag/v1.4.11)
-includes ASR4ALL Medium as the default offline English model (saved selections
-are preserved), adds a signed refreshable model catalog and local `.gguf` import
-under **Model Options → Model catalog**, and adds ASR4ALL Medium Spanish,
-Parakeet TDT 110M, Cohere Transcribe 2.0 Nano and TinyASR. It also adds
-**Prefer Bluetooth** and **Pause videos/music** controls, enables manual
-language selection by default for multi-language Whisper when unset, and ships
-the Moonshine ONNX Runtime 1.23.0 crash fix.
+Stable [1.4.12](https://github.com/Today20092/voice-input/releases/tag/v1.4.12)
+gives every page a new, simpler look and rebuilds Model comparison: record once,
+compare models as often as you like, then choose what matters most to you.
 
-We recommend **Advanced settings → Model comparison** before settling on a model.
+We recommend **Advanced → Model comparison** before settling on a model.
 Record two or three passages you actually dictate and compare the same audio
 across models. The best balance of speed, recognition quality and memory use
 depends on your device, language and speech. [How to compare](docs/model-comparison.md).
@@ -38,7 +33,7 @@ depends on your device, language and speech. [How to compare](docs/model-compari
 1. Install the signed APK from [GitHub Releases](https://github.com/Today20092/voice-input/releases/latest).
    You need Android 8.0 or newer and an ARM64 device.
 2. Open settings, grant microphone permission and follow the voice-input setup.
-3. Start with included ASR4ALL Medium, or open **Model Options** to download another model.
+3. Start with included ASR4ALL Medium, or open **Speech model** to download another model.
 4. Select Voice Input Moonshine through your keyboard's voice-input control or
    Android's input-method picker, then try a short dictation.
 
@@ -98,11 +93,11 @@ dictation; fixed-audio timings do not measure live update latency.
 | Experimental small language downloads | TinyASR (33 to 35 MB each; final-only, nine languages) |
 | Optional legacy fallback or comparison | Whisper English; multilingual Whisper for broader language needs |
 
-<img src="docs/screenshots/v1.4.7/models-overview.png" alt="Model Options with Orukeet selected and expandable model families" width="280">
+<img src="docs/screenshots/v1.4.12/speech-model.png" alt="Speech model: the model in use, the language you speak and the models that know it" width="280">
 <img src="docs/screenshots/comparison/results.png" alt="Model comparison: what matters most, a suggested model and four lines, with illustrative test values" width="280">
 
-Model Options shows expandable families, languages, download size, unpacked model
-size and readiness. These captures show the app with test data; comparison values are synthetic examples, not performance claims.
+**Speech model** lists the models for your language with their download size and how
+hard the phone works. These pictures show the app with test data; comparison values are synthetic examples, not performance claims.
 
 The [full model guide](docs/model-guide.md) compares all models, source links,
 storage requirements and available measurement evidence. Download size and
@@ -142,7 +137,7 @@ editor, reproduction steps and what happened.
 [Export a diagnostic report](docs/diagnostics.md) if useful, and review it before
 sharing. Do not attach private audio or transcripts unintentionally.
 
-The [release notes](docs/releases/v1.4.11.md) record verification and remaining
+The [release notes](docs/releases/v1.4.12.md) record verification and remaining
 limits. [GitHub Issues](https://github.com/Today20092/voice-input/issues) tracks
 bugs and planned work.
 
