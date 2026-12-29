@@ -1,0 +1,151 @@
+name: Publish model catalog
+
+# Signs and publishes catalog/v1/models.json. It never builds an APK.
+on:
+  push:
+    branches:
+      - "development"
+      - "master"
+    paths:
+      - "catalog/v1/models.json"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate and upload an unsigned artifact without publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-model-catalog
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validate, sign and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CATALOG: catalog/v1/models.json
+      RELEASE_TAG: model-catalog-v1
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Test the validator
+        run: python3 -m unittest discover -s tools -p 'test_validate_model_catalog.py'
+
+      # The published catalog may be newer than the one bundled in the APK, so this does not
+      # use --bundled-asset. The release APK workflow owns that check.
+      - name: Validate catalog and downloads
+        run: python3 tools/validate_model_catalog.py --check-urls "$CATALOG"
+
+      - name: Choose dry run or publish
+        id: mode
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          HAS_KEY: ${{ secrets.MODEL_CATALOG_SIGNING_KEY_PEM != '' }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            echo "::notice::Dry run requested. Nothing will be signed or published."
+          elif [ "$HAS_KEY" != true ]; then
+            echo "::warning::MODEL_CATALOG_SIGNING_KEY_PEM is not set. Nothing was published; the valid catalog is attached as an unsigned artifact."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload dry-run catalog
+        if: steps.mode.outputs.publish != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-catalog-dry-run-unsigned
+          path: ${{ env.CATALOG }}
+          if-no-files-found: error
+
+      # Both branches can publish. An older branch must not roll users back.
+      - name: Refuse to replace a newer published catalog
+        if: steps.mode.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAGS="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
+          if ! grep -Fxq "$RELEASE_TAG" <<< "$TAGS"; then
+            echo "No published catalog yet."
+            exit 0
+          fi
+          ASSETS="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          if ! grep -Fxq models.json <<< "$ASSETS"; then
+            echo "The release has no catalog yet."
+            exit 0
+          fi
+          gh release download "$RELEASE_TAG" --pattern models.json --dir "$RUNNER_TEMP/published"
+          OLD="$(jq -er .catalogVersion "$RUNNER_TEMP/published/models.json")"
+          NEW="$(jq -er .catalogVersion "$CATALOG")"
+          if [ "$NEW" -lt "$OLD" ]; then
+            echo "::error::Catalog $NEW is older than the published catalog $OLD."
+            exit 1
+          fi
+          if [ "$NEW" -eq "$OLD" ] && ! cmp -s "$CATALOG" "$RUNNER_TEMP/published/models.json"; then
+            echo "::error::The catalog changed but catalogVersion is still $NEW. Increase it."
+            exit 1
+          fi
+
+      - name: Sign catalog
+        if: steps.mode.outputs.publish == 'true'
+        env:
+          SIGNING_KEY_PEM: ${{ secrets.MODEL_CATALOG_SIGNING_KEY_PEM }}
+          APP_PUBLIC_KEY: ${{ secrets.MODEL_CATALOG_PUBLIC_KEY }}
+        run: |
+          KEY="$RUNNER_TEMP/catalog-key.pem"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077 && printf '%s\n' "$SIGNING_KEY_PEM" > "$KEY")
+          chmod 600 "$KEY"
+          # Android checks SHA256withECDSA, so an RSA key or another curve must fail here.
+          if ! openssl pkey -in "$KEY" -noout -text | grep -F prime256v1 > /dev/null; then
+            echo "::error::MODEL_CATALOG_SIGNING_KEY_PEM must be an unencrypted P-256 private key in PEM format."
+            exit 1
+          fi
+          cp "$CATALOG" "$RUNNER_TEMP/models.json"
+          # openssl writes an ASN.1/DER ECDSA signature, the format that Android verifies.
+          openssl dgst -sha256 -sign "$KEY" -out "$RUNNER_TEMP/models.json.sig" "$RUNNER_TEMP/models.json"
+          openssl pkey -in "$KEY" -pubout -out "$RUNNER_TEMP/catalog-public.pem"
+          rm -f "$KEY"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/catalog-public.pem" \
+            -signature "$RUNNER_TEMP/models.json.sig" "$RUNNER_TEMP/models.json"
+
+          if [ -z "$APP_PUBLIC_KEY" ]; then
+            echo "::warning::MODEL_CATALOG_PUBLIC_KEY is not set, so the key was not compared with the one in the app."
+            exit 0
+          fi
+          # Accepts PEM or the bare base64 SPKI that the app compiles in.
+          printf '%s\n' "$APP_PUBLIC_KEY" | sed '/-----/d' | tr -d '[:space:]' \
+            | base64 --decode > "$RUNNER_TEMP/app-public.der"
+          openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/app-public.der" -out "$RUNNER_TEMP/app-public.pem"
+          if ! openssl dgst -sha256 -verify "$RUNNER_TEMP/app-public.pem" \
+            -signature "$RUNNER_TEMP/models.json.sig" "$RUNNER_TEMP/models.json"; then
+            echo "::error::The signing key does not match MODEL_CATALOG_PUBLIC_KEY. Installed apps would reject this catalog."
+            exit 1
+          fi
+
+      # While the two files are replaced, a phone can fetch a mismatched pair. It rejects the
+      # signature and keeps its current catalog.
+      - name: Publish catalog
+        if: steps.mode.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            # Never "latest": the app looks there for its own updates.
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Model catalog" \
+              --notes "Signed list of downloadable speech models. The app reads it; there is nothing to install here."
+          fi
+          gh release upload "$RELEASE_TAG" --clobber \
+            "$RUNNER_TEMP/models.json" "$RUNNER_TEMP/models.json.sig"

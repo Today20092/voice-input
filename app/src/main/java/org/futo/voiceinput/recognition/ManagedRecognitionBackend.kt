@@ -21,7 +21,8 @@ internal fun RecognitionModel.selection() = RecognitionModelSelection(
     moonshineVariantId = variantId.takeIf { runtimeId == "moonshine" },
     nemotronVariantId = variantId.takeIf { runtimeId == "nemotron" },
     asr4allVariantId = variantId.takeIf { runtimeId == "asr4all" },
-    tinyasrVariantId = variantId.takeIf { runtimeId == "tinyasr" }
+    tinyasrVariantId = variantId.takeIf { runtimeId == "tinyasr" },
+    modelId = id
 )
 
 /** Constructs independent managed runtimes; warm leasing and selection changes belong to callers. */

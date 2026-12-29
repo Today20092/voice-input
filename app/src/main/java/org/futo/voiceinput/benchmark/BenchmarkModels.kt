@@ -18,15 +18,14 @@ import java.io.File
 data class BenchmarkModel(val id: String, val name: String, val managed: RecognitionModel? = null, val whisper: ModelData? = null) {
     val languages: String get() = managed?.recognitionLanguages ?: if (whisper in ENGLISH_MODELS) "English" else "Multilingual"
     val storageBytes: Long get() = managed?.artifacts?.sumOf { it.sizeBytes } ?: requireNotNull(whisper).sizeBytes
-    val transferBytes: Long get() = if (managed == org.futo.voiceinput.asr4all.Asr4allModels.bundled) 0L
+    val transferBytes: Long get() = if (managed?.isIncludedInApp == true) 0L
         else managed?.transferBytes ?: storageBytes
 
     /** The recording language assumed when a caller does not choose one. */
-    val defaultLanguage: String get() = tinyAsrLanguages?.first()
-        ?: org.futo.voiceinput.asr4all.Asr4allModels.fixedLanguage(managed?.variantId) ?: "en"
-
-    private val tinyAsrLanguages: List<String>? get() = managed?.takeIf { it.runtimeId == "tinyasr" }
-        ?.let { org.futo.voiceinput.tinyasr.TinyAsrModels.selected(it.variantId).languages }
+    val defaultLanguage: String get() = managed?.languagePolicy?.let { policy ->
+        policy.defaultLanguage().takeUnless { it == AUTO_LANGUAGE }
+            ?: policy.supportedCodes().let { codes -> codes.firstOrNull { it == "en" } ?: codes.firstOrNull() }
+    } ?: "en"
 
     fun installed(context: Context): Boolean = managed?.let {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL).isReady(it)
@@ -42,12 +41,13 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
         val model = managed?.let { RecognitionModelStore(context.filesDir).installedVersion(it) ?: it }
         return mapOf(
             "name" to name, "runtime" to (model?.runtimeId ?: "whisper_ggml"),
+            "engine" to (model?.engine ?: "whisper_ggml"),
             "variant" to (model?.variantId ?: id), "version" to (model?.version ?: requireNotNull(whisper).ggml.digest),
             "artifacts" to (model?.artifacts?.joinToString { "${it.name}:${it.sha256}" } ?: requireNotNull(whisper).ggml.digest),
-            "language" to if (model?.runtimeId in setOf("parakeet", "orukeet", "parakeet_redux", "whistle")) "auto (recording language $language)" else language,
+            "language" to if (model?.languagePolicy is LanguagePolicy.AutoOnly) "auto (recording language $language)" else language,
             "decoding" to "runtime default; Whisper beam search 5, no glossary",
             "runtimeVersions" to "Sherpa-ONNX ${BuildConfig.SHERPA_ONNX_VERSION}; Moonshine ${BuildConfig.MOONSHINE_RUNTIME_VERSION}; ExecuTorch 1.2.0; transcribe.cpp 0.6.0; TinyASR 0.1.0; native runtime revision in app build"
-        ) + if (model?.runtimeId == "whistle") mapOf(
+        ) + if (model?.engine == "whistle") mapOf(
             "timingNotice" to "Every Whistle pass includes worker startup and model loading; the model is not kept loaded between passes.",
             "memoryNotice" to "Sampled memory covers the app process and excludes the Whistle worker."
         ) else emptyMap()
@@ -67,16 +67,9 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
         }
     }
 
-    fun supportsLanguage(language: String): Boolean = when {
-        whisper in ENGLISH_MODELS -> language == "en"
-        managed?.recognitionLanguages == "English" -> language == "en"
-        managed?.recognitionLanguages == "Spanish" -> language == "es"
-        managed?.runtimeId == "tinyasr" -> language in tinyAsrLanguages.orEmpty()
-        managed?.runtimeId in setOf("cohere", "cohere_nano") -> org.futo.voiceinput.cohere.CohereLanguage.entries.any { it.id == language }
-        managed?.runtimeId == "whistle" -> language in org.futo.voiceinput.whistle.WhistleModel.languageCodes
-        managed?.runtimeId == "nemotron" -> org.futo.voiceinput.nemotron.NEMOTRON_MULTILINGUAL_LANGUAGES.any { it.id == language }
-        else -> true
-    }
+    fun supportsLanguage(language: String): Boolean = managed?.languagePolicy?.let { policy ->
+        language in policy.supportedCodes() || (language == AUTO_LANGUAGE && policy.allowsAutoDetect())
+    } ?: (whisper !in ENGLISH_MODELS || language == "en")
 
     fun backend(context: Context, language: String = defaultLanguage, onPartial: (String) -> Unit = {}): SpeechBackend {
         require(supportsLanguage(language)) { "Model does not support the selected recording language" }
@@ -106,7 +99,7 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
             context.setSetting(ENABLE_MULTILINGUAL, !english)
             context.setSetting(USE_LANGUAGE_SPECIFIC_MODELS, english)
             context.setSetting(LANGUAGE_TOGGLES, setOf("en"))
-            context.setSetting(SPEECH_BACKEND, "whisper_ggml")
+            context.updateRecognitionModelSelection(RecognitionModelSelection(WHISPER_MODEL_ID))
         }
     }
 

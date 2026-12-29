@@ -73,6 +73,9 @@ jobs:
           EXISTING="$(git ls-remote --tags origin "refs/tags/$BETA_TAG")"
           test -z "$EXISTING"
 
+      - name: Validate model catalog
+        run: python3 tools/validate_model_catalog.py --bundled-asset app/src/main/assets/model-catalog.json catalog/v1/models.json
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -181,7 +184,7 @@ jobs:
           WHISTLE_TEST_RUNNER: ${{ runner.temp }}/whistle-runner
           WHISTLE_TEST_MODEL: ${{ runner.temp }}/whistle.cact
         run: |
-          python3 -m unittest discover -s tools -p 'test_native_packaging.py'
+          python3 -m unittest discover -s tools -p 'test_*.py'
           ./gradlew --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' -Ps1NgramSpeculation=false :app:testStandaloneReleaseUnitTest :app:lintStandaloneRelease :app:compileDevDebugAndroidTestKotlin :app:assembleStandaloneRelease --stacktrace
           echo "APK_DIR=app/build/outputs/apk/standalone/release" >> "$GITHUB_ENV"
           echo "APK_NAME=futo-voice-input-moonshine" >> "$GITHUB_ENV"
@@ -211,9 +214,10 @@ jobs:
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/PHONON-NOTICES.txt'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libwhistle_runner.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/WHISTLE-NOTICES.txt'
-          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libcohere_nano_baseline.so'
-          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libcohere_nano_dotprod.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtranscribe_cpp_baseline.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtranscribe_cpp_dotprod.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/COHERE-NANO-NOTICES.txt'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/model-catalog.json'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtinyasr_jni.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/TINYASR-NOTICES.txt'
           unzip -p "$APK_PATH" lib/arm64-v8a/libwhistle_runner.so > "$RUNNER_TEMP/whistle-android-runner"

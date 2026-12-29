@@ -1,8 +1,32 @@
 package org.futo.voiceinput.s1
 
+import org.futo.voiceinput.recognition.AUTO_LANGUAGE
+import org.futo.voiceinput.recognition.LanguagePolicy
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.settings.SpeechBackendType
 
 object S1MiniEnglishGate {
+    /** For catalog models. [selectedModelLanguage] is the language chosen for [model], if it has a choice. */
+    fun isEstablishedEnglish(
+        model: RecognitionModel,
+        detectedLanguage: String?,
+        forcedLanguage: String?,
+        selectedModelLanguage: String?
+    ): Boolean {
+        if (!detectedLanguage.isNullOrBlank()) return detectedLanguage.equals("en", ignoreCase = true)
+        if (!forcedLanguage.isNullOrBlank()) return forcedLanguage.equals("en", ignoreCase = true)
+        return when (val policy = model.languagePolicy) {
+            is LanguagePolicy.Fixed -> policy.code.equals("en", ignoreCase = true)
+            is LanguagePolicy.AutoOnly -> model.assumeEnglishForS1WhenUndetected
+            is LanguagePolicy.SelectRequired -> selectedModelLanguage.equals("en", ignoreCase = true)
+            is LanguagePolicy.SelectOrAuto ->
+                if (selectedModelLanguage.isNullOrBlank() || selectedModelLanguage == AUTO_LANGUAGE)
+                    model.assumeEnglishForS1WhenUndetected
+                else selectedModelLanguage.equals("en", ignoreCase = true)
+        }
+    }
+
+    /** For Whisper, which is not in the catalog. */
     fun isEstablishedEnglish(
         backend: SpeechBackendType,
         detectedLanguage: String?,

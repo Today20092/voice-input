@@ -30,6 +30,7 @@ class Asr4allDeliveryTest {
         val backend = asr4allBackend(context, "m")
         try {
             context.dataStore.edit {
+                it.remove(SELECTED_MODEL_ID.key)
                 it[SPEECH_BACKEND.key] = "asr4all"
                 it[ASR4ALL_VARIANT.key] = "m"
                 it[AUDIO_HISTORY_ENABLED.key] = false

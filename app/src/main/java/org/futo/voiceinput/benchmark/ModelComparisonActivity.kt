@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.futo.voiceinput.recognition.isIncludedInApp
 import org.futo.voiceinput.theme.UixThemeAuto
 import org.json.JSONArray
 import java.io.File
@@ -384,7 +385,7 @@ class ModelComparisonActivity : ComponentActivity() {
             dismissButton = { TextButton(onClick = { showCleanup = false }) { Text("Keep models") } })
     }
 
-    private fun BuildConfigBundled(model: BenchmarkModel) = model.managed == org.futo.voiceinput.asr4all.Asr4allModels.bundled ||
+    private fun BuildConfigBundled(model: BenchmarkModel) = model.managed?.isIncludedInApp == true ||
         (org.futo.voiceinput.BuildConfig.BUNDLE_PARAKEET_MODEL && model.managed?.runtimeId == "parakeet")
     private fun mib(bytes: Long) = "%.1f".format(bytes / 1048576.0)
     private fun ms(ns: Long?) = ns?.let { "%.1f".format(it / 1e6) } ?: "unavailable"

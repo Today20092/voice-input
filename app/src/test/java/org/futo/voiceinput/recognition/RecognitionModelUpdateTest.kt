@@ -221,7 +221,7 @@ class RecognitionModelUpdateTest {
         val writer = RecognitionModelLifecycle(store, listOf(model))
         val observer = RecognitionModelLifecycle(RecognitionModelStore(temporaryFolder.root), listOf(model))
         var revision = RecognitionModelLifecycle.invalidations.value
-        writer.select(model) { assertEquals(RecognitionModelSelection("fixture"), it) }
+        writer.select(model) { assertEquals(RecognitionModelSelection("fixture", modelId = "fixture"), it) }
         assertTrue(RecognitionModelLifecycle.invalidations.value > revision)
         revision = RecognitionModelLifecycle.invalidations.value
         assertTrue(runCatching { writer.delete(model, model.id) }.isFailure)

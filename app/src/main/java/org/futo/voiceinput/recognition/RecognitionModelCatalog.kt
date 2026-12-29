@@ -1,5 +1,6 @@
 package org.futo.voiceinput.recognition
 
+import kotlinx.serialization.json.JsonObject
 import org.futo.voiceinput.parakeet.ParakeetModel
 import org.futo.voiceinput.parakeet.OrukeetModel
 import org.futo.voiceinput.parakeet.Parakeet110mModel
@@ -50,7 +51,23 @@ data class RecognitionModel(
     val archive: RecognitionModelArtifact? = null,
     val archiveRoot: String? = null,
     val completionMarker: String = ".download_complete",
-    val supportedOlderVersions: List<RecognitionModel> = emptyList()
+    val supportedOlderVersions: List<RecognitionModel> = emptyList(),
+    val cardId: String = builtInModelDefaults(runtimeId, variantId).cardId ?: id,
+    val familyGroup: String = builtInModelDefaults(runtimeId, variantId).familyGroup ?: displayName,
+    /** The native runtime that loads this model. [runtimeId] stays the diagnostics and legacy settings name. */
+    val engine: String = builtInModelDefaults(runtimeId, variantId).engine,
+    val minEngineVersion: String? = builtInModelDefaults(runtimeId, variantId).minEngineVersion,
+    val requiredCapabilities: Set<String> = emptySet(),
+    val runtimeConfig: JsonObject = builtInModelDefaults(runtimeId, variantId).runtimeConfig,
+    val languagePolicy: LanguagePolicy = builtInModelDefaults(runtimeId, variantId).languagePolicy,
+    val hasBuiltInCleanup: Boolean = builtInModelDefaults(runtimeId, variantId).hasBuiltInCleanup,
+    /** S1-mini may treat text as English when neither the model nor the user named a language. */
+    val assumeEnglishForS1WhenUndetected: Boolean =
+        builtInModelDefaults(runtimeId, variantId).assumeEnglishForS1WhenUndetected,
+    val infoUrl: String? = builtInModelDefaults(runtimeId, variantId).infoUrl,
+    val runtimeSummary: String? = builtInModelDefaults(runtimeId, variantId).runtimeSummary,
+    val experimental: Boolean = builtInModelDefaults(runtimeId, variantId).experimental,
+    val localImported: Boolean = false
 ) {
     init {
         require(id.isNotBlank() && version.isNotBlank())
@@ -78,10 +95,53 @@ data class RecognitionModelCard(
     val transcription: TranscriptionBehavior,
     val recognitionLanguages: String,
     val performanceClasses: Set<PerformanceClass>,
-    val models: List<RecognitionModel>
+    val models: List<RecognitionModel>,
+    val familyGroup: String = models.firstOrNull()?.familyGroup ?: displayName
 )
 
+const val BUNDLED_MODEL_ID = "asr4all-m"
+/** Selection value for the legacy Whisper models, which are not in the catalog. */
+const val WHISPER_MODEL_ID = "whisper_ggml"
+internal const val WHISPER_CARD_ID = "whisper"
+
+/** The included model ships inside the APK, so it is always installed and cannot be deleted. */
+val RecognitionModel.isIncludedInApp: Boolean get() = id == BUNDLED_MODEL_ID
+
+/** The active catalog. Before [RecognitionCatalogRepository] starts, the models declared in Kotlin. */
 object RecognitionModelCatalog {
+    val cards: List<RecognitionModelCard>
+        get() = RecognitionCatalogRepository.activeSnapshot()?.cards ?: BuiltInRecognitionModels.cards
+    val models: List<RecognitionModel>
+        get() = RecognitionCatalogRepository.activeSnapshot()?.models ?: BuiltInRecognitionModels.models
+
+    val whistle get() = current(BuiltInRecognitionModels.whistle)
+    val phonon get() = current(BuiltInRecognitionModels.phonon)
+    val parakeetRedux get() = current(BuiltInRecognitionModels.parakeetRedux)
+    val parakeet110m get() = current(BuiltInRecognitionModels.parakeet110m)
+    val parakeetUnified get() = current(BuiltInRecognitionModels.parakeetUnified)
+    val cohereNano get() = current(BuiltInRecognitionModels.cohereNano)
+    val cohereTranscribe get() = current(BuiltInRecognitionModels.cohereTranscribe)
+    val moonshineSmall get() = current(BuiltInRecognitionModels.moonshineSmall)
+    val moonshineMedium get() = current(BuiltInRecognitionModels.moonshineMedium)
+    val nemotronEnglishLowLatency get() = current(BuiltInRecognitionModels.nemotronEnglishLowLatency)
+    val nemotronEnglishBalanced get() = current(BuiltInRecognitionModels.nemotronEnglishBalanced)
+    val nemotronEnglishAccuracy get() = current(BuiltInRecognitionModels.nemotronEnglishAccuracy)
+    val nemotronEnglishProfiles get() = BuiltInRecognitionModels.nemotronEnglishProfiles.map(::current)
+    val nemotronMultilingual get() = current(BuiltInRecognitionModels.nemotronMultilingual)
+    val defaultModel get() = current(BuiltInRecognitionModels.defaultModel)
+
+    fun modelById(id: String): RecognitionModel? = models.firstOrNull { it.id == id }
+
+    fun modelFor(runtimeId: String, variantId: String? = null): RecognitionModel? =
+        models.firstOrNull {
+            it.runtimeId == runtimeId && (variantId == null || it.variantId == variantId)
+        }
+
+    private fun current(builtIn: RecognitionModel): RecognitionModel = modelById(builtIn.id) ?: builtIn
+}
+
+/** The models that shipped before the JSON catalog. `assets/model-catalog.json` must describe the same ones. */
+internal object BuiltInRecognitionModels {
     val whistle = org.futo.voiceinput.whistle.WhistleModel.model
     val phonon = org.futo.voiceinput.phonon.PhononModel.model
     val parakeetRedux = org.futo.voiceinput.redux.ReduxModel.model
@@ -373,8 +433,8 @@ object RecognitionModelCatalog {
             models = org.futo.voiceinput.tinyasr.TinyAsrModels.packs.map { it.model }
         ),
         RecognitionModelCard(
-            id = "whisper",
-            runtimeId = "whisper_ggml",
+            id = WHISPER_CARD_ID,
+            runtimeId = WHISPER_MODEL_ID,
             displayName = "Whisper (legacy)",
             description = "Legacy English and multilingual recognition that returns text after recording stops.",
             transcription = TranscriptionBehavior.FINAL_ONLY,
@@ -386,11 +446,6 @@ object RecognitionModelCatalog {
 
     val defaultModel = OrukeetModel.recognitionModel
     val models = cards.flatMap { it.models }
-
-    fun modelFor(runtimeId: String, variantId: String? = null): RecognitionModel? =
-        models.firstOrNull {
-            it.runtimeId == runtimeId && (variantId == null || it.variantId == variantId)
-        }
 
     private fun moonshinePackage(
         id: String,
@@ -525,20 +580,59 @@ class RecognitionModelStore(
                 .joinToString("") { byte -> "%02x".format(byte) }
         }}.staging")
 
-    private fun backupDirectory(model: RecognitionModel) = File(rootDirectory, ".${model.directoryName}.previous")
-    private fun journal(model: RecognitionModel) = File(rootDirectory, ".${model.directoryName}.activating")
+    private fun backupDirectory(directoryName: String) = File(rootDirectory, ".$directoryName.previous")
+    private fun journal(directoryName: String) = File(rootDirectory, ".$directoryName.activating")
 
-    fun recover(model: RecognitionModel) = synchronized(storageLock) {
-        val backup = backupDirectory(model)
-        if (journal(model).exists()) {
+    fun recover(model: RecognitionModel): Unit = recover(model.directoryName)
+
+    private fun recover(directoryName: String): Unit = synchronized(storageLock) {
+        val installed = File(rootDirectory, directoryName)
+        val backup = backupDirectory(directoryName)
+        val journal = journal(directoryName)
+        if (journal.exists()) {
             if (backup.exists()) {
-                check(modelDirectory(model).deleteRecursively())
-                check(moveDirectory(backup, modelDirectory(model))) { "Could not restore previous model" }
+                check(installed.deleteRecursively())
+                check(moveDirectory(backup, installed)) { "Could not restore previous model" }
             }
-            check(journal(model).delete())
+            check(journal.delete())
         } else if (backup.exists()) {
             check(backup.deleteRecursively())
         }
+    }
+
+    /** Describes the installed model by itself, so it stays usable when the catalog changes or drops it. */
+    private fun writeManifest(model: RecognitionModel, directory: File) {
+        File(directory, MANIFEST_NAME)
+            .writeText(catalogJson.encodeToString(CatalogModelDto.serializer(), model.toDto()))
+    }
+
+    fun readInstalledManifest(modelDirectory: File): RecognitionModel? {
+        val manifest = File(modelDirectory, MANIFEST_NAME)
+        if (!manifest.isFile || manifest.length() > CatalogValidator.MAX_CATALOG_BYTES) return null
+        return runCatching {
+            catalogJson.decodeFromString(CatalogModelDto.serializer(), manifest.readText()).toModel()
+        }.getOrNull()?.takeIf { it.directoryName == modelDirectory.name }
+    }
+
+    /**
+     * Every model directory that has a manifest, whether or not the catalog still lists it. A damaged
+     * installation is included, so that it can be repaired or deleted; [isInstalled] tells them apart.
+     */
+    fun scanInstalledManifests(): List<RecognitionModel> = synchronized(storageLock) {
+        val files = rootDirectory.listFiles().orEmpty()
+        files.filter { it.name.startsWith(".") && it.name.endsWith(".activating") }.forEach {
+            runCatching { recover(it.name.removePrefix(".").removeSuffix(".activating")) }
+        }
+        rootDirectory.listFiles().orEmpty()
+            .filter { it.isDirectory && !it.name.startsWith(".") }
+            .sortedBy { it.name }
+            .mapNotNull { readInstalledManifest(it) }
+    }
+
+    /** Adds the manifest to a model installed by an app version that did not write one. */
+    fun writeMissingManifest(model: RecognitionModel): Unit = synchronized(storageLock) {
+        val directory = modelDirectory(model)
+        if (isExactInstalled(model) && readInstalledManifest(directory) == null) writeManifest(model, directory)
     }
 
     fun installedVersion(model: RecognitionModel, verifyHashes: Boolean = false): RecognitionModel? = synchronized(storageLock) {
@@ -559,13 +653,15 @@ class RecognitionModelStore(
         check(File(staged, model.completionMarker).readText() == "${model.id}@${model.version}")
         check(artifactsValid(model, false, staged))
         val installed = modelDirectory(model)
-        val backup = backupDirectory(model)
-        journal(model).writeText(model.version)
+        val backup = backupDirectory(model.directoryName)
+        val journal = journal(model.directoryName)
+        writeManifest(model, staged)
+        journal.writeText(model.version)
         try {
             if (installed.exists()) check(moveDirectory(installed, backup)) { "Could not retain previous model" }
             check(moveDirectory(staged, installed)) { "Could not activate validated model" }
             check(isExactInstalled(model)) { "Activated model is not ready" }
-            check(journal(model).delete()) { "Could not commit model activation" }
+            check(journal.delete()) { "Could not commit model activation" }
         } catch (failure: Throwable) {
             recover(model)
             throw failure
@@ -596,6 +692,7 @@ class RecognitionModelStore(
         val marker = File(modelDirectory(model), model.completionMarker)
         marker.delete()
         if (!artifactsValid(model, verifyHashes = true)) return false
+        writeManifest(model, modelDirectory(model))
         marker.writeText("${model.id}@${model.version}")
         return true
     }
@@ -623,6 +720,7 @@ class RecognitionModelStore(
     }
 
     companion object {
+        internal const val MANIFEST_NAME = ".model_manifest.json"
         private val storageLock = Any()
     }
 

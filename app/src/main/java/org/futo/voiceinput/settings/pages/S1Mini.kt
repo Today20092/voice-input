@@ -56,10 +56,12 @@ import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SettingItem
 import org.futo.voiceinput.settings.SettingRadio
 import org.futo.voiceinput.settings.SettingToggleRaw
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.settings.SettingToggleDataStore
 import org.futo.voiceinput.settings.VERBOSE_PROGRESS
 import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useModelSelection
 import org.futo.voiceinput.settings.toS1MiniContext
 import org.futo.voiceinput.settings.toS1MiniStructure
 import org.futo.voiceinput.settings.toS1MiniStyling
@@ -72,10 +74,12 @@ fun S1MiniOptions(showTitle: Boolean = true) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val enabled = useDataStore(S1_MINI_ENABLED)
     val skipShort = useDataStore(S1_MINI_SKIP_SHORT_TRANSCRIPTS)
-    val builtInCleanup = useDataStore(org.futo.voiceinput.settings.SPEECH_BACKEND).value == "asr4all"
-    if (builtInCleanup) {
+    // Wait for the saved selection: the options below can start a benchmark.
+    val selection = useModelSelection() ?: return
+    val selectedModel = RecognitionCatalogRepository.getInstance(context).resolveSelection(selection)
+    if (selectedModel?.hasBuiltInCleanup == true) {
         if (showTitle) ScreenTitle("Transcript cleanup")
-        Tip("ASR4ALL already adds punctuation, capital letters, and small corrections. S1-mini is skipped for this model.")
+        Tip("${selectedModel.familyGroup} already adds punctuation, capital letters, and small corrections. S1-mini is skipped for this model.")
         return
     }
     val refresh = remember { mutableStateOf(0) }

@@ -142,6 +142,11 @@ fun String.toSpeechBackendType(): SpeechBackendType {
     return SpeechBackendType.values().firstOrNull { it.id == this } ?: SpeechBackendType.Asr4all
 }
 
+/** A catalog model id, or "whisper_ggml". Empty until a model is chosen; the keys below then still decide. */
+val SELECTED_MODEL_ID = SettingsKey(stringPreferencesKey("selected_recognition_model_id"), "")
+/** JSON object: catalog model id to the language chosen for that model. */
+val MODEL_LANGUAGES = SettingsKey(stringPreferencesKey("recognition_model_languages"), "{}")
+
 val SPEECH_BACKEND = SettingsKey(stringPreferencesKey("speech_backend"), SpeechBackendType.Asr4all.id)
 val ASR4ALL_VARIANT = SettingsKey(stringPreferencesKey("asr4all_variant"), "m")
 val MOONSHINE_MODEL_VARIANT =
@@ -226,10 +231,8 @@ val S1_MINI_BENCHMARK_FINGERPRINT =
     SettingsKey(stringPreferencesKey("s1_mini_benchmark_fingerprint"), "")
 
 @Composable
-fun isParakeetSelected(): Boolean {
-    val (backend, _) = useDataStore(SPEECH_BACKEND)
-    return backend.toSpeechBackendType() == SpeechBackendType.Parakeet
-}
+fun isParakeetSelected(): Boolean =
+    useModelSelection()?.runtimeId == SpeechBackendType.Parakeet.id
 
 val ENGLISH_MODEL_INDEX = SettingsKey(intPreferencesKey("english_model_index"), 0)
 
