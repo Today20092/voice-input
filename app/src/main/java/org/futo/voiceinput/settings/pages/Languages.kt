@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -13,25 +14,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.futo.voiceinput.LANGUAGE_LIST
 import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.R
-import org.futo.voiceinput.cohere.CohereLanguage
-import org.futo.voiceinput.cohere.CohereNanoModel
-import org.futo.voiceinput.cohere.toCohereLanguage
-import org.futo.voiceinput.moonshine.toMoonshineModelVariant
 import org.futo.voiceinput.nemotron.NEMOTRON_MULTILINGUAL_LANGUAGES
-import org.futo.voiceinput.nemotron.toNemotronLanguageCode
-import org.futo.voiceinput.nemotron.toNemotronProfile
 import org.futo.voiceinput.recognition.RecognitionModel
-import org.futo.voiceinput.recognition.RecognitionModelCatalog
-import org.futo.voiceinput.settings.COHERE_LANGUAGE
-import org.futo.voiceinput.settings.COHERE_NANO_LANGUAGE
-import org.futo.voiceinput.settings.TINYASR_LANGUAGE
-import org.futo.voiceinput.settings.TINYASR_VARIANT
-import org.futo.voiceinput.settings.MOONSHINE_MODEL_VARIANT
-import org.futo.voiceinput.settings.NEMOTRON_PROFILE
-import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
+import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
 import org.futo.voiceinput.settings.SettingRadio
 import org.futo.voiceinput.settings.useDataStoreValueNullable
 import org.futo.voiceinput.settings.ALLOW_UNDERTRAINED_LANGUAGES
@@ -46,13 +35,13 @@ import org.futo.voiceinput.settings.SettingListLazy
 import org.futo.voiceinput.settings.SettingToggleRaw
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.Tip
-import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.ScrollableList
-import org.futo.voiceinput.settings.SpeechBackendType
-import org.futo.voiceinput.settings.toSpeechBackendType
+import org.futo.voiceinput.settings.setModelLanguage
 import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useModelLanguage
+import org.futo.voiceinput.settings.useModelSelection
+import org.futo.voiceinput.settings.useSelectedModel
 import org.futo.voiceinput.startModelDownloadActivity
-import org.futo.voiceinput.tinyasr.TinyAsrModels
 import org.futo.voiceinput.tinyasr.tinyAsrLanguageName
 
 
@@ -87,19 +76,11 @@ fun LanguagesScreen(
     settingsViewModel: SettingsViewModel = viewModel(),
     navController: NavHostController = rememberNavController()
 ) {
-    val backend = useDataStore(SPEECH_BACKEND).value.toSpeechBackendType()
-    if (backend == SpeechBackendType.WhisperGGML) {
+    val selection = useModelSelection() ?: return
+    if (selection.runtimeId == WHISPER_MODEL_ID) {
         WhisperLanguagesScreen(navController)
     } else {
-        val variant = when (backend) {
-            SpeechBackendType.Moonshine -> useDataStore(MOONSHINE_MODEL_VARIANT).value.toMoonshineModelVariant().id
-            SpeechBackendType.Nemotron -> useDataStore(NEMOTRON_PROFILE).value.toNemotronProfile().id
-            SpeechBackendType.Asr4all -> org.futo.voiceinput.asr4all.Asr4allModels.selected(
-                useDataStore(org.futo.voiceinput.settings.ASR4ALL_VARIANT).value).variantId
-            SpeechBackendType.TinyAsr -> TinyAsrModels.selected(useDataStore(TINYASR_VARIANT).value).model.variantId
-            else -> null
-        }
-        val model = requireNotNull(RecognitionModelCatalog.modelFor(backend.id, variant))
+        val model = useSelectedModel() ?: return
         ScrollableList {
             ScreenTitle(stringResource(R.string.languages_title), showBack = true, navController = navController)
             ScreenTitle(model.displayName)
@@ -114,41 +95,22 @@ fun RecognitionModelLanguageOptions(model: RecognitionModel, showGuidance: Boole
         Tip(recognitionLanguageGuidance(model))
         Tip("Personal vocabulary corrections still apply after recognition. They are separate from vocabulary hints sent to a model during recognition.")
     }
-    if (model.runtimeId == "cohere") {
-        SettingRadio(
-            title = "Recognition language",
-            options = CohereLanguage.entries.map { it.id },
-            optionNames = CohereLanguage.entries.map { it.displayName },
-            setting = COHERE_LANGUAGE,
-            normalizeValue = { it.toCohereLanguage().id }
-        )
-    } else if (model.runtimeId == "cohere_nano") {
-        SettingRadio(
-            title = "Recognition language",
-            options = listOf(CohereNanoModel.AUTO_LANGUAGE) + CohereLanguage.entries.map { it.id },
-            optionNames = listOf("Auto-detect") + CohereLanguage.entries.map { it.displayName },
-            setting = COHERE_NANO_LANGUAGE,
-            normalizeValue = { CohereNanoModel.requestedLanguage(it) ?: CohereNanoModel.AUTO_LANGUAGE }
-        )
-    } else if (model.runtimeId == "tinyasr") {
-        val pack = TinyAsrModels.selected(model.variantId)
-        if (pack.languages.size > 1) SettingRadio(
-            title = "Recognition language",
-            options = pack.languages,
-            optionNames = pack.languages.map(::tinyAsrLanguageName),
-            setting = TINYASR_LANGUAGE,
-            normalizeValue = pack::language
-        )
-    } else if (model.runtimeId == "nemotron" && model.variantId == "multilingual") {
-        SettingRadio(
-            title = "Recognition language",
-            options = NEMOTRON_MULTILINGUAL_LANGUAGES.map { it.id },
-            optionNames = NEMOTRON_MULTILINGUAL_LANGUAGES.map { it.displayName },
-            setting = NEMOTRON_MULTILINGUAL_LANGUAGE,
-            normalizeValue = { it.toNemotronLanguageCode() }
-        )
-    }
+    val codes = model.languagePolicy.selectableCodes()
+    if (codes.isEmpty()) return
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    SettingRadio(
+        title = "Recognition language",
+        options = codes,
+        optionNames = codes.map(::recognitionLanguageName),
+        value = useModelLanguage(model),
+        onSelect = { code -> coroutineScope.launch { context.setModelLanguage(model, code) } }
+    )
 }
+
+/** Includes "Auto-detect" for "auto". */
+internal fun recognitionLanguageName(code: String): String =
+    NEMOTRON_MULTILINGUAL_LANGUAGES.firstOrNull { it.id == code }?.displayName ?: tinyAsrLanguageName(code)
 
 @Composable
 private fun WhisperLanguagesScreen(navController: NavHostController) {

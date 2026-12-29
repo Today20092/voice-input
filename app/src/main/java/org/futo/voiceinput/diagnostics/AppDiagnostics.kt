@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.futo.voiceinput.BuildConfig
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.s1.S1MiniDiagnostics
 import org.futo.voiceinput.settings.*
@@ -52,8 +53,9 @@ object AppDiagnostics {
                 runCatching {
                     store = DiagnosticStore(File(context.filesDir, "app-diagnostics"),
                         maxBytes = 7L * 1024 * 1024 - 4096,
-                        knownModels = RecognitionModelCatalog.models.map { it.id }.toSet() +
-                            SpeechBackendType.values().map { it.id } + "s1_mini")
+                        isKnownModel = ::isKnownModel)
+                    // Reads the bundled catalog here so that the first screen or dictation does not have to.
+                    runCatching { RecognitionCatalogRepository.getInstance(context) }
                     store?.snapshot() // purge expired evidence on launch, even while opted out
                     S1MiniDiagnostics.purgeStandard(context)
                     DiagnosticArchive.purgePrepared(File(context.cacheDir, "app-diagnostics-export"))
@@ -80,6 +82,11 @@ object AppDiagnostics {
             }
         }.onFailure { dropped.incrementAndGet() }
     }
+
+    /** The name of an imported model can come from the user's own file, so it is never recorded. */
+    private fun isKnownModel(id: String): Boolean =
+        RecognitionModelCatalog.modelById(id)?.let { !it.localImported }
+            ?: (id == "s1_mini" || SpeechBackendType.entries.any { it.id == id })
 
     fun event(
         event: DiagnosticEvent,
@@ -215,19 +222,17 @@ object AppDiagnostics {
 
     private suspend fun settings(context: Context): JsonObject {
         // Deliberately enumerate safe settings. Never serialize DataStore wholesale.
-        val backend = context.getSetting(SPEECH_BACKEND).toSpeechBackendType()
-        val variant = when (backend) {
-            SpeechBackendType.Moonshine -> context.getSetting(MOONSHINE_MODEL_VARIANT)
-            SpeechBackendType.Nemotron -> context.getSetting(NEMOTRON_PROFILE)
-            SpeechBackendType.Asr4all -> context.getSetting(ASR4ALL_VARIANT)
-            SpeechBackendType.TinyAsr -> context.getSetting(TINYASR_VARIANT)
-            else -> null
-        }
-        val model = RecognitionModelCatalog.modelFor(backend.id, variant)
+        val selection = resolveSavedModelSelection(context)
+        val model = RecognitionCatalogRepository.getInstance(context).resolveSelection(selection)
+        val runtime = DiagnosticConfiguration(runtime = selection.runtimeId).sanitized().runtime ?: "other"
         return buildJsonObject {
-            put("speechBackend", backend.id)
-            put("recognitionModel", model?.id ?: backend.id)
-            put("recognitionModelVersion", model?.version ?: "legacy")
+            put("speechBackend", runtime)
+            put("recognitionModel", when {
+                model == null -> runtime
+                model.localImported -> "local_import"
+                else -> model.id
+            })
+            put("recognitionModelVersion", model?.diagnosticVersion ?: "legacy")
             put("vadEnabled", context.getSetting(IS_VAD_ENABLED))
             put("durationLimitEnabled", context.getSetting(ENABLE_30S_LIMIT))
             put("manualStopDrainMs", context.getSetting(MANUAL_STOP_DRAIN_MS))

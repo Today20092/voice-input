@@ -282,24 +282,37 @@ fun<T> SettingRadio(
     normalizeValue: (T) -> T = { it }
 ) {
     val (value, setValue) = useDataStore(key = setting.key, default = setting.default)
+    SettingRadio(
+        title = title,
+        options = options,
+        optionNames = optionNames,
+        value = normalizeValue(value),
+        onSelect = {
+            setValue(it)
+            onChanged?.invoke()
+        },
+        disabled = disabled
+    )
+}
 
+@Composable
+fun<T> SettingRadio(
+    title: String,
+    options: List<T>,
+    optionNames: List<String>,
+    value: T,
+    onSelect: (T) -> Unit,
+    disabled: Boolean = false
+) {
     ScreenTitle(title, showBack = false)
     Column {
         options.zip(optionNames).forEach {
             SettingItem(
                 title = it.second,
-                onClick = {
-                    if(!disabled) {
-                        setValue(it.first)
-                        onChanged?.invoke()
-                    }
-                },
+                onClick = { if(!disabled) onSelect(it.first) },
                 disabled = disabled,
-                icon = { RadioButton(selected = normalizeValue(value) == it.first, onClick = {
-                    if(!disabled) {
-                        setValue(it.first)
-                        onChanged?.invoke()
-                    }
+                icon = { RadioButton(selected = value == it.first, onClick = {
+                    if(!disabled) onSelect(it.first)
                 }, enabled = !disabled) }
             ) { }
         }

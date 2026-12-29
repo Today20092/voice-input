@@ -39,16 +39,17 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.futo.voiceinput.settings.HARPER_ENABLED
 import org.futo.voiceinput.settings.S1_MINI_ENABLED
-import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SettingsKey
 import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useSelectedModel
 
 @Composable
 fun TranscriptCleanupScreen(navController: NavHostController = rememberNavController()) {
     val basicEnabled = useDataStore(HARPER_ENABLED).value
-    val rewriteEnabled = useDataStore(S1_MINI_ENABLED).value && useDataStore(SPEECH_BACKEND).value != "asr4all"
+    val builtInCleanup = useSelectedModel()?.hasBuiltInCleanup == true
+    val rewriteEnabled = useDataStore(S1_MINI_ENABLED).value && !builtInCleanup
     ScrollableList {
         ScreenTitle("Transcript Cleanup", showBack = true, navController = navController)
         Column(

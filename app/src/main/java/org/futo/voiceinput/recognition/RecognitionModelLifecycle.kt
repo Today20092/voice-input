@@ -1,11 +1,13 @@
 package org.futo.voiceinput.recognition
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.LifecycleCoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -20,17 +22,11 @@ import org.futo.voiceinput.diagnostics.DiagnosticConfiguration
 import org.futo.voiceinput.diagnostics.DiagnosticEvent
 import org.futo.voiceinput.diagnostics.DiagnosticMetric
 import org.futo.voiceinput.ml.RunState
+import org.futo.voiceinput.parakeet.ParakeetEngineManager
 import org.futo.voiceinput.parakeet.acquireParakeetRuntime
-import org.futo.voiceinput.parakeet.releaseParakeetArtifacts
 import org.futo.voiceinput.parakeet.releaseParakeetRuntime
-import org.futo.voiceinput.settings.MOONSHINE_MODEL_VARIANT
-import org.futo.voiceinput.settings.ASR4ALL_VARIANT
-import org.futo.voiceinput.settings.NEMOTRON_PROFILE
-import org.futo.voiceinput.settings.SPEECH_BACKEND
-import org.futo.voiceinput.settings.SpeechBackendType
-import org.futo.voiceinput.settings.TINYASR_VARIANT
-import org.futo.voiceinput.settings.setSettingBlocking
-import org.futo.voiceinput.settings.toSpeechBackendType
+import org.futo.voiceinput.settings.dataStore
+import org.futo.voiceinput.settings.writeModelSelection
 import java.io.File
 
 data class RecognitionModelSelection(
@@ -38,8 +34,22 @@ data class RecognitionModelSelection(
     val moonshineVariantId: String? = null,
     val nemotronVariantId: String? = null,
     val asr4allVariantId: String? = null,
-    val tinyasrVariantId: String? = null
+    val tinyasrVariantId: String? = null,
+    /** Identifies the model by itself. The other fields only resolve selections saved without an id. */
+    val modelId: String? = null
 )
+
+internal fun List<RecognitionModel>.resolve(selection: RecognitionModelSelection): RecognitionModel? {
+    selection.modelId?.let { id -> firstOrNull { it.id == id }?.let { return it } }
+    val variantId = when (selection.runtimeId) {
+        "moonshine" -> selection.moonshineVariantId
+        "nemotron" -> selection.nemotronVariantId
+        "asr4all" -> org.futo.voiceinput.asr4all.Asr4allModels.selected(selection.asr4allVariantId ?: "m").variantId
+        "tinyasr" -> org.futo.voiceinput.tinyasr.TinyAsrModels.selected(selection.tinyasrVariantId).model.variantId
+        else -> null
+    }
+    return firstOrNull { it.runtimeId == selection.runtimeId && it.variantId == variantId }
+}
 
 enum class RecognitionModelRepairReason { MISSING, INVALID_OR_INCOMPATIBLE }
 
@@ -59,23 +69,17 @@ data class RecognitionRuntimeCallbacks(
 
 class RecognitionModelLifecycle(
     private val store: RecognitionModelStore,
-    private val models: List<RecognitionModel> = RecognitionModelCatalog.models,
+    /** Null follows the active catalog, which can change while this object is in use. */
+    private val fixedModels: List<RecognitionModel>? = null,
     private val isBundled: (RecognitionModel) -> Boolean = { false }
 ) {
+    private val models: List<RecognitionModel> get() = fixedModels ?: RecognitionModelCatalog.models
+
     fun readiness(
         selection: RecognitionModelSelection,
         verifyHashes: Boolean = false
     ): RecognitionModelReadiness? {
-        val variantId = when (selection.runtimeId) {
-            "moonshine" -> selection.moonshineVariantId
-            "nemotron" -> selection.nemotronVariantId
-            "asr4all" -> org.futo.voiceinput.asr4all.Asr4allModels.selected(selection.asr4allVariantId ?: "m").variantId
-            "tinyasr" -> org.futo.voiceinput.tinyasr.TinyAsrModels.selected(selection.tinyasrVariantId).model.variantId
-            else -> null
-        }
-        val model = models.firstOrNull {
-            it.runtimeId == selection.runtimeId && it.variantId == variantId
-        } ?: return null
+        val model = models.resolve(selection) ?: return null
         val installed = if (isBundled(model)) model else store.installedVersion(model, verifyHashes)
         return RecognitionModelReadiness(
             model = model,
@@ -108,7 +112,7 @@ class RecognitionModelLifecycle(
         check(!benchmarkOwned && activeRuntimes.isEmpty() && synchronized(activeSessions) { activeSessions.isEmpty() }) {
             "Dictation or another comparison is active. Finish it before comparing models."
         }
-        releaseParakeetArtifacts("parakeet")
+        ParakeetEngineManager.forceClose()
         benchmarkOwned = true
         AutoCloseable { benchmarkOwned = false; runtimeChanges.update { it + 1 } }
     }
@@ -140,6 +144,7 @@ class RecognitionModelLifecycle(
             recordOperationFailure(model, 1L, failure)
             throw failure
         } finally {
+            RecognitionCatalogRepository.installedModelsChanged()
             publishChange()
         }
     }
@@ -164,7 +169,10 @@ class RecognitionModelLifecycle(
         } catch (failure: Throwable) {
             recordOperationFailure(model, 2L, failure)
             throw failure
-        } finally { publishChange() }
+        } finally {
+            RecognitionCatalogRepository.installedModelsChanged()
+            publishChange()
+        }
     }
 
     fun invalidateInstallation(model: RecognitionModel) {
@@ -182,37 +190,35 @@ class RecognitionModelLifecycle(
                 DiagnosticEvent.MODEL_OPERATION_FAILED, model = model.id,
                 metrics = mapOf(DiagnosticMetric.OPERATION to operation),
                 error = error, configuration = DiagnosticConfiguration(
-                    runtime = model.runtimeId, modelVersion = model.version))
+                    runtime = model.runtimeId, modelVersion = model.diagnosticVersion))
         }
     }
 
     private suspend fun releaseRuntimeArtifacts(model: RecognitionModel) {
-        releaseParakeetArtifacts(model.runtimeId)
+        ParakeetEngineManager.releaseIfMatching(model.id)
     }
 
     suspend fun load(
         context: Context,
         selection: RecognitionModelSelection,
         callbacks: RecognitionRuntimeCallbacks
-    ): SpeechBackend = acquireRuntime(selection) {
+    ): SpeechBackend = acquireRuntime(selection) { readiness ->
+        // Null only for Whisper. An installed older version loads with its own manifest.
+        val model = if ((selection.modelId ?: selection.runtimeId) == WHISPER_MODEL_ID) null else
+            checkNotNull(readiness?.installedModel ?: readiness?.model) { "Selected model is not available" }
         context.updateRecognitionModelSelection(selection)
-        val runtime = selection.runtimeId.toSpeechBackendType()
-        val backend = when (runtime) {
-            SpeechBackendType.Parakeet -> acquireParakeetRuntime(context)
-            SpeechBackendType.WhisperGGML -> WhisperGGMLBackend(
+        if (model?.keepsWarm == true) {
+            acquireParakeetRuntime(context, model)
+        } else {
+            val backend = if (model != null) managedRecognitionBackend(context, model) else WhisperGGMLBackend(
                 callbacks.onStatusUpdate,
                 callbacks.onPartialDecode,
                 callbacks.forceLanguageProvider
             )
-            else -> managedRecognitionBackend(context, selection.copy(runtimeId = runtime.id))
-        }
-        if (selection.runtimeId != SpeechBackendType.Parakeet.id) {
-            models.firstOrNull { it.runtimeId == SpeechBackendType.Parakeet.id }?.let {
-                if (!modelInUse(it)) releaseParakeetArtifacts(SpeechBackendType.Parakeet.id)
-            }
+            ParakeetEngineManager.releaseIdle()
             backend.loadOrCloseOnFailure { load(context) }
+            backend
         }
-        backend
     }
 
     internal suspend fun acquireRuntime(
@@ -226,7 +232,8 @@ class RecognitionModelLifecycle(
             load(readiness)
         } catch (failure: Exception) {
             if (!preserveInstallation && failure !is CancellationException) {
-                readiness?.installedModel?.let(::invalidateInstallation)
+                // An imported model cannot be downloaded again, so one failed load must not disable it.
+                readiness?.installedModel?.takeUnless { it.localImported }?.let(::invalidateInstallation)
             }
             throw failure
         }
@@ -263,8 +270,8 @@ class RecognitionModelLifecycle(
 
         fun create(rootDirectory: File, parakeetBundled: Boolean) = RecognitionModelLifecycle(
             store = RecognitionModelStore(rootDirectory),
-            isBundled = { it == org.futo.voiceinput.asr4all.Asr4allModels.bundled ||
-                (parakeetBundled && it.runtimeId == "parakeet") }
+            isBundled = { it.isIncludedInApp || (parakeetBundled &&
+                it.id == org.futo.voiceinput.parakeet.ParakeetModel.recognitionModel.id) }
         )
     }
 }
@@ -285,13 +292,6 @@ internal suspend fun SpeechBackend.loadOrCloseOnFailure(
 }
 
 fun Context.updateRecognitionModelSelection(selection: RecognitionModelSelection) {
-    selection.asr4allVariantId?.let { setSettingBlocking(ASR4ALL_VARIANT.key, it) }
-    selection.tinyasrVariantId?.let { setSettingBlocking(TINYASR_VARIANT.key, it) }
-    selection.moonshineVariantId?.let {
-        setSettingBlocking(MOONSHINE_MODEL_VARIANT.key, it)
-    }
-    selection.nemotronVariantId?.let {
-        setSettingBlocking(NEMOTRON_PROFILE.key, it)
-    }
-    setSettingBlocking(SPEECH_BACKEND.key, selection.runtimeId)
+    val model = RecognitionCatalogRepository.getInstance(this).resolveSelection(selection)
+    runBlocking { dataStore.edit { it.writeModelSelection(selection, model) } }
 }

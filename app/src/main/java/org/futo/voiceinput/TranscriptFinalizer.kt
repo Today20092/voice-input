@@ -13,6 +13,7 @@ import org.futo.voiceinput.harper.HarperCleanupResult
 import org.futo.voiceinput.harper.HarperEnglishGate
 import org.futo.voiceinput.harper.HarperNative
 import org.futo.voiceinput.harper.HarperTranscriptCleaner
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.s1.S1MiniCleanupResult
 import org.futo.voiceinput.s1.S1MiniTranscriptCleaner
 import org.futo.voiceinput.s1.S1MiniTranscriptCapture
@@ -27,18 +28,21 @@ internal object TranscriptFinalizer {
     suspend fun clean(
         context: Context, raw: String, backend: SpeechBackendType,
         detectedLanguage: String?, forcedLanguage: String?, vocabulary: String,
-        report: DiagnosticSession?, onCleaning: suspend () -> Unit = {}
+        report: DiagnosticSession?, model: RecognitionModel? = null, onCleaning: suspend () -> Unit = {}
     ): FinalTranscript {
         val started = SystemClock.elapsedRealtime()
         report?.event(DiagnosticEvent.CLEANUP_STARTED)
-        val s1 = S1MiniTranscriptCleaner.clean(context, raw, backend, detectedLanguage, forcedLanguage, onCleaning)
+        val s1 = S1MiniTranscriptCleaner.clean(context, raw, backend, detectedLanguage, forcedLanguage, model, onCleaning)
         currentCoroutineContext().ensureActive()
         report?.event(DiagnosticEvent.CLEANUP_FINISHED, mapOf(
             DiagnosticMetric.DURATION_MS to SystemClock.elapsedRealtime() - started,
             DiagnosticMetric.APPLIED to if (s1.applied) 1L else 0L), reportId = s1.diagnosticReportId)
         val harperStarted = SystemClock.elapsedRealtime()
         val enabled = context.getSetting(HARPER_ENABLED)
-        val english = enabled && HarperEnglishGate.isEstablishedEnglish(
+        val english = enabled && if (model != null) HarperEnglishGate.isEstablishedEnglish(
+            model, detectedLanguage, forcedLanguage, context.getModelLanguage(model),
+            context.getSetting(HARPER_EXPLICIT_ENGLISH))
+        else HarperEnglishGate.isEstablishedEnglish(
             backend, detectedLanguage, forcedLanguage,
             context.getSetting(NEMOTRON_PROFILE), context.getSetting(NEMOTRON_MULTILINGUAL_LANGUAGE),
             context.getSetting(LANGUAGE_TOGGLES), context.getSetting(HARPER_EXPLICIT_ENGLISH))

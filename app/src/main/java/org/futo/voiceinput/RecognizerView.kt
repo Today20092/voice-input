@@ -75,7 +75,7 @@ import org.futo.voiceinput.settings.ENABLE_SOUND
 import org.futo.voiceinput.settings.LANGUAGE_TOGGLES
 import org.futo.voiceinput.settings.MANUALLY_SELECT_LANGUAGE
 import org.futo.voiceinput.settings.SETTINGS_DESTINATION_EXTRA
-import org.futo.voiceinput.settings.SPEECH_BACKEND
+import org.futo.voiceinput.settings.resolveSavedModelSelection
 import org.futo.voiceinput.settings.SettingsActivity
 import org.futo.voiceinput.settings.SpeechBackendType
 import org.futo.voiceinput.settings.VERBOSE_PROGRESS
@@ -359,7 +359,7 @@ abstract class RecognizerView {
         shouldPlaySounds = context.getSetting(ENABLE_SOUND)
         shouldBeVerbose = context.getSetting(VERBOSE_PROGRESS)
         languages = context.getSetting(LANGUAGE_TOGGLES)
-        val backend = context.getSetting(SPEECH_BACKEND).toSpeechBackendType()
+        val backend = resolveSavedModelSelection(context).runtimeId.toSpeechBackendType()
         shouldRequestLanguage = languages.size > 1 && context.getSetting(
             MANUALLY_SELECT_LANGUAGE.key, manualLanguageSelectionDefault(backend))
     }
@@ -499,6 +499,15 @@ abstract class RecognizerView {
             return accepted
         }
 
+        private fun openModelOptions() {
+            context.startActivity(
+                Intent(context, SettingsActivity::class.java).apply {
+                    putExtra(SETTINGS_DESTINATION_EXTRA, "models")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        }
+
         override fun failed(error: Throwable) {
             liveBenchmarkSession?.failure("Recognition or delivery failed (${error.javaClass.simpleName})")
             presentation = presentation.end()
@@ -519,14 +528,7 @@ abstract class RecognizerView {
                     RecognizeFailure(
                         message,
                         if (error is NoSpeechRecognizedException) null else {
-                            {
-                                context.startActivity(
-                                    Intent(context, SettingsActivity::class.java).apply {
-                                        putExtra(SETTINGS_DESTINATION_EXTRA, "models")
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                )
-                            }
+                            { openModelOptions() }
                         }
                     )
                 }
@@ -597,6 +599,20 @@ abstract class RecognizerView {
         }
 
         override fun needRecognitionModelDownload(model: RecognitionModel) {
+            // An imported model has no download address; only the user's own file can restore it.
+            if (model.localImported) {
+                setContent {
+                    this@RecognizerView.RoutingWindow(
+                        onClose = { cancelRecognizer() },
+                        onFinish = { cancelRecognizer() },
+                        onPauseVAD = { },
+                        allowClick = true
+                    ) {
+                        RecognizeFailure(context.getString(R.string.import_required_body), { openModelOptions() })
+                    }
+                }
+                return
+            }
             setContent {
                 this@RecognizerView.RoutingWindow(
                     onClose = { cancelRecognizer() },

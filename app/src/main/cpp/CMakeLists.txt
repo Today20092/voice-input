@@ -139,12 +139,12 @@ add_dependencies(parakeet_redux redux_native)
 target_link_libraries(voiceinput parakeet_redux)
 add_subdirectory(phonon)
 
-# Cohere Transcribe 2.0 Nano: transcribe.cpp brings its own ggml, so it builds as a
+# GGUF speech models: transcribe.cpp brings its own ggml, so it builds as a
 # separate project per CPU tier. Kotlin picks the tier before loading a library.
 set(TRANSCRIBE_SOURCE "${S1_THIRD_PARTY}/transcribe.cpp")
-set(COHERE_NANO_ARCH_baseline "armv8-a")
+set(TRANSCRIBE_ARCH_baseline "armv8-a")
 # Without i8mm: ggml then drops its faster tinyBLAS kernels.
-set(COHERE_NANO_ARCH_dotprod "armv8.2-a+dotprod+fp16")
+set(TRANSCRIBE_ARCH_dotprod "armv8.2-a+dotprod+fp16")
 foreach(tier baseline dotprod)
     set(TRANSCRIBE_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/transcribe-${tier}")
     set(TRANSCRIBE_ARCHIVES)
@@ -163,18 +163,18 @@ foreach(tier baseline dotprod)
             "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${TRANSCRIBE_BINARY_DIR}/lib"
             "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
             "-DGGML_NATIVE=OFF"
-            "-DGGML_CPU_ARM_ARCH=${COHERE_NANO_ARCH_${tier}}"
+            "-DGGML_CPU_ARM_ARCH=${TRANSCRIBE_ARCH_${tier}}"
             "-DTRANSCRIBE_BUILD_TESTS=OFF"
             "-DTRANSCRIBE_BUILD_EXAMPLES=OFF"
             "-DTRANSCRIBE_INSTALL=OFF"
         INSTALL_COMMAND ""
         BUILD_BYPRODUCTS ${TRANSCRIBE_ARCHIVES})
-    add_library(cohere_nano_${tier} SHARED cohere_nano_jni.cpp)
-    add_dependencies(cohere_nano_${tier} transcribe_${tier})
-    target_include_directories(cohere_nano_${tier} PRIVATE "${TRANSCRIBE_SOURCE}/include")
-    target_link_libraries(cohere_nano_${tier} PRIVATE
+    add_library(transcribe_cpp_${tier} SHARED transcribe_cpp_jni.cpp)
+    add_dependencies(transcribe_cpp_${tier} transcribe_${tier})
+    target_include_directories(transcribe_cpp_${tier} PRIVATE "${TRANSCRIBE_SOURCE}/include")
+    target_link_libraries(transcribe_cpp_${tier} PRIVATE
         -Wl,--start-group ${TRANSCRIBE_ARCHIVES} -Wl,--end-group android log dl m)
-    target_link_options(cohere_nano_${tier} PRIVATE
+    target_link_options(transcribe_cpp_${tier} PRIVATE
         "-Wl,--exclude-libs,ALL" "-Wl,-Bsymbolic" "-Wl,-z,max-page-size=16384")
 endforeach()
 

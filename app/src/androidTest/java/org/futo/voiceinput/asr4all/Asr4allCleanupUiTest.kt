@@ -23,6 +23,7 @@ class Asr4allCleanupUiTest {
         val saved = runBlocking { context.dataStore.data.first() }
         try {
             runBlocking { context.dataStore.edit {
+                it.remove(SELECTED_MODEL_ID.key)
                 it[SPEECH_BACKEND.key] = "asr4all"
                 it[S1_MINI_ENABLED.key] = true
             } }

@@ -199,6 +199,7 @@
     <string name="developer_mode_payment_methods">You are on the Developer release, so you are seeing all payment methods</string>
     <string name="download_required">Download Required</string>
     <string name="download_required_body">To continue, one or more speech recognition model resources need to be downloaded. This may incur data fees if you\'re using mobile data instead of Wi-Fi</string>
+    <string name="import_required_body">The imported model file is missing or damaged. Import the GGUF file again in Model Options.</string>
     <string name="download_source">Source: %1$s</string>
     <string name="download_transfer_size">Download size: %1$s</string>
     <string name="download_required_space">Required free space: %1$s</string>

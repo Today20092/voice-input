@@ -11,42 +11,33 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.futo.voiceinput.harper.HarperEnglishGate
-import org.futo.voiceinput.settings.COHERE_LANGUAGE
+import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.settings.HARPER_ENABLED
 import org.futo.voiceinput.settings.HARPER_EXPLICIT_ENGLISH
 import org.futo.voiceinput.settings.LANGUAGE_TOGGLES
-import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
-import org.futo.voiceinput.settings.NEMOTRON_PROFILE
-import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.SpeechBackendType
-import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.useDataStore
+import org.futo.voiceinput.settings.useModelLanguage
+import org.futo.voiceinput.settings.useModelSelection
 
 @Composable
 fun HarperOptions() {
     val enabled = useDataStore(HARPER_ENABLED)
     val explicitEnglish = useDataStore(HARPER_EXPLICIT_ENGLISH)
-    val backend = useDataStore(SPEECH_BACKEND).value.toSpeechBackendType()
-    val profile = useDataStore(NEMOTRON_PROFILE).value
-    val nemotronLanguage = useDataStore(NEMOTRON_MULTILINGUAL_LANGUAGE).value
     val whisperLanguages = useDataStore(LANGUAGE_TOGGLES).value
-    val cohereLanguage = useDataStore(COHERE_LANGUAGE).value
-    val cohereNanoLanguage = useDataStore(org.futo.voiceinput.settings.COHERE_NANO_LANGUAGE).value
-    val tinyasrVariant = useDataStore(org.futo.voiceinput.settings.TINYASR_VARIANT).value
-    val tinyasrLanguage = useDataStore(org.futo.voiceinput.settings.TINYASR_LANGUAGE).value
-    val asr4allVariant = useDataStore(org.futo.voiceinput.settings.ASR4ALL_VARIANT).value
-    fun establishesEnglish(declared: Boolean) = HarperEnglishGate.isEstablishedEnglish(
-        backend, detectedLanguage = null,
-        forcedLanguage = when (backend) {
-            SpeechBackendType.Cohere -> cohereLanguage
-            SpeechBackendType.CohereNano -> cohereNanoLanguage
-            SpeechBackendType.TinyAsr -> org.futo.voiceinput.tinyasr.TinyAsrModels.selected(tinyasrVariant).language(tinyasrLanguage)
-            SpeechBackendType.Asr4all -> org.futo.voiceinput.asr4all.Asr4allModels.fixedLanguage(asr4allVariant)
-            else -> null
-        },
-        nemotronProfile = profile, nemotronLanguage = nemotronLanguage,
+    // The language section depends on the saved model, so do not show one for a temporary default.
+    val selection = useModelSelection() ?: return
+    val model = RecognitionCatalogRepository.getInstance(LocalContext.current).resolveSelection(selection)
+    val modelLanguage = model?.let { useModelLanguage(it) }
+    fun establishesEnglish(declared: Boolean) = if (model != null) HarperEnglishGate.isEstablishedEnglish(
+        model, detectedLanguage = null, forcedLanguage = null,
+        selectedModelLanguage = modelLanguage, explicitlyEnglish = declared
+    ) else HarperEnglishGate.isEstablishedEnglish(
+        SpeechBackendType.WhisperGGML, detectedLanguage = null, forcedLanguage = null,
+        nemotronProfile = "", nemotronLanguage = "",
         enabledWhisperLanguages = whisperLanguages, explicitlyEnglish = declared
     )
     val confirmedEnglish = establishesEnglish(false)

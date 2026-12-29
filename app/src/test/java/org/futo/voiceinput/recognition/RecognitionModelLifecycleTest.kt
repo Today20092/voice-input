@@ -104,7 +104,8 @@ class RecognitionModelLifecycleTest {
         val readiness = requireNotNull(lifecycle.readiness(RecognitionModelSelection("orukeet")))
         assertEquals("orukeet-v0.1.0", readiness.model.id)
         assertFalse(readiness.isReady)
-        assertEquals(RecognitionModelSelection("orukeet"), lifecycle.selectionFor(readiness.model))
+        assertEquals(RecognitionModelSelection("orukeet", modelId = "orukeet-v0.1.0"),
+            lifecycle.selectionFor(readiness.model))
     }
 
     @Test
@@ -115,15 +116,15 @@ class RecognitionModelLifecycleTest {
         )
 
         assertEquals(
-            RecognitionModelSelection("moonshine", moonshineVariantId = "small"),
+            RecognitionModelSelection("moonshine", moonshineVariantId = "small", modelId = "moonshine-small"),
             lifecycle.selectionFor(model("moonshine", "small"))
         )
         assertEquals(
-            RecognitionModelSelection("nemotron", nemotronVariantId = "balanced"),
+            RecognitionModelSelection("nemotron", nemotronVariantId = "balanced", modelId = "nemotron-balanced"),
             lifecycle.selectionFor(model("nemotron", "balanced"))
         )
         assertEquals(
-            RecognitionModelSelection("parakeet"),
+            RecognitionModelSelection("parakeet", modelId = "parakeet-default"),
             lifecycle.selectionFor(model("parakeet", null))
         )
     }
@@ -140,6 +141,12 @@ class RecognitionModelLifecycleTest {
                 selection.tinyasrVariantId
             ))
         }
+    }
+
+    @Test
+    fun onlyParakeetTdtStaysWarmBetweenRecordings() {
+        assertEquals(listOf(org.futo.voiceinput.parakeet.ParakeetModel.recognitionModel.id),
+            RecognitionModelCatalog.models.filter { it.keepsWarm }.map { it.id })
     }
 
     @Test

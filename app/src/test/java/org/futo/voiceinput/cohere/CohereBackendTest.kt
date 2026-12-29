@@ -52,7 +52,7 @@ class CohereBackendTest {
     fun chunkBoundaryPrefersQuietAudio() {
         val samples = FloatArray(40 * 16_000) { 0.5f }
         samples.fill(0f, 32 * 16_000, 32 * 16_000 + 1600)
-        assertEquals(32 * 16_000 + 800, cohereChunkEnd(samples, 0))
+        assertEquals(32 * 16_000 + 800, quietChunkEnd(samples, 0, 35 * 16_000))
     }
 
     @Test

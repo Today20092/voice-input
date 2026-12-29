@@ -6,10 +6,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.futo.voiceinput.backend.SpeechBackend
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelStore
+import org.futo.voiceinput.recognition.configString
 import java.io.File
 
-class WhistleBackend : SpeechBackend {
+class WhistleBackend(private val recognitionModel: RecognitionModel = WhistleModel.model) : SpeechBackend {
     private val mutex = Mutex()
     private var runner: File? = null
     private var model: File? = null
@@ -20,11 +22,14 @@ class WhistleBackend : SpeechBackend {
     override suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         mutex.withLock {
             val store = RecognitionModelStore(context.filesDir)
-            check(store.isInstalled(WhistleModel.model, verifyHashes = true)) { "Whistle is not installed or needs repair" }
+            check(store.isInstalled(recognitionModel, verifyHashes = true)) {
+                "${recognitionModel.displayName} is not installed or needs repair"
+            }
             val executable = File(context.applicationInfo.nativeLibraryDir, "libwhistle_runner.so")
             check(executable.canExecute()) { "Whistle runtime is unavailable" }
             runner = executable
-            model = File(store.modelDirectory(WhistleModel.model), "whistle.cact")
+            model = File(store.modelDirectory(recognitionModel),
+                recognitionModel.configString("modelFile") ?: "whistle.cact")
             workDirectory = File(context.cacheDir, "whistle-work")
             Unit
         }

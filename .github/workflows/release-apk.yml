@@ -43,6 +43,8 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
+    env:
+      ORG_GRADLE_PROJECT_modelCatalogPublicKey: ${{ secrets.MODEL_CATALOG_PUBLIC_KEY }}
 
     steps:
       - name: Check out repository
@@ -72,6 +74,23 @@ jobs:
           test "$BETA_TAG" = "v$VERSION"
           EXISTING="$(git ls-remote --tags origin "refs/tags/$BETA_TAG")"
           test -z "$EXISTING"
+
+      # A published APK without the key would refuse every catalog update.
+      - name: Require the model catalog key for releases
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.beta_tag != '')
+        run: test -n "$ORG_GRADLE_PROJECT_modelCatalogPublicKey" || { echo "::error::Set the MODEL_CATALOG_PUBLIC_KEY secret."; exit 1; }
+
+      # The published catalog may move ahead of the bundled one, but never behind it.
+      - name: Validate model catalogs
+        run: |
+          python3 tools/validate_model_catalog.py app/src/main/assets/model-catalog.json
+          python3 tools/validate_model_catalog.py catalog/v1/models.json
+          python3 -c "
+          import json, sys
+          bundled, published = (json.load(open(path, encoding='utf-8'))['catalogVersion'] for path in sys.argv[1:])
+          if published < bundled:
+              sys.exit(f'Published catalog {published} is older than the bundled catalog {bundled}.')
+          " app/src/main/assets/model-catalog.json catalog/v1/models.json
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -181,7 +200,7 @@ jobs:
           WHISTLE_TEST_RUNNER: ${{ runner.temp }}/whistle-runner
           WHISTLE_TEST_MODEL: ${{ runner.temp }}/whistle.cact
         run: |
-          python3 -m unittest discover -s tools -p 'test_native_packaging.py'
+          python3 -m unittest discover -s tools -p 'test_*.py'
           ./gradlew --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' -Ps1NgramSpeculation=false :app:testStandaloneReleaseUnitTest :app:lintStandaloneRelease :app:compileDevDebugAndroidTestKotlin :app:assembleStandaloneRelease --stacktrace
           echo "APK_DIR=app/build/outputs/apk/standalone/release" >> "$GITHUB_ENV"
           echo "APK_NAME=futo-voice-input-moonshine" >> "$GITHUB_ENV"
@@ -211,9 +230,10 @@ jobs:
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/PHONON-NOTICES.txt'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libwhistle_runner.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/WHISTLE-NOTICES.txt'
-          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libcohere_nano_baseline.so'
-          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libcohere_nano_dotprod.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtranscribe_cpp_baseline.so'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtranscribe_cpp_dotprod.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/COHERE-NANO-NOTICES.txt'
+          printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/model-catalog.json'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'lib/arm64-v8a/libtinyasr_jni.so'
           printf '%s\n' "$APK_LISTING" | grep -Fx 'assets/TINYASR-NOTICES.txt'
           unzip -p "$APK_PATH" lib/arm64-v8a/libwhistle_runner.so > "$RUNNER_TEMP/whistle-android-runner"
