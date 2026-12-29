@@ -1,0 +1,3 @@
+# Same line endings in every checkout. The Windows wrapper needs CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
