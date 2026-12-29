@@ -3,7 +3,7 @@
 [Back to the README](../README.md)
 
 
-This branch starts with included **ASR4ALL Medium** for English dictation.
+1.4.11 starts with included **ASR4ALL Medium** for English dictation.
 Orukeet remains selectable as a separate download. Existing saved choices remain
 selected. Try **Advanced settings → Model comparison**.
 We recommend comparing two or three typical passages on your own phone before
@@ -11,7 +11,7 @@ choosing a daily model. Speed, recognition quality and memory use depend on the
 device, language and speech. See the [comparison instructions](model-comparison.md).
 
 See the [bundled-model change and current S25 checks](testing/asr4all-bundled-default-2026-10-30.md)
-for this branch's offline default, migration behavior and measured comparison.
+for the offline default, migration behavior and measured comparison.
 
 ## Model Options screenshots
 
@@ -72,7 +72,7 @@ These are the options exposed by this app, not every capability of the upstream 
 | --- | --- | --- | --- | --- |
 | **Orukeet** | 25 European languages | After Stop | A Parakeet-derived model with multilingual and accent-focused adaptation; no live partials. Download separately to compare with the included English model. | [Oruk AI](https://huggingface.co/oruk/orukeet) |
 | **ASR4ALL Small** | English | Live | Smallest ASR4ALL option, with built-in PCEC punctuation, capitalization and small corrections. S1-mini is skipped. | [FUTO Small](https://huggingface.co/futo-org/asr4all-s) |
-| **ASR4ALL Medium · included default** | English | Live | Included in this branch for immediate English dictation, with built-in punctuation and capitalization. Uses more storage and processing than Small. | [FUTO Medium](https://huggingface.co/futo-org/asr4all-m) |
+| **ASR4ALL Medium · included default** | English | Live | Included by default for immediate English dictation, with built-in punctuation and capitalization. Uses more storage and processing than Small. | [FUTO Medium](https://huggingface.co/futo-org/asr4all-m) |
 | **ASR4ALL Large** | English | Live | Largest ASR4ALL option with PCEC; compare accuracy gains against the extra resource use. | [FUTO Large](https://huggingface.co/futo-org/asr4all-l) |
 | **ASR4ALL Medium Spanish** | Spanish | Live | Separate download with built-in PCEC. No opening `¿` or `¡`; numbers appear as words. S1-mini is skipped. | [FUTO Medium Spanish](https://huggingface.co/futo-org/asr4all-m-es) |
 | **Whistle, experimental** | English, German, French, Spanish, Italian, Dutch, Polish; auto-detect | After Stop | Very small download; separate CPU worker loads for every recording. Live text and manual language selection are not exposed by this app. | [Cactus Compute](https://huggingface.co/Cactus-Compute/whistle) |
@@ -106,7 +106,7 @@ unknown means no comparable measurement is available, not zero usage.
 | Model or variant | Download MB | Installed model files MB | Available RAM evidence |
 | --- | ---: | ---: | --- |
 | ASR4ALL Small | 38.6 | 38.6 | 273 MiB sampled app/test PSS on one S25 Ultra fixture |
-| ASR4ALL Medium | Included in this branch | 72.5 in the APK plus a recoverable private cache | 324 MiB on the same fixture |
+| ASR4ALL Medium | Included | 72.5 in the APK plus a recoverable private cache | 324 MiB on the same fixture |
 | ASR4ALL Large | 123.1 | 123.1 | 422 MiB on the same fixture |
 | ASR4ALL Medium Spanish | 60.1 | 60.1 | Unmeasured on Android |
 | Whistle | 16.9 | 16.9 | Unknown; comparison excludes its separate worker |
@@ -174,7 +174,7 @@ cadence, keyboard behavior, sustained heat and battery use require that check.
 
 Whistle adds a 16.9 MB final-only model for English, German, French, Spanish,
 Italian, Dutch and Polish, with automatic language detection. Download it from
-Model Options, then select it. ASR4ALL Medium is included by default in this branch.
+Model Options, then select it. ASR4ALL Medium is included by default.
 
 The app uses revision-pinned, SHA-256-checked [Cactus Whistle weights](https://huggingface.co/Cactus-Compute/whistle)
 and an unmodified [Needle ARM64 runtime](https://huggingface.co/Cactus-Compute/needle3),
@@ -213,7 +213,7 @@ Phonon 2 produces English text after Stop, including punctuation and capitalizat
 It uses a separate pinned [phonon-2-c runtime](https://github.com/eschmidbauer/phonon-2-c)
 and [repackaged five-value weights](https://huggingface.co/eschmidbauer/phonon-2-c).
 The model card uses the same download, selection, deletion and Details controls as
-the other models. ASR4ALL Medium is included by default in this branch.
+the other models. ASR4ALL Medium is included by default.
 
 The download is 186.6 MB and the installed files total 255.4 MB. Allow at least
 442.1 MB free for installation; runtime RAM is additional. The publisher's 164 MB
@@ -235,4 +235,22 @@ Models download separately into app-private storage. The normal APK does not bun
 - **S1-mini:** about 484.2 MB for the pinned Q4_K_M model.
 - **Moonshine:** quantized assets come directly from Moonshine AI's [Small](https://download.moonshine.ai/model/small-streaming-en/quantized/streaming_config.json) and [Medium](https://download.moonshine.ai/model/medium-streaming-en/quantized/streaming_config.json) download service.
 
-The [model catalog](../app/src/main/java/org/futo/voiceinput/recognition/RecognitionModelCatalog.kt) records the app's selected packages and revisions. Linked model pages may describe newer upstream versions than the app downloads.
+### Refreshable catalog and local GGUF import
+
+Open **Model Options → Model catalog** to manage updates and local files:
+
+- **Check for new models** fetches the signed
+  [model-catalog-v1](https://github.com/Today20092/voice-input/releases/tag/model-catalog-v1)
+  prerelease over HTTPS and verifies its ECDSA P-256 signature before applying
+  new or updated entries. Unsigned, tampered, or older catalogs are rejected.
+- **Reset to built-in catalog** clears the cached remote catalog and returns to
+  the bundled baseline while keeping installed models.
+- **Import local GGUF model** probes a local `transcribe.cpp` `.gguf` file and
+  adds it to your model list. Unsupported or invalid files are rejected without
+  changing your existing models.
+
+The [canonical catalog](../catalog/v1/models.json),
+[bundled catalog](../app/src/main/assets/model-catalog.json) and
+[model catalog source](../app/src/main/java/org/futo/voiceinput/recognition/RecognitionModelCatalog.kt)
+record the app's selected packages and revisions. Linked model pages may
+describe newer upstream versions than the app downloads.

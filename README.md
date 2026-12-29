@@ -13,18 +13,20 @@ recordings, personal dictionary corrections and optional local transcript cleanu
 </p>
 
 This personal fork keeps [FUTO Voice Input](https://github.com/futo-org/voice-input)'s
-voice keyboard and speech-recognition activity. This branch includes ASR4ALL Medium
+voice keyboard and speech-recognition activity. It includes ASR4ALL Medium
 for English dictation without a model download. Other models download separately;
 recognition and cleanup run on your phone. Saved model choices are preserved.
 
-[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.10.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
+[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.11.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
 
-Stable [1.4.10](https://github.com/Today20092/voice-input/releases/tag/v1.4.10)
-improves diagnostic privacy, records actual text-delivery outcomes, and explains
-recognition failures. An optional setting skips S1-mini for short English text
-without fillers, corrections or repeated words. The setting starts off.
-Existing models, recordings and cleanup preferences are preserved.
-Orukeet remains the default.
+Stable [1.4.11](https://github.com/Today20092/voice-input/releases/tag/v1.4.11)
+includes ASR4ALL Medium as the default offline English model (saved selections
+are preserved), adds a signed refreshable model catalog and local `.gguf` import
+under **Model Options → Model catalog**, and adds ASR4ALL Medium Spanish,
+Parakeet TDT 110M, Cohere Transcribe 2.0 Nano and TinyASR. It also adds
+**Prefer Bluetooth** and **Pause videos/music** controls, enables manual
+language selection by default for multi-language Whisper when unset, and ships
+the Moonshine ONNX Runtime 1.23.0 crash fix.
 
 We recommend **Advanced settings → Model comparison** before settling on a model.
 Record two or three passages you actually dictate and compare the same audio
@@ -60,6 +62,8 @@ This fork keeps FUTO's Android voice-input flow and adds:
 
 - More recognition choices, with included ASR4ALL Medium and streaming options
   for text while you speak.
+- A signed refreshable model catalog (**Check for new models**) and local
+  `transcribe.cpp` `.gguf` import.
 - Recording history to copy transcripts and retry saved audio.
 - Personal dictionary corrections, bulk paste and text-file imports.
 - Optional local English cleanup with S1-mini by Superwhisper and Harper.
@@ -74,12 +78,14 @@ speed or accuracy advantage.
 
 ## Choose a model
 
-Start with Orukeet, then use Model comparison to find what works best on your
-phone. If you want text while speaking, choose a streaming model and also try
-ordinary dictation; fixed-audio timings do not measure live update latency.
+Start with included ASR4ALL Medium for English, or Orukeet for European
+languages, then use Model comparison to find what works best on your phone. If
+you want text while speaking, choose a streaming model and also try ordinary
+dictation; fixed-audio timings do not measure live update latency.
 
 | Your use | Starting option |
 | --- | --- |
+| Everyday English dictation (included default) | ASR4ALL Medium (with built-in punctuation and capitalization) |
 | Everyday dictation in a supported European language | Orukeet |
 | Live English text | Moonshine Small |
 | Live English text with built-in cleanup | ASR4ALL Small, Medium or Large |
@@ -137,7 +143,7 @@ editor, reproduction steps and what happened.
 [Export a diagnostic report](docs/diagnostics.md) if useful, and review it before
 sharing. Do not attach private audio or transcripts unintentionally.
 
-The [release notes](docs/releases/v1.4.9.md) record verification and remaining
+The [release notes](docs/releases/v1.4.11.md) record verification and remaining
 limits. [GitHub Issues](https://github.com/Today20092/voice-input/issues) tracks
 bugs and planned work.
 
