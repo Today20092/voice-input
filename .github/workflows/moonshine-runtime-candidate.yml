@@ -38,8 +38,8 @@ jobs:
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: '2'
         run: |
-          rustup toolchain install 1.98.1 --profile minimal
-          rustup target add --toolchain 1.98.1 aarch64-linux-android
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup target add --toolchain 1.101.0 aarch64-linux-android
           python3 tools/harper_notices.py
           CANDIDATE="$RUNNER_TEMP/moonshine-candidate/output/moonshine-voice-0.0.68-ort-no-kleidiai.aar"
           HASH="$(sha256sum "$CANDIDATE" | cut -d ' ' -f 1)"

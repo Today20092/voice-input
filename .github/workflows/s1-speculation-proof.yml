@@ -66,8 +66,8 @@ jobs:
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static
           cmake --build "$RUNNER_TEMP/s1-proof/android" --target s1_speculation_proof --parallel 2
           cp "$RUNNER_TEMP/s1-proof/android/s1_speculation_proof" "$RUNNER_TEMP/s1-proof/s1-speculation-arm64"
-          rustup toolchain install 1.98.1 --profile minimal
-          rustup target add --toolchain 1.98.1 aarch64-linux-android
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup target add --toolchain 1.101.0 aarch64-linux-android
           python3 tools/harper_notices.py
           ./gradlew --no-daemon --max-workers=1 \
             '-Dorg.gradle.jvmargs=-Xmx2560m -XX:ActiveProcessorCount=2 -Dfile.encoding=UTF-8' \

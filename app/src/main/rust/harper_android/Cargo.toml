@@ -16,4 +16,6 @@ serde_json = "1.0"
 opt-level = "s"
 lto = "thin"
 panic = "unwind"
+# Keeps the build machine's folders, such as the user name, out of the shipped library.
+trim-paths = "object"
 
