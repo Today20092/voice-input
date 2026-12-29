@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.backend.SpeechBackend
 import org.futo.voiceinput.recognition.RecognitionModel
+import org.futo.voiceinput.recognition.configFile
+import org.futo.voiceinput.recognition.configInt
+import org.futo.voiceinput.recognition.configString
 import org.futo.voiceinput.settings.PARAKEET_ENGINE_DIAGNOSTICS
 import org.futo.voiceinput.settings.getSetting
 import java.io.File
@@ -29,7 +32,8 @@ internal interface ParakeetDecoder {
 }
 
 class ParakeetBackend internal constructor(
-    private val decoderFactory: (Context) -> ParakeetDecoder = { SherpaParakeetDecoder(it) },
+    private val model: RecognitionModel = ParakeetModel.recognitionModel,
+    private val decoderFactory: (Context) -> ParakeetDecoder = { SherpaParakeetDecoder(it, model) },
     private var decoder: ParakeetDecoder? = null
 ) : SpeechBackend {
     private companion object {
@@ -96,42 +100,35 @@ class ParakeetBackend internal constructor(
         decoder ?: throw IllegalStateException("Parakeet backend is not loaded")
 }
 
-internal fun orukeetBackend(): SpeechBackend = ParakeetBackend(
-    decoderFactory = { SherpaParakeetDecoder(it, OrukeetModel.recognitionModel, featureDim = 128) }
-)
-
-internal fun parakeet110mBackend(): SpeechBackend = ParakeetBackend(
-    decoderFactory = { SherpaParakeetDecoder(it, Parakeet110mModel.recognitionModel) }
-)
-
 private class SherpaParakeetDecoder(
     context: Context,
-    recognitionModel: RecognitionModel = ParakeetModel.recognitionModel,
-    featureDim: Int = 80
+    requestedModel: RecognitionModel
 ) : ParakeetDecoder {
     private val recognizer: OfflineRecognizer
 
     init {
         val assetManager = if (BuildConfig.BUNDLE_PARAKEET_MODEL &&
-            recognitionModel.id == ParakeetModel.recognitionModel.id
+            requestedModel.id == ParakeetModel.recognitionModel.id
         ) context.assets else null
-        fun model(name: String) = if (assetManager != null) {
-            "${recognitionModel.directoryName}/$name"
+        // The included files stay the ones declared in Kotlin, also when a catalog lists a newer version.
+        val model = if (assetManager != null) ParakeetModel.recognitionModel else requestedModel
+        fun file(key: String) = if (assetManager != null) {
+            "${model.directoryName}/${model.configFile(key)}"
         } else {
-            File(File(context.filesDir, recognitionModel.directoryName), name).absolutePath
+            File(File(context.filesDir, model.directoryName), model.configFile(key)).absolutePath
         }
         val config = OfflineRecognizerConfig(
-            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = featureDim, dither = 0.0f),
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = model.configInt("featureDim") ?: 80, dither = 0.0f),
             modelConfig = OfflineModelConfig(
                 transducer = OfflineTransducerModelConfig(
-                    encoder = model("encoder.int8.onnx"),
-                    decoder = model("decoder.int8.onnx"),
-                    joiner = model("joiner.int8.onnx")
+                    encoder = file("encoder"),
+                    decoder = file("decoder"),
+                    joiner = file("joiner")
                 ),
-                tokens = model("tokens.txt"),
+                tokens = file("tokens"),
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
                 provider = "cpu",
-                modelType = "nemo_transducer"
+                modelType = model.configString("modelType") ?: "nemo_transducer"
             ),
             decodingMethod = "greedy_search",
             maxActivePaths = 4

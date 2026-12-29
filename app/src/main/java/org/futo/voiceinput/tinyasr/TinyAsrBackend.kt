@@ -11,9 +11,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.futo.voiceinput.backend.SpeechBackend
+import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelStore
-import org.futo.voiceinput.settings.TINYASR_LANGUAGE
-import org.futo.voiceinput.settings.getSetting
+import org.futo.voiceinput.recognition.configFile
+import org.futo.voiceinput.settings.getModelLanguage
 import java.io.File
 import java.util.zip.GZIPInputStream
 
@@ -33,7 +34,25 @@ internal fun tinyAsrText(pieces: String): String = buildString {
     }
 }.trim()
 
-class TinyAsrBackend(private val pack: TinyAsrPack, private val languageOverride: String? = null) : SpeechBackend {
+/** The runtime reads unpacked files once, so they only exist while [load] runs. */
+internal fun <T> RecognitionModel.withUnpackedTinyAsr(
+    directory: File, cacheDirectory: File, load: (model: File, vad: File) -> T
+): T {
+    val unpacked = mutableListOf<File>()
+    fun unpack(key: String): File {
+        val target = File.createTempFile("tinyasr", null, cacheDirectory).also(unpacked::add)
+        GZIPInputStream(File(directory, configFile(key)).inputStream().buffered())
+            .use { input -> target.outputStream().use { input.copyTo(it) } }
+        return target
+    }
+    try {
+        return load(unpack("modelFile"), unpack("vadFile"))
+    } finally {
+        unpacked.forEach { it.delete() }
+    }
+}
+
+class TinyAsrBackend(private val model: RecognitionModel, private val languageOverride: String? = null) : SpeechBackend {
     private val mutex = Mutex()
     private var handle = 0L
 
@@ -43,23 +62,14 @@ class TinyAsrBackend(private val pack: TinyAsrPack, private val languageOverride
 
     override suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            detectedLanguage = pack.language(languageOverride ?: context.getSetting(TINYASR_LANGUAGE))
+            detectedLanguage = model.languagePolicy.normalizeLanguage(languageOverride ?: context.getModelLanguage(model))
             if (handle == 0L) {
                 val store = RecognitionModelStore(context.filesDir)
-                check(store.isInstalled(pack.model)) { "${pack.model.displayName} is not installed" }
-                // The runtime reads unpacked files once, so they only exist while loading.
-                val unpacked = mutableListOf<File>()
-                try {
-                    pack.model.artifacts.forEach { artifact ->
-                        val target = File.createTempFile("tinyasr", null, context.cacheDir).also(unpacked::add)
-                        GZIPInputStream(File(store.modelDirectory(pack.model), artifact.name).inputStream().buffered())
-                            .use { input -> target.outputStream().use { input.copyTo(it) } }
-                    }
-                    handle = TinyAsrNative.load(unpacked[0].absolutePath, unpacked[1].absolutePath)
-                } finally {
-                    unpacked.forEach { it.delete() }
+                check(store.isInstalled(model)) { "${model.displayName} is not installed" }
+                handle = model.withUnpackedTinyAsr(store.modelDirectory(model), context.cacheDir) { weights, vad ->
+                    TinyAsrNative.load(weights.absolutePath, vad.absolutePath)
                 }
-                check(handle != 0L) { "Could not load ${pack.model.displayName}" }
+                check(handle != 0L) { "Could not load ${model.displayName}" }
             }
         }
     }

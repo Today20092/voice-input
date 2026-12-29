@@ -144,6 +144,12 @@ class RecognitionModelLifecycleTest {
     }
 
     @Test
+    fun onlyParakeetTdtStaysWarmBetweenRecordings() {
+        assertEquals(listOf(org.futo.voiceinput.parakeet.ParakeetModel.recognitionModel.id),
+            RecognitionModelCatalog.models.filter { it.keepsWarm }.map { it.id })
+    }
+
+    @Test
     fun failedBackendLoadClosesTheBackend() = runBlocking {
         val backend = FailingBackend()
 

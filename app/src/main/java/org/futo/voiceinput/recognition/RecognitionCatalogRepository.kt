@@ -13,9 +13,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.diagnostics.AppDiagnostics
 import org.futo.voiceinput.diagnostics.DiagnosticEvent
 import org.futo.voiceinput.diagnostics.DiagnosticMetric
+import org.futo.voiceinput.transcribecpp.LocalGgufImportStore
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -385,7 +387,11 @@ class RecognitionCatalogRepository(
         private fun create(context: Context) = RecognitionCatalogRepository(
             bundledSource = { context.assets.open("model-catalog.json").bufferedReader().use { it.readText() } },
             cacheDirectory = File(context.filesDir, "catalog"),
-            modelStore = RecognitionModelStore(context.filesDir)
+            modelStore = RecognitionModelStore(context.filesDir),
+            fetcher = HttpCatalogFetcher(BuildConfig.MODEL_CATALOG_URL),
+            verifier = EcdsaCatalogVerifier(BuildConfig.MODEL_CATALOG_PUBLIC_KEY),
+            localModelsProvider = { LocalGgufImportStore(context.filesDir).scanInstalled() },
+            allowUnsignedOverride = false
         )
     }
 }

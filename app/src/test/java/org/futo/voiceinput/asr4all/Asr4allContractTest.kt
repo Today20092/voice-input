@@ -1,8 +1,11 @@
 package org.futo.voiceinput.asr4all
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
 import org.futo.voiceinput.recognition.RecognitionModelSelection
@@ -62,5 +65,19 @@ class Asr4allContractTest {
             listOf(0, 0, 9, 11, 1, 8, 7, 2, 3, 4, 10, 6, 5)))
         assertEquals("Hello hello", renderPcec(vocab, 11, controls, listOf(0, 11, 0)))
         assertEquals("", renderPcec(vocab, 11, controls, listOf(11, 8, 6)))
+    }
+
+    @Test fun geometryMustBelongToTheModelsProgram() {
+        val included = File("src/main/assets/asr4all-geometry.json").readText()
+        val model = Asr4allModels.models.first()
+        val program = model.artifacts.first().sha256
+        fun withGeometry(sha256: String) = model.copy(runtimeConfig = JsonObject(model.runtimeConfig +
+            ("geometry" to buildJsonObject { put("sha256", sha256); put("inline", true) })))
+
+        assertEquals(program, asr4allGeometry(model) { included }.getValue("sha256").jsonPrimitive.content)
+        assertTrue("inline" in asr4allGeometry(withGeometry(program)) { error("not needed") })
+        for (wrong in listOf(withGeometry("0".repeat(64)), model.copy(variantId = "m"), model.copy(variantId = "new"))) {
+            assertTrue(runCatching { asr4allGeometry(wrong) { included } }.exceptionOrNull() is IllegalStateException)
+        }
     }
 }

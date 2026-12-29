@@ -1,5 +1,10 @@
 package org.futo.voiceinput.settings.pages
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,10 +34,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -46,7 +54,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.futo.voiceinput.ENGLISH_MODELS
 import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.MULTILINGUAL_MODELS
@@ -69,6 +80,9 @@ import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.useDataStore
 import org.futo.voiceinput.settings.useModelSelection
 import org.futo.voiceinput.startModelDownloadActivity
+import org.futo.voiceinput.recognition.CatalogRefreshFailureKind
+import org.futo.voiceinput.recognition.CatalogRefreshResult
+import org.futo.voiceinput.recognition.CatalogSource
 import org.futo.voiceinput.recognition.RecognitionCatalogRepository
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
 import org.futo.voiceinput.recognition.RecognitionModel
@@ -77,6 +91,10 @@ import org.futo.voiceinput.recognition.RecognitionModelReadiness
 import org.futo.voiceinput.recognition.RecognitionModelRepairReason
 import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
 import org.futo.voiceinput.recognition.updateRecognitionModelSelection
+import org.futo.voiceinput.transcribecpp.LocalGgufImportResult
+import org.futo.voiceinput.transcribecpp.LocalGgufImportStore
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 private fun observeModelReadinessChanges(): Long {
@@ -479,6 +497,130 @@ private fun SelectedRecognitionModelNotice() {
     }
 }
 
+private fun catalogRefreshMessage(result: CatalogRefreshResult): String = when (result) {
+    is CatalogRefreshResult.Updated -> {
+        val changes = listOfNotNull(
+            result.addedCount.takeIf { it > 0 }?.let { if (it == 1) "1 new model" else "$it new models" },
+            result.updatedCount.takeIf { it > 0 }?.let { if (it == 1) "1 changed model" else "$it changed models" })
+        if (changes.isEmpty()) "The catalog is up to date. There are no new models."
+        else "Catalog updated: ${changes.joinToString(" and ")}."
+    }
+    is CatalogRefreshResult.NotModified -> "The catalog is up to date. There are no new models."
+    is CatalogRefreshResult.Failed -> when (result.kind) {
+        CatalogRefreshFailureKind.NETWORK ->
+            "Could not reach the model catalog. Check your connection and try again."
+        CatalogRefreshFailureKind.HTTP -> "The model catalog is not available right now. Try again later."
+        CatalogRefreshFailureKind.SIZE_LIMIT -> "The downloaded catalog is too large, so it was not used."
+        CatalogRefreshFailureKind.SIGNATURE ->
+            "The downloaded catalog could not be verified, so it was not used."
+        CatalogRefreshFailureKind.SCHEMA -> "This app version cannot use the downloaded catalog."
+        CatalogRefreshFailureKind.IO -> "The catalog could not be saved. Check your free storage and try again."
+        CatalogRefreshFailureKind.UNAVAILABLE -> "Catalog updates are not available in this app."
+    }
+}
+
+private fun Context.documentName(uri: Uri): String? = runCatching {
+    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+}.getOrNull()
+
+@Composable
+private fun ModelCatalogSection() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val repository = remember(context) { RecognitionCatalogRepository.getInstance(context) }
+    val catalog by repository.current.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun runTask(progress: String, failure: String, action: suspend () -> String) {
+        if (busy) return
+        busy = true
+        message = progress
+        lifecycleOwner.lifecycleScope.launch {
+            try {
+                message = action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                message = failure
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runTask("Importing the model. Keep this screen open.", "The selected file could not be imported.") {
+            val result = withContext(Dispatchers.IO) {
+                LocalGgufImportStore(context.filesDir).importFromUri(context, uri, context.documentName(uri))
+            }
+            when (result) {
+                is LocalGgufImportResult.Imported -> {
+                    repository.reloadInstalledModels()
+                    RecognitionModelLifecycle.publishChange()
+                    "Imported ${result.model.displayName}. You can find it under ${result.model.familyGroup}."
+                }
+                is LocalGgufImportResult.Rejected -> "The model was not imported. ${result.reason}"
+            }
+        }
+    }
+
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Model catalog", modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium)
+        val source = if (catalog.source == CatalogSource.BUNDLED) "Built-in" else "Updated"
+        Text("$source catalog (v${catalog.catalogVersion})", style = MaterialTheme.typography.bodyMedium)
+        catalog.lastCheckedEpochMs?.let {
+            Text("Last checked: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val skipped = catalog.skippedIncompatibleCount
+        if (skipped > 0) {
+            Text(if (skipped == 1) "1 newer model requires an app update."
+                else "$skipped newer models require an app update.", style = MaterialTheme.typography.bodyMedium)
+        }
+        OutlinedButton(
+            enabled = !busy,
+            onClick = {
+                runTask("Checking for new models.", "The check did not finish. Try again.") {
+                    val result = repository.refresh()
+                    RecognitionModelLifecycle.publishChange()
+                    catalogRefreshMessage(result)
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Check for new models") }
+        OutlinedButton(
+            enabled = !busy,
+            onClick = {
+                // Some devices have no app that can open documents.
+                runCatching { importer.launch(arrayOf("*/*")) }
+                    .onFailure { message = "No file picker is available on this device." }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Import local GGUF model") }
+        if (catalog.source != CatalogSource.BUNDLED) {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    runTask("Resetting the catalog.", "The catalog could not be reset. Try again.") {
+                        repository.clearRemoteCache()
+                        RecognitionModelLifecycle.publishChange()
+                        "Using the built-in catalog. Installed models were kept."
+                    }
+                }
+            ) { Text("Reset to built-in catalog") }
+        }
+        message?.let {
+            Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
 @Composable
 @Preview
 fun ModelsScreen(
@@ -506,6 +648,7 @@ fun ModelsScreen(
         }
 
         ManagedRecognitionModelCatalog()
+        ModelCatalogSection()
     }
 }
 

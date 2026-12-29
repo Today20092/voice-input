@@ -31,7 +31,7 @@ class ParakeetSherpaSmokeTest {
         assumeTrue(RecognitionModelStore(context.filesDir).isInstalled(
             OrukeetModel.recognitionModel, verifyHashes = true
         ))
-        transcribeKnownAudio(context, orukeetBackend())
+        transcribeKnownAudio(context, ParakeetBackend(OrukeetModel.recognitionModel))
     }
 
     @Test

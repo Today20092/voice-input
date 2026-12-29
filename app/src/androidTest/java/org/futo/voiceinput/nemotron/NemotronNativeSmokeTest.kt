@@ -7,10 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.futo.voiceinput.settings.NEMOTRON_PROFILE
-import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
-import org.futo.voiceinput.settings.getSetting
-import org.futo.voiceinput.settings.setSetting
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -24,20 +20,14 @@ class NemotronNativeSmokeTest {
         val bytes = context.assets.open("audio.floats.bin").use { it.readBytes() }
         val samples = FloatArray(bytes.size / Float.SIZE_BYTES)
         ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(samples)
-        val previousProfile = context.getSetting(NEMOTRON_PROFILE)
 
-        try {
-            profiles.forEach { profile ->
-                context.setSetting(NEMOTRON_PROFILE, profile.id)
-                val backend = SherpaStreamingBackend()
-                backend.load(context)
-                val result = backend.transcribe(samples)
-                backend.close()
+        profiles.forEach { profile ->
+            val backend = SherpaStreamingBackend(profile.recognitionModel())
+            backend.load(context)
+            val result = backend.transcribe(samples)
+            backend.close()
 
-                assertTrue("${profile.name} returned no text", result.isNotBlank())
-            }
-        } finally {
-            context.setSetting(NEMOTRON_PROFILE, previousProfile)
+            assertTrue("${profile.name} returned no text", result.isNotBlank())
         }
     }
 
@@ -46,8 +36,6 @@ class NemotronNativeSmokeTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val profile = NemotronProfile.Multilingual
         assumeTrue(context.isNemotronModelDownloaded(profile, verifyHashes = true))
-        val previousProfile = context.getSetting(NEMOTRON_PROFILE)
-        val previousLanguage = context.getSetting(NEMOTRON_MULTILINGUAL_LANGUAGE)
         val modelDirectory = context.nemotronModelDirectory(profile)
         assumeTrue(
             "Supply English and Japanese test WAVs separately; they are not runtime model assets",
@@ -55,24 +43,17 @@ class NemotronNativeSmokeTest {
                 modelDirectory.resolve("test_wavs/ja.wav").isFile
         )
 
-        try {
-            context.setSetting(NEMOTRON_PROFILE, profile.id)
-            listOf(
-                "en" to modelDirectory.resolve("test_wavs/en.wav"),
-                "ja" to modelDirectory.resolve("test_wavs/ja.wav"),
-                "auto" to modelDirectory.resolve("test_wavs/ja.wav")
-            ).forEach { (language, wav) ->
-                context.setSetting(NEMOTRON_MULTILINGUAL_LANGUAGE, language)
-                val backend = SherpaStreamingBackend()
-                backend.load(context)
-                val result = backend.transcribe(readWav(wav.readBytes()))
-                backend.close()
+        listOf(
+            "en" to modelDirectory.resolve("test_wavs/en.wav"),
+            "ja" to modelDirectory.resolve("test_wavs/ja.wav"),
+            "auto" to modelDirectory.resolve("test_wavs/ja.wav")
+        ).forEach { (language, wav) ->
+            val backend = SherpaStreamingBackend(profile.recognitionModel(), languageOverride = language)
+            backend.load(context)
+            val result = backend.transcribe(readWav(wav.readBytes()))
+            backend.close()
 
-                assertTrue("$language returned no text", result.isNotBlank())
-            }
-        } finally {
-            context.setSetting(NEMOTRON_PROFILE, previousProfile)
-            context.setSetting(NEMOTRON_MULTILINGUAL_LANGUAGE, previousLanguage)
+            assertTrue("$language returned no text", result.isNotBlank())
         }
     }
 

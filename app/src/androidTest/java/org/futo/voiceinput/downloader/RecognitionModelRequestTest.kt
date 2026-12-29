@@ -1,6 +1,8 @@
 package org.futo.voiceinput.downloader
 
+import android.content.Context
 import android.content.Intent
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.junit.Assert.assertEquals
@@ -10,11 +12,13 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class RecognitionModelRequestTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
     @Test
     fun asr4allRequestsKeepPinnedUrlsHashesAndStorageRequirements() {
         org.futo.voiceinput.asr4all.Asr4allModels.models.forEach { model ->
             val request = Intent().apply { putRecognitionModel(model) }
-            request.refreshRecognitionModel()
+            request.refreshRecognitionModel(context)
             assertEquals(listOf("asr_encoder.pte", "metadata.json"), request.getStringArrayListExtra(EXTRA_DOWNLOAD_FILE_NAMES))
             assertEquals(model.artifacts.map { it.sha256 }, request.getStringArrayListExtra(EXTRA_DOWNLOAD_FILE_HASHES))
             assertEquals(model.artifacts.map { it.url }, request.getStringArrayListExtra(EXTRA_DOWNLOAD_FILE_URLS))
@@ -36,7 +40,7 @@ class RecognitionModelRequestTest {
             putExtra(EXTRA_ARCHIVE_URL, "https://example.com/obsolete.tar.bz2")
         }
 
-        request.refreshRecognitionModel()
+        request.refreshRecognitionModel(context)
 
         assertEquals(
             listOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"),
@@ -59,7 +63,7 @@ class RecognitionModelRequestTest {
             putStringArrayListExtra(EXTRA_DOWNLOAD_FILE_NAMES, arrayListOf("custom.bin"))
         }
 
-        request.refreshRecognitionModel()
+        request.refreshRecognitionModel(context)
 
         assertEquals(listOf("tiny"), request.getStringArrayListExtra("models"))
         assertEquals(listOf("custom.bin"), request.getStringArrayListExtra(EXTRA_DOWNLOAD_FILE_NAMES))

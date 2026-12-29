@@ -16,11 +16,16 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.backend.StreamingSpeechBackend
+import org.futo.voiceinput.recognition.RecognitionModel
+import org.futo.voiceinput.recognition.RecognitionModelStore
+import org.futo.voiceinput.recognition.configString
 
 class MoonshineBackend internal constructor(
-    private val variant: MoonshineModelVariant,
+    private val model: RecognitionModel,
     private var engine: MoonshineEngine? = null
 ) : StreamingSpeechBackend {
+    internal constructor(variant: MoonshineModelVariant, engine: MoonshineEngine? = null) :
+        this(variant.recognitionModel(), engine)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engineLock = Any()
@@ -32,10 +37,12 @@ class MoonshineBackend internal constructor(
 
     override suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         engine = MoonshineTranscriberEngine(
-            context.applicationContext.moonshineModelDir(variant).absolutePath,
-            when (variant) {
-                MoonshineModelVariant.Small -> JNI.MOONSHINE_MODEL_ARCH_SMALL_STREAMING
-                MoonshineModelVariant.Medium -> JNI.MOONSHINE_MODEL_ARCH_MEDIUM_STREAMING
+            RecognitionModelStore(context.filesDir).modelDirectory(model).absolutePath,
+            when (model.configString("arch")) {
+                "tiny_streaming" -> JNI.MOONSHINE_MODEL_ARCH_TINY_STREAMING
+                "small_streaming" -> JNI.MOONSHINE_MODEL_ARCH_SMALL_STREAMING
+                "medium_streaming" -> JNI.MOONSHINE_MODEL_ARCH_MEDIUM_STREAMING
+                else -> error("Unsupported Moonshine architecture")
             }
         )
     }

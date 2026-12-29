@@ -22,12 +22,10 @@ import org.futo.voiceinput.diagnostics.DiagnosticConfiguration
 import org.futo.voiceinput.diagnostics.DiagnosticEvent
 import org.futo.voiceinput.diagnostics.DiagnosticMetric
 import org.futo.voiceinput.ml.RunState
+import org.futo.voiceinput.parakeet.ParakeetEngineManager
 import org.futo.voiceinput.parakeet.acquireParakeetRuntime
-import org.futo.voiceinput.parakeet.releaseParakeetArtifacts
 import org.futo.voiceinput.parakeet.releaseParakeetRuntime
-import org.futo.voiceinput.settings.SpeechBackendType
 import org.futo.voiceinput.settings.dataStore
-import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.writeModelSelection
 import java.io.File
 
@@ -114,7 +112,7 @@ class RecognitionModelLifecycle(
         check(!benchmarkOwned && activeRuntimes.isEmpty() && synchronized(activeSessions) { activeSessions.isEmpty() }) {
             "Dictation or another comparison is active. Finish it before comparing models."
         }
-        releaseParakeetArtifacts("parakeet")
+        ParakeetEngineManager.forceClose()
         benchmarkOwned = true
         AutoCloseable { benchmarkOwned = false; runtimeChanges.update { it + 1 } }
     }
@@ -197,32 +195,30 @@ class RecognitionModelLifecycle(
     }
 
     private suspend fun releaseRuntimeArtifacts(model: RecognitionModel) {
-        releaseParakeetArtifacts(model.runtimeId)
+        ParakeetEngineManager.releaseIfMatching(model.id)
     }
 
     suspend fun load(
         context: Context,
         selection: RecognitionModelSelection,
         callbacks: RecognitionRuntimeCallbacks
-    ): SpeechBackend = acquireRuntime(selection) {
+    ): SpeechBackend = acquireRuntime(selection) { readiness ->
+        // Null only for Whisper. An installed older version loads with its own manifest.
+        val model = if ((selection.modelId ?: selection.runtimeId) == WHISPER_MODEL_ID) null else
+            checkNotNull(readiness?.installedModel ?: readiness?.model) { "Selected model is not available" }
         context.updateRecognitionModelSelection(selection)
-        val runtime = selection.runtimeId.toSpeechBackendType()
-        val backend = when (runtime) {
-            SpeechBackendType.Parakeet -> acquireParakeetRuntime(context)
-            SpeechBackendType.WhisperGGML -> WhisperGGMLBackend(
+        if (model?.keepsWarm == true) {
+            acquireParakeetRuntime(context, model)
+        } else {
+            val backend = if (model != null) managedRecognitionBackend(context, model) else WhisperGGMLBackend(
                 callbacks.onStatusUpdate,
                 callbacks.onPartialDecode,
                 callbacks.forceLanguageProvider
             )
-            else -> managedRecognitionBackend(context, selection.copy(runtimeId = runtime.id))
-        }
-        if (selection.runtimeId != SpeechBackendType.Parakeet.id) {
-            models.firstOrNull { it.runtimeId == SpeechBackendType.Parakeet.id }?.let {
-                if (!modelInUse(it)) releaseParakeetArtifacts(SpeechBackendType.Parakeet.id)
-            }
+            ParakeetEngineManager.releaseIdle()
             backend.loadOrCloseOnFailure { load(context) }
+            backend
         }
-        backend
     }
 
     internal suspend fun acquireRuntime(
