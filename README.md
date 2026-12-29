@@ -99,7 +99,7 @@ dictation; fixed-audio timings do not measure live update latency.
 | Optional legacy fallback or comparison | Whisper English; multilingual Whisper for broader language needs |
 
 <img src="docs/screenshots/v1.4.7/models-overview.png" alt="Model Options with Orukeet selected and expandable model families" width="280">
-<img src="docs/screenshots/comparison/results.png" alt="Model comparison results with illustrative test values" width="280">
+<img src="docs/screenshots/comparison/results.png" alt="Model comparison: what matters most, a suggested model and four lines, with illustrative test values" width="280">
 
 Model Options shows expandable families, languages, download size, unpacked model
 size and readiness. These captures show the app with test data; comparison values are synthetic examples, not performance claims.

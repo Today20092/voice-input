@@ -189,12 +189,25 @@ class ModelComparisonUiTest {
     @Test fun theBestModelComesFirstAndOpensItsMistakes() = withComparison(ClassicMaterialLight) { activity, model ->
         compose.runOnIdle { model.daily = null; model.show(report()) }
         compose.onNodeWithText("Best for your voice").assertIsDisplayed()
-        compose.onNode(hasText("wrong of 6 words") and hasText("0")).assertIsDisplayed()
+        compose.onNode(hasText("Balanced") and isSelectable()).assertIsSelected()
+        val mistakes = compose.onNode(hasText("Mistakes") and hasStateDescription("Number 1 of 3"))
+        mistakes.assert(hasText("0 of 6 words")).assertHeightIsAtLeast(48.dp)
         compose.onNodeWithText("Too close to call", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Use this model").assertIsEnabled()
+        compose.onNodeWithText("Use this model").performScrollTo().assertIsEnabled()
         capture(activity, "results")
+        // Whistle's memory is not measured, so the smallest measured one is the light choice.
+        compose.onNodeWithText("Light on phone").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Best for your voice").assertExists()
+        // The dot furthest to the left has the most mistakes.
+        compose.onNodeWithText("Mistakes").performScrollTo().performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(12f, 0f)) }
+        compose.onNodeWithText("You picked").assertExists()
+        compose.onNodeWithText("Balanced").assertIsNotSelected()
+        compose.onNodeWithText("1 of 6 words").assertExists()
+        compose.onNode(hasText("Whistle") and isSelectable()).performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Not measured").assertExists()
         val phonon = model.models.first { it.managed?.runtimeId == "phonon" }.name
-        compose.onNode(hasText(phonon) and hasText("0.4 s") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText(phonon) and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("Read its mistakes").performScrollTo().performClick()
         compose.onNodeWithContentDescription("leave it (heard beside, you said inside) the front door").assertIsDisplayed()
         capture(activity, "mistakes")
         compose.onNodeWithText("More details").performScrollTo().performClick()
@@ -202,7 +215,9 @@ class ModelComparisonUiTest {
         compose.onNode(hasText("Try 2") and hasText("400.0 ms")).performScrollTo().assertIsDisplayed()
         androidx.test.espresso.Espresso.pressBack()
         compose.onNodeWithText("Results").assertExists()
-        compose.runOnIdle { assertFalse(activity.isFinishing); model.daily = model.report!!.selectedModelIds[0] }
+        // Back returns to the model that was open.
+        compose.onNode(hasText(phonon) and isSelectable()).assertIsSelected()
+        compose.runOnIdle { assertFalse(activity.isFinishing); model.daily = model.report!!.selectedModelIds[1] }
         compose.onNodeWithText("You use this model now").performScrollTo().assertIsDisplayed()
     }
 
@@ -242,10 +257,8 @@ class ModelComparisonUiTest {
         assertSingleLineLabel("Record")
         capture(activity, "narrow-talk")
         compose.runOnIdle { model.show(report()) }
-        for (label in listOf("Use this model", "New comparison")) { compose.onNodeWithText(label).performScrollTo(); assertSingleLineLabel(label) }
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onAllNodesWithText("Wrong", useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertEquals(1, layouts.single().lineCount)
+        for (label in listOf("Fewest mistakes", "Light on phone", "Use this model", "Read its mistakes", "New comparison")) { compose.onNodeWithText(label).performScrollTo(); assertSingleLineLabel(label) }
+        for (label in listOf("Mistakes", "Wait")) assertSingleLineLabel(label)
         capture(activity, "narrow-results")
     }
 

@@ -54,15 +54,17 @@ internal fun ResultsStep(
                 BodyText("Keep this screen open. Big models take a few minutes.")
                 SecondaryButton("Stop", model::cancel)
             }
-            pick != null -> BestCard(model, pick)
+            pick != null -> BestModel(model, report.runId, pick, rows.filter { it.measured })
             report.status == "cancelled" || report.status == "interrupted" -> Tip("Stopped before every model was done.")
             report.clips.any { it.reference.isNullOrBlank() } ->
                 Tip("Mistakes are not counted, because a recording has no typed words. Type them in step 1, then compare again.")
         }
-        ContentCard {
-            CardHeading("All models")
-            if (rows.any { it.result.status == "completed" }) BodyText("Tap a model to read its mistakes.")
-            ResultBars(if (running) rows else rows.bestFirst()) { model.opened = it }
+        // The lines above already show every model they can.
+        val listed = if (pick == null) rows else rows.filterNot { it.measured }
+        if (running || listed.isNotEmpty()) ContentCard {
+            CardHeading(if (pick == null) "All models" else "No full result")
+            if (listed.any { it.result.status == "completed" }) BodyText("Tap a model to read its mistakes.")
+            ResultBars(if (running) rows else listed.bestFirst()) { model.opened = it }
             if (running) report.selectedModelIds.filter { id -> report.cases.none { it.modelId == id } }.forEach { id ->
                 HorizontalDivider()
                 WaitingRow(model.models.firstOrNull { it.id == id }?.name ?: id, "Waiting")
@@ -87,7 +89,7 @@ internal fun ResultsStep(
                     CardHeading("How it is measured")
                     BodyText("Wrong counts words that were changed, left out or added. Capitals and punctuation do not count. Numbers must be written the way you typed them.")
                     BodyText("Wait is the usual time from the end of a recording to its text, with the model already loaded. Each model repeats every recording ${report.warmRepetitions} times and the middle time counts.")
-                    BodyText("Best is the model with the fewest wrong words among those that answer within a second. It is about your voice on this phone, not about models in general.")
+                    BodyText("Balanced weighs both: one second of waiting counts as much as 2 wrong words in 100. Fastest and Light on phone leave out models with more than 1 wrong word in 10. It is about your voice on this phone, not about models in general.")
                     BodyText(report.cacheNotice)
                 }
                 ContentCard {
@@ -103,17 +105,40 @@ internal fun ResultsStep(
     } }
 }
 
+/** Asks what matters, then shows the model that fits and where it stands among the others. */
 @Composable
-private fun BestCard(model: BenchmarkViewModel, pick: BestPick) = ContentCard {
-    BodyText("Best for your voice")
-    Text(pick.best.name, style = MaterialTheme.typography.headlineSmall)
-    TwoNumbers(pick.best)
-    pick.slower?.let { BodyText("${it.name} has fewer wrong words, but you wait ${waitText(it.waitMs!!)} for its text.") }
-    if (!pick.quick) BodyText("No model answered within a second, so this one only has the fewest wrong words.")
-    if (pick.close.isNotEmpty()) BodyText(
-        "Too close to call: ${if (pick.close.size < 3) pick.close.joinToString(" and ") { it.name } else "${pick.close.size} other models"} " +
-            "came within one word. Record another passage to be sure.")
-    UseModel(model, pick.best.result.modelId)
+private fun BestModel(model: BenchmarkViewModel, runId: String, pick: BestPick, rows: List<ComparisonResultSummary>) {
+    // Null once a model is picked by hand.
+    var priority by rememberSaveable(runId) { mutableStateOf<Priority?>(Priority.BALANCED) }
+    var picked by rememberSaveable(runId) { mutableStateOf("") }
+    val shown = priority?.let { pick.suggest(it, rows) } ?: rows.first { it.result.modelId == picked }
+    ContentCard {
+        CardHeading("What matters most?")
+        TwoColumns(Priority.entries) { choice ->
+            ChoiceBox(priority == choice, { priority = choice }, Modifier.weight(1f)) {
+                Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 12.dp), Alignment.Center) {
+                    Text(choice.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+    ContentCard {
+        Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(4.dp)) {
+            BodyText(if (priority == null) "You picked" else "Best for your voice")
+            Text(shown.name, style = MaterialTheme.typography.headlineSmall)
+            BodyText(if (shown === pick.best) "The best mix of few mistakes and a short wait." else tradeOff(shown, pick.best))
+            leftOut(priority, rows)?.let { BodyText(it) }
+        }
+        if (!shown.fewMistakes) BodyText(
+            if (rows.none { it.fewMistakes }) "Every model got more than 1 word in 10 wrong. Check the words you typed, or record again in a quiet place."
+            else "It got more than 1 word in 10 wrong.")
+        else if (priority == Priority.BALANCED && pick.close.isNotEmpty()) BodyText(
+            "Too close to call: ${if (pick.close.size < 3) pick.close.joinToString(" and ") { it.name } else "${pick.close.size} other models"} " +
+                "did almost as well. Record another passage to be sure.")
+        ModelLines(rows, shown) { priority = null; picked = it.result.modelId }
+        UseModel(model, shown.result.modelId)
+        SecondaryButton("Read its mistakes", { model.opened = shown.result.modelId })
+    }
 }
 
 @Composable
@@ -126,20 +151,23 @@ private fun UseModel(model: BenchmarkViewModel, id: String) {
     } else PrimaryButton("Use this model", { model.select(candidate) }, enabled = !model.busy)
 }
 
-/** Wrong words and wait next to each other, or under each other with large text. */
+/** Items next to each other in pairs, or under each other with large text. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TwoNumbers(row: ComparisonResultSummary) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun <T> TwoColumns(items: List<T>, content: @Composable RowScope.(T) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2) {
-    listOfNotNull(
-        row.wrongWords?.let { "$it" to "wrong of ${row.spokenWords} words" },
-        row.waitMs?.let { waitText(it) to "wait for text" }
-    ).forEach { (number, label) ->
-        InnerBox(Modifier.weight(1f)) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).semantics(mergeDescendants = true) {}) {
-                Text(number, style = MaterialTheme.typography.headlineSmall)
-                BodyText(label)
-            }
+    items.forEach { content(it) }
+}
+
+@Composable
+private fun TwoNumbers(row: ComparisonResultSummary) = TwoColumns(listOfNotNull(
+    row.wrongWords?.let { "$it" to "wrong of ${row.spokenWords} words" },
+    row.waitMs?.let { waitText(it) to "wait for text" }
+)) { (number, label) ->
+    InnerBox(Modifier.weight(1f)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).semantics(mergeDescendants = true) {}) {
+            Text(number, style = MaterialTheme.typography.headlineSmall)
+            BodyText(label)
         }
     }
 }

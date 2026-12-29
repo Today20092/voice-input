@@ -10,11 +10,11 @@ private const val SAID = "Hey Sam, I'm running about fifteen minutes late. Pleas
 internal fun comparisonPageExamples(app: Application): Map<String, @Composable () -> Unit> {
     val clip = BenchmarkClip("clip-1", "o", "c1", 24 * 16000, SAID, "r", createdAtMs = 1_798_500_000_000)
     val spoken = BenchmarkClip("clip-2", "o", "c2", 9 * 16000, "", "r", createdAtMs = 1_798_000_000_000)
-    val names = BenchmarkModel.all().filter { it.supportsLanguage("en") }.take(5)
+    val names = BenchmarkModel.all().filter { it.supportsLanguage("en") && it.id != "whistle" }.take(5)
     val heard = listOf(SAID, SAID.replace("inside", "beside"), SAID.replace("Sam", "Pam").replace("a seat", "seat").replace("send you", "spend your"),
         SAID.replace("fifteen", "fifty").replace("late.", "late now.").replace("window", "widow").replace("package", "packages").replace("home", "own"))
     val waits = listOf(1400L, 900, 500, 90)
-    fun case(index: Int) = BenchmarkCaseResult(names[index].id, "completed", initializationNs = 800_000_000, sampledPeakPssKb = 400_000,
+    fun case(index: Int) = BenchmarkCaseResult(names[index].id, "completed", initializationNs = 800_000_000, sampledPeakPssKb = listOf(930_000L, 320_000, 510_000, 270_000)[index],
         observations = (0..5).map {
             DecodeObservation(clip.id, if (it == 0) "first" else "warm", it, waits[index] * 1_000_000, heard[index], BenchmarkScoring.score(SAID, heard[index]))
         }.toMutableList())

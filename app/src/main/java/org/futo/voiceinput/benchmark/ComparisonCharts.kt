@@ -1,6 +1,9 @@
 package org.futo.voiceinput.benchmark
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -8,15 +11,88 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.futo.voiceinput.settings.BodyText
 import org.futo.voiceinput.settings.CardHeading
 import org.futo.voiceinput.settings.ContentCard
+import org.futo.voiceinput.settings.cardColor
+import kotlin.math.abs
+
+private class ModelLine(val label: String, val value: (ComparisonResultSummary) -> Double?, val text: (ComparisonResultSummary) -> String)
+
+private val modelLines = listOf(
+    ModelLine("Mistakes", { it.wrongWords?.toDouble() }, { "${it.wrongWords} of ${it.spokenWords} words" }),
+    ModelLine("Wait", { it.waitMs }, { waitText(it.waitMs!!) }),
+    ModelLine("Memory while running", { it.ramMiB }, { megabytes((it.ramMiB!! * MIB).toLong()) }),
+    ModelLine("Space on phone", { it.modelBytes?.toDouble() }, { megabytes(it.modelBytes!!) }))
+
+/** Where [value] sits between the worst (0) and the best (1) of [all]. Lower values are better. */
+internal fun linePosition(value: Double, all: List<Double>): Float {
+    val best = all.min(); val worst = all.max()
+    return if (best == worst) 1f else ((worst - value) / (worst - best)).toFloat()
+}
+
+/** One line for each measurement with a dot for each model. The big dot is [shown]; tapping a dot or a name shows that model. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ModelLines(rows: List<ComparisonResultSummary>, shown: ComparisonResultSummary, onShow: (ComparisonResultSummary) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val card = cardColor()
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        modelLines.forEach { line ->
+            val values = rows.mapNotNull(line.value)
+            val dots = rows.mapNotNull { row -> line.value(row)?.let { row to linePosition(it, values) } }
+            val own = line.value(shown)
+            val place by animateFloatAsState(own?.let { linePosition(it, values) } ?: 0f, label = line.label)
+            // The dots stay clear of both ends by the radius of the big one.
+            fun DrawScope.x(part: Float): Float = (12.dp.toPx() + part * (size.width - 24.dp.toPx())).let { if (mirrored) size.width - it else it }
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                if (own != null) stateDescription = "Number ${values.count { it < own } + 1} of ${values.size}"
+            }.pointerInput(dots, mirrored) {
+                detectTapGestures { tap ->
+                    val inset = 12.dp.toPx()
+                    val part = ((if (mirrored) size.width - tap.x else tap.x) - inset) / (size.width - 2 * inset)
+                    dots.minByOrNull { abs(it.second - part) }?.let { onShow(it.first) }
+                }
+            }) {
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    BodyText(line.label)
+                    Text(if (own == null) "Not measured" else line.text(shown), style = MaterialTheme.typography.titleSmall)
+                }
+                Canvas(Modifier.fillMaxWidth().height(32.dp)) {
+                    val middle = size.height / 2
+                    drawLine(colors.outlineVariant, Offset(x(0f), middle), Offset(x(1f), middle), 3.dp.toPx(), StrokeCap.Round)
+                    dots.filter { it.first !== shown }.forEach { (_, part) ->
+                        drawCircle(card, 7.5.dp.toPx(), Offset(x(part), middle))
+                        drawCircle(colors.onSurfaceVariant, 5.5.dp.toPx(), Offset(x(part), middle))
+                    }
+                    if (own != null) {
+                        drawCircle(card, 12.dp.toPx(), Offset(x(place), middle))
+                        drawCircle(colors.primary, 10.dp.toPx(), Offset(x(place), middle))
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.SpaceBetween) { BodyText("Worse"); BodyText("Better") }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.bestFirst().forEach { row -> FilterChip(row === shown, { onShow(row) }, label = { Text(row.name) }) }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

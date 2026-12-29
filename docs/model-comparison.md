@@ -13,12 +13,17 @@ hardware, language and speech. This feature is available in stable 1.4.7.
    the recording language and using an audio file.
 2. **Pick models.** Models on this phone are already ticked. **Download more** lists the
    rest with their download size. Tap **Compare**. Every model hears the same recordings.
-3. **Results.** Each model's result appears as soon as it is done. Then **Best for your
-   voice** suggests one. **Use this model** switches to it; comparing alone changes nothing.
+3. **Results.** Each model's result appears as soon as it is done. Then tap what matters
+   most: **Balanced**, **Fewest mistakes**, **Fastest** or **Light on phone**. The page
+   suggests a model and says what you give up. **Use this model** switches to it; comparing
+   alone changes nothing.
 
-Tap a model to read its mistakes. Crossed out is what you said, bold is what it heard.
+The four lines show mistakes, wait, memory and space. Every dot is a model, the big dot is
+the one named above, and further right is better. Tap a dot or a name to see that model.
 
-<img src="screenshots/comparison/results.png" alt="Results: the best model, then wrong words and wait as bars for each model" width="280">
+**Read its mistakes** opens its text. Crossed out is what you said, bold is what it heard.
+
+<img src="screenshots/comparison/results.png" alt="Results: what matters most, the suggested model, and four lines that place it among the others" width="280">
 <img src="screenshots/comparison/mistakes.png" alt="One model's text with a wrong word marked next to the word that was said" width="280">
 
 These pictures show invented values, not measured model rankings.
@@ -40,10 +45,18 @@ and transcripts, but no audio. Nothing uploads automatically.
 
 ## How the best model is chosen
 
-The fewest wrong words among the models that answer within one second. With equal mistakes,
-the shorter wait wins. When another model is only one word behind, the page says it is too
-close to call: record another passage. When no model answers within a second, the fewest
-wrong words decide. At least two models need a score and a time.
+- **Balanced:** wrong words and wait together. One second of waiting counts as much as 2 wrong
+  words in 100. When another model is at most one wrong word behind, the page says it is too
+  close to call: record another passage.
+- **Fewest mistakes:** the fewest wrong words. With equal mistakes, the shorter wait wins.
+- **Fastest:** the shortest wait among the models with at most 1 wrong word in 10. The page
+  names a faster model that was left out for its mistakes.
+- **Light on phone:** the least memory among those same models. Models without a memory
+  measurement come after the others, smallest file first.
+
+When every model has more than 1 wrong word in 10, **Fastest** and **Light on phone** suggest
+the balanced one and the page says so. At least two models need a score and a time. Otherwise
+the page shows bars for wrong words and wait.
 
 - **Wrong** counts substituted, missing and added words over all recordings, from the first
   measured transcript of each recording.
