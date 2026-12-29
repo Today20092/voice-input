@@ -12,7 +12,8 @@ import java.util.UUID
 data class BenchmarkClip(
     val id: String, val originalSha256: String, val canonicalSha256: String,
     val sampleCount: Int, val reference: String?, val referenceSha256: String,
-    val language: String = "en", val conversion: String = "16 kHz mono float32 LE", val referenceVerified: Boolean = true
+    val language: String = "en", val conversion: String = "16 kHz mono float32 LE", val referenceVerified: Boolean = true,
+    val createdAtMs: Long? = null
 ) {
     val durationSeconds: Double get() = sampleCount / 16000.0
 }

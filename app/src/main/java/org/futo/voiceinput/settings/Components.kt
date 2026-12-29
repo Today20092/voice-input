@@ -191,6 +191,7 @@ fun MoreDetails(title: String, content: @Composable ColumnScope.() -> Unit) {
             onClick = { expanded = !expanded },
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             contentPadding = PaddingValues(vertical = 8.dp),
+            shape = InnerShape,
             modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
         ) {
             Text(title, Modifier.weight(1f))
@@ -243,6 +244,17 @@ fun TextAction(
 fun PageActions(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+}
+
+/** Where the person is in a task of a few steps. */
+@Composable
+fun StepBar(step: Int, steps: Int) {
+    Row(Modifier.semantics { contentDescription = "Step $step of $steps" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(steps) { index ->
+            Box(Modifier.size(44.dp, 5.dp).background(
+                if (index < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape))
+        }
+    }
 }
 
 /** A page with one message and one main action, such as a setup step. It sits in the middle when it fits. */

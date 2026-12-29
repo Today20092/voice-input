@@ -25,7 +25,7 @@ class BenchmarkStore(val root: File) {
 
     fun load(id: String): BenchmarkReport = json.decodeFromString(File(directory(id), "report.json").readText())
 
-    fun reports(): List<BenchmarkReport> = root.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull {
+    fun reports(): List<BenchmarkReport> = root.listFiles().orEmpty().filter { it.isDirectory && it.name != RECORDINGS_ID }.mapNotNull {
         runCatching { load(it.name) }.getOrNull()
     }.sortedByDescending { it.createdAtMs }
 
@@ -57,6 +57,8 @@ class BenchmarkStore(val root: File) {
         return File(directory(runId), "$clipId.f32")
     }
 
+    fun originalFile(runId: String, clipId: String) = File(audioFile(runId, clipId).parentFile, "$clipId.original")
+
     fun readAudio(runId: String, clip: BenchmarkClip): FloatArray {
         val file = audioFile(runId, clip.id)
         require(file.length() == clip.sampleCount * 4L && clip.sampleCount in 1..16000 * BENCHMARK_MAX_SECONDS)
@@ -64,6 +66,53 @@ class BenchmarkStore(val root: File) {
         check(hash(bytes) == clip.canonicalSha256) { "Canonical audio changed; import it again" }
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         return FloatArray(clip.sampleCount) { buffer.float }
+    }
+
+    /**
+     * Recordings kept for any later comparison, newest first. They live outside the comparisons, so deleting results
+     * never deletes a recording. A damaged list is an error: treating it as empty would overwrite it.
+     */
+    fun recordings(): List<BenchmarkClip> =
+        if (File(directory(RECORDINGS_ID), "report.json").exists()) load(RECORDINGS_ID).clips else emptyList()
+
+    fun saveRecordings(clips: List<BenchmarkClip>) = save(BenchmarkReport(runId = RECORDINGS_ID, status = "recordings",
+        clips = clips, selectedModelIds = emptyList(), installedBefore = emptyList()))
+
+    fun deleteRecording(id: String) {
+        saveRecordings(recordings().filterNot { it.id == id })
+        for (file in listOf(audioFile(RECORDINGS_ID, id), originalFile(RECORDINGS_ID, id)))
+            check(!file.exists() || file.delete()) { "Cannot delete the recording" }
+    }
+
+    /** Audio for a comparison: its own copy if it has one, or the kept recording with the same sound. */
+    fun inputAudio(runId: String, clip: BenchmarkClip): FloatArray {
+        if (audioFile(runId, clip.id).exists()) return readAudio(runId, clip)
+        val kept = recordings().firstOrNull { it.canonicalSha256 == clip.canonicalSha256 }
+        return readAudio(RECORDINGS_ID, checkNotNull(kept) { "This recording was deleted" })
+    }
+
+    /**
+     * Older versions stored each recording inside its comparison. This moves them to the kept recordings and drops
+     * unfinished drafts, which held nothing else. Audio from the USB runner has other names and stays where it is.
+     */
+    fun adoptRecordings() {
+        for (report in reports()) {
+            val kept = recordings()
+            val own = report.clips.filter { it.id.startsWith("clip-") && audioFile(report.runId, it.id).exists() &&
+                runCatching { readAudio(report.runId, it) }.isSuccess }
+            val added = own.filter { clip -> kept.none { it.canonicalSha256 == clip.canonicalSha256 } }
+                .distinctBy { it.canonicalSha256 }
+            for (clip in added) {
+                for (file in listOf(audioFile(report.runId, clip.id), originalFile(report.runId, clip.id)))
+                    if (file.exists()) atomic(File(directory(RECORDINGS_ID), file.name), file.readBytes())
+            }
+            if (added.isNotEmpty()) saveRecordings((kept + added.map { it.copy(createdAtMs = it.createdAtMs ?: report.createdAtMs) })
+                .sortedByDescending { it.createdAtMs })
+            // Only after the list is saved, so an interruption cannot lose a recording.
+            own.forEach { audioFile(report.runId, it.id).delete(); originalFile(report.runId, it.id).delete() }
+            val draft = report.status == "prepared" && report.cases.isEmpty() && report.liveReadings.isEmpty()
+            if (draft && report.isolation == "model-unloaded" && report.clips.all { it in own }) delete(report.runId)
+        }
     }
 
     fun delete(id: String) { check(directory(id).deleteRecursively()) { "Cannot delete benchmark" } }
@@ -144,6 +193,7 @@ class BenchmarkStore(val root: File) {
     }
 
     companion object {
+        const val RECORDINGS_ID = "00000000-0000-0000-0000-000000000000"
         private val writeLock = Any()
         fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         fun hashFile(file: File): String = file.inputStream().use { input ->

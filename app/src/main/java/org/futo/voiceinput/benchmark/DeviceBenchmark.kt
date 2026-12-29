@@ -92,7 +92,7 @@ class DeviceBenchmark(private val context: Context, val store: BenchmarkStore = 
                         }
                         try {
                             BenchmarkRunner(environment = ::environment, warmRepetitions = report.warmRepetitions).runCase(result, clips,
-                                { store.readAudio(report.runId, it) },
+                                { store.inputAudio(report.runId, it) },
                                 { model.recognizer(context, language) }, { store.save(report) })
                         } finally { sampler.cancelAndJoin() }
                     }

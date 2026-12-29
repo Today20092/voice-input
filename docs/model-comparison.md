@@ -6,70 +6,77 @@ We recommend comparing models on your own phone before choosing a daily model.
 The best balance of speed, recognition quality and RAM use depends on your
 hardware, language and speech. This feature is available in stable 1.4.7.
 
-## Compare a few passages
+## Compare models with your voice
 
-1. Open **Advanced → Model comparison** and choose the recording language.
-2. Choose a passage or enter your own. Tap **Record**, read it, then **Stop recording**.
-   You can also **Import audio**. The passage box expands to fit the full text.
-3. Listen back and edit **Words spoken** to match the actual recording, including
-   fillers. Leave the reference blank if you only want transcripts and timings.
-4. Choose another passage and tap **Record another**. Repeat for two or three
-   passages typical of your dictation. Up to eight recordings can be included,
-   each with its own reference. Imports can be added in the same way.
-5. Select the models directly. **Select none**, **Select all** and **Installed only**
-   help manage the list. Tap **Compare selected models**, review the recording
-   count and download/storage totals, and confirm. Every selected model receives
-   all recordings. Keep the screen open; large models can take several minutes.
-6. Review the charts and transcripts. Sort details by speed, size, errors or RAM.
-   **Use as daily model** explicitly applies a choice; running a comparison alone
-   keeps your daily model unchanged.
-7. Use **Compare these recordings again** to reuse the audio with another selection.
-   Earlier results stay saved, and the reused audio has its own copy. Results can
-   be reopened or exported as JSON and Markdown.
+1. **Talk.** Open **Advanced → Model comparison**, read the passage out loud and tap
+   **Record**, then **Stop**. **Other ways to record** has more passages, speaking freely,
+   the recording language and using an audio file.
+2. **Pick models.** Models on this phone are already ticked. **Download more** lists the
+   rest with their download size. Tap **Compare**. Every model hears the same recordings.
+3. **Results.** Each model's result appears as soon as it is done. Then tap what matters
+   most: **Balanced**, **Fewest mistakes**, **Fastest** or **Light on phone**. The page
+   suggests a model and says what you give up. **Use this model** switches to it; comparing
+   alone changes nothing.
 
-Recordings remain available after comparison. The duration beside **Recording 1**
-is audio length, not model processing time. Check normal microphone dictation
-after choosing a model; a fixed-audio comparison does not measure live update
-cadence, keyboard behavior, battery use or sustained heat.
+The four lines show mistakes, wait, memory and space. Every dot is a model, the big dot is
+the one named above, and further right is better. Tap a dot or a name to see that model.
 
-Audio and results stay in private comparison storage. Exported reports include
-references and transcripts, but no audio. Nothing uploads automatically.
+**Read its mistakes** opens its text. Crossed out is what you said, bold is what it heard.
 
-## Results overview
+<img src="screenshots/comparison/results.png" alt="Results: what matters most, the suggested model, and four lines that place it among the others" width="280">
+<img src="screenshots/comparison/mistakes.png" alt="One model's text with a wrong word marked next to the word that was said" width="280">
 
-The results overview provides horizontal bar charts for speed, word error rate
-and sampled app RAM. Each bar starts at zero and includes its exact value.
-Switch speed between the sum of already-loaded median decode times for all clips
-and load/setup plus the first decode of recording 1. The latter uses the same
-first recording for every model. Downloads, conversion and report writing are
-excluded from both measurements.
+These pictures show invented values, not measured model rankings.
 
-Accuracy combines one representative transcript per recording, weighted by the
-number of reference words. Lower word error rate is better; it is not a capped
-accuracy percentage. All recordings need verified references and word scores.
-The representative is the first measured observation for that recording, as in
-the per-recording results. Missing scores are not treated as zero errors.
+## Record once, use it again
+
+Every recording stays in **Your recordings**. Tick up to eight for a comparison, and tick them
+again when you add a model later. The pencil corrects the words you said or deletes the
+recording. Deleting results keeps the recordings, and deleting a recording keeps past results.
+
+Type the words exactly as spoken, fillers included. Without words, models can still be
+compared by time and text, but mistakes are not counted.
+
+Recordings made in earlier versions move to **Your recordings** the first time the page opens.
+An unfinished comparison from an earlier version is removed once its recordings have moved.
+
+Audio and results stay in private storage on the phone. Exported reports contain the words
+and transcripts, but no audio. Nothing uploads automatically.
+
+## How the best model is chosen
+
+- **Balanced:** wrong words and wait together. One second of waiting counts as much as 2 wrong
+  words in 100. When another model is at most one wrong word behind, the page says it is too
+  close to call: record another passage.
+- **Fewest mistakes:** the fewest wrong words. With equal mistakes, the shorter wait wins.
+- **Fastest:** the shortest wait among the models with at most 1 wrong word in 10. The page
+  names a faster model that was left out for its mistakes.
+- **Light on phone:** the least memory among those same models. Models without a memory
+  measurement come after the others, smallest file first.
+
+When every model has more than 1 wrong word in 10, **Fastest** and **Light on phone** suggest
+the balanced one and the page says so. At least two models need a score and a time. Otherwise
+the page shows bars for wrong words and wait.
+
+- **Wrong** counts substituted, missing and added words over all recordings, from the first
+  measured transcript of each recording.
+- **Wait** is the median of the timed passes, averaged over the recordings, with the model
+  already loaded. Whistle loads for every recording, so its wait includes loading.
+
+Neither says how a model behaves in the keyboard: live update speed, battery use and heat are
+not measured.
+
+## More details
+
+**More details** under the results has charts for speed, word error rate, sampled app RAM and
+file size, the exports, removal of downloaded models and deletion of the results. Speed is
+the sum of the already-loaded medians for all recordings, or load and setup plus the first
+decode of recording 1. **More details** on a model lists its loading time, every timed pass
+and transcripts that differ between passes.
 
 RAM is sampled peak app-process PSS, including app overhead, rather than model
-allocation size. Whistle's worker is not sampled and reloads every pass, so it
-has no comparable RAM or already-loaded bar. Its load-plus-first-run measurement
-and scored transcripts remain available. Failed/incomplete runs are not ranked;
-already-loaded comparison requires every clip's configured timed repetitions.
-
-Model details can be sorted by speed, model-file size, word errors, RAM or run
-order. Missing measurements sort last. Timing and resource values use aligned
-label/value tables; shared reference text appears once under Recordings and
-references. Detailed repeated passes retain timings and differing transcripts
-without repeating identical transcripts and summary values. Raw exports retain
-every observation.
-
-<img src="screenshots/v1.4.7/comparison-speed.png" alt="Speed chart and sortable model details with synthetic example values" width="360">
-
-Android emulator UI fixture. Values are illustrative, not measured model rankings.
-
-Beta 8 verification passed app/test assembly, lint and all 21 comparison UI/flow
-tests in the emulator, including charts, sorting, worker exclusions, reusable
-recordings and 320 dp / 200% text layouts. Screenshots were inspected.
+allocation size. Whistle's worker is not sampled, so it has no RAM or already-loaded bar.
+Failed or incomplete models are not ranked. Missing scores are not treated as zero errors.
 
 ## Measurement details
 
@@ -85,9 +92,9 @@ Recording and comparison keep the screen awake. Rotating during a model download
 Developer APKs install alongside the regular app with separate models, settings
 and recordings. The regular release's downloads are not shared with them.
 
-Input is limited to 180 seconds and 64 MiB per clip. The import path supports AAC in M4A containers and 16-bit little-endian PCM WAV, mono or stereo at 8 to 48 kHz. It rejects unsupported codecs, changing formats, corrupt/empty samples, oversized files and overlong recordings. Stereo is averaged before conversion. A 32-tap windowed-sinc low-pass filter with 1024 fractional phases produces 16 kHz mono float32 little-endian samples. Conversion, defensive input copying, scoring and report writes are excluded from measured decode time. Originals and canonical inputs remain in private benchmark storage.
+Input is limited to 180 seconds and 64 MiB per clip. The import path supports AAC in M4A containers and 16-bit little-endian PCM WAV, mono or stereo at 8 to 48 kHz. It rejects unsupported codecs, changing formats, corrupt/empty samples, oversized files and overlong recordings. Stereo is averaged before conversion. A 32-tap windowed-sinc low-pass filter with 1024 fractional phases produces 16 kHz mono float32 little-endian samples. Conversion, defensive input copying, scoring and report writes are excluded from measured decode time. Originals and canonical inputs remain in private benchmark storage, in one folder for all kept recordings. A comparison finds its input there by the hash of the canonical audio; the USB runner keeps its own copies inside the run.
 
-The comparison defaults to English. Choose a recording language before adding clips; every clip in a comparison uses that language. Explicit-language models receive it without changing ordinary dictation settings. Single-language models and unsupported explicit-language configurations are skipped with a reason. Orukeet, Parakeet TDT and Redux retain their automatic language detection, disclosed in each case identity. Orukeet, Parakeet TDT, Cohere, Redux and Whisper return final text; streaming models are run through the same final-result interface. ASR4ALL includes inseparable built-in processing, disclosed in reports. Configurable S1/Harper cleanup and personal vocabulary are excluded.
+The comparison starts with the language used last, or English. A recording keeps the language it was made in, and a comparison uses recordings of one language. Explicit-language models receive it without changing ordinary dictation settings. Single-language models and unsupported explicit-language configurations are skipped with a reason. Orukeet, Parakeet TDT and Redux retain their automatic language detection, disclosed in each case identity. Orukeet, Parakeet TDT, Cohere, Redux and Whisper return final text; streaming models are run through the same final-result interface. ASR4ALL includes inseparable built-in processing, disclosed in reports. Configurable S1/Harper cleanup and personal vocabulary are excluded.
 
 Each independent recognizer measures construction/loading, one first decode on the first clip, one untimed warm-up per clip and five measured warm decodes per clip. The recognizer is released before another model loads. Release time measures the API call, not proof that Android reclaimed its memory. Warm results preserve all transcripts and timings, including variations. Reports include minimum, median and maximum, startup-inclusive loading plus first decode, and real-time factor, defined as decode seconds divided by recording seconds. Model-unloaded app runs and fresh-process ADB runs may both have warm filesystem caches.
 
@@ -97,7 +104,7 @@ Reference text, audio hashes, actual sample counts, conversion settings, model/a
 
 Downloads, cancellation and load failures retain partial results. A model-load failure does not invalidate the installed marker or change the daily model. Completed/failed cases are immutable within a saved run. Start a new comparison to repeat a case. A process interruption marks in-progress results as interrupted on recovery. Missing models produce skipped rows and do not block installed models. Benchmark ownership blocks simultaneous dictation, duplicate fixed-audio runs, model deletion and replacement.
 
-JSON and Markdown reports contain reference text and recognized transcripts, visibly labeled in the screen, report and export filename. Audio is excluded from report exports. Nothing uploads automatically. Benchmark content is separate from audio history and standard diagnostics. Delete a benchmark and its audio independently of model removal. Optional model removal checks new downloads by default, protects the selected daily model and bundled assets, and uses lifecycle deletion safeguards for managed models. Legacy Whisper removal requires first switching the daily model away from Whisper. Shared directories are counted once.
+JSON and Markdown reports contain reference text and recognized transcripts, visibly labeled in the screen, report and export filename. Audio is excluded from report exports. Nothing uploads automatically. Benchmark content is separate from audio history and standard diagnostics. Results, recordings and models are deleted separately. Optional model removal checks new downloads by default, protects the selected daily model and bundled assets, and uses lifecycle deletion safeguards for managed models. Legacy Whisper removal requires first switching the daily model away from Whisper. Shared directories are counted once.
 
 ## USB/ADB runner
 

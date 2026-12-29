@@ -19,6 +19,7 @@ import org.futo.voiceinput.PartialDecodingResult
 import org.futo.voiceinput.RecognizeFailure
 import org.futo.voiceinput.RecognizeMicError
 import org.futo.voiceinput.RecognizeWindow
+import org.futo.voiceinput.benchmark.comparisonPageExamples
 import org.futo.voiceinput.downloader.DownloadConfirmation
 import org.futo.voiceinput.downloader.DownloadPrompt
 import org.futo.voiceinput.downloader.DownloadScreen
@@ -62,7 +63,7 @@ class AllPagesScreenshotsTest {
                 @Composable { SettingsMain(billing = billing, initialDestination = destination.route) }
         }
         val gigabyte = 1_000_000_000L
-        return settings + mapOf<String, @Composable () -> Unit>(
+        return settings + comparisonPageExamples(activity.application) + mapOf<String, @Composable () -> Unit>(
             "setup-keyboard" to { SetupEnableIME() },
             "setup-microphone" to { SetupEnableMic() },
             "setup-incompatible-keyboard" to { SetupBlacklistedKeyboardWarning() },
@@ -106,7 +107,7 @@ class AllPagesScreenshotsTest {
             for ((name, page) in pages) runCatching {
                 // Lists show all their rows when the view is taller than they are.
                 val message = name.endsWith("-paid") || name.endsWith("-error")
-                val tall = !message && (name.startsWith("settings-") || name.startsWith("download-") || name == "keyboard-setup")
+                val tall = !message && (name.startsWith("settings-") || name.startsWith("download-") || name.startsWith("comparison-3") || name == "keyboard-setup")
                 val height = if (tall) metrics.heightPixels * 5 else metrics.heightPixels
                 val view = ComposeView(activity)
                 view.setContent {
