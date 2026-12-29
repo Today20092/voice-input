@@ -119,7 +119,7 @@ the normal standalone APK before creating the prerelease at that exact commit.
 An empty `beta_tag` retains the build-only manual workflow. Normal release
 builds explicitly disable S1 speculation and verify its absence from the APK.
 
-Current verification is recorded in the [1.4.6 release notes](releases/v1.4.6.md) and [successful stable release run](https://github.com/Today20092/voice-input/actions/runs/37829884596). Older test counts belong to their dated release notes.
+Current verification is recorded in the [1.4.11 release notes](releases/v1.4.11.md) and [passing pre-tag CI run](https://github.com/Today20092/voice-input/actions/runs/52583942529). Older test counts belong to their dated release notes.
 
 ## Stable release requirements
 
