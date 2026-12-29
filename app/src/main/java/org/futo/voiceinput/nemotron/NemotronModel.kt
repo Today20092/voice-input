@@ -9,7 +9,6 @@ import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelStore
 import org.futo.voiceinput.settings.NEMOTRON_PROFILE
-import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
 import org.futo.voiceinput.settings.getSettingBlocking
 import java.io.File
 
@@ -68,16 +67,6 @@ private fun Context.selectedNemotronProfile() =
 
 fun Context.selectedNemotronRecognitionModel(): RecognitionModel =
     selectedNemotronProfile().recognitionModel()
-
-internal fun Context.selectedNemotronLanguageCode(): String? =
-    if (selectedNemotronProfile().supportsLanguageSelection) {
-        getSettingBlocking(
-            NEMOTRON_MULTILINGUAL_LANGUAGE.key,
-            NEMOTRON_MULTILINGUAL_LANGUAGE.default
-        ).toNemotronLanguageCode()
-    } else {
-        null
-    }
 
 fun Context.nemotronModelDirectory(
     profile: NemotronProfile = selectedNemotronProfile()

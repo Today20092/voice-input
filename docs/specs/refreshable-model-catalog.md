@@ -105,7 +105,7 @@ data class CatalogSnapshot(
 sealed interface CatalogRefreshResult {
     data class Updated(val snapshot: CatalogSnapshot, val addedCount: Int, val updatedCount: Int) : CatalogRefreshResult
     data class NotModified(val checkedEpochMs: Long) : CatalogRefreshResult
-    data class Failed(val kind: CatalogRefreshFailureKind) : CatalogRefreshResult // NETWORK | HTTP | SIZE_LIMIT | SIGNATURE | SCHEMA | IO
+    data class Failed(val kind: CatalogRefreshFailureKind) : CatalogRefreshResult // NETWORK | HTTP | SIZE_LIMIT | SIGNATURE | SCHEMA | IO | UNAVAILABLE | ROLLBACK
 }
 
 class RecognitionCatalogRepository(
@@ -386,7 +386,7 @@ Parse with `kotlinx.serialization.json.Json { ignoreUnknownKeys = true }` (alrea
 
 ### 6.3 Maintainer and agent publishing workflow
 
-- **Source of truth in Git**: `catalog/v1/models.json` (copied into `app/src/main/assets/model-catalog.json` during app builds or kept in sync by CI check so bundled and published catalogs cannot drift).
+- **Source of truth in Git**: `catalog/v1/models.json` (copied over `app/src/main/assets/model-catalog.json` before an app release). Between releases it can move ahead of the bundled asset, but its `catalogVersion` must never be lower.
 - **Validator script**: `tools/validate_model_catalog.py` (Python standard library, mirroring the Kotlin rules: schema, unique IDs/paths, SHA-256 format, HTTPS host allowlist, optional `--check-urls` HEAD check verifying HTTP 200 and `Content-Length`).
 - **CI publisher workflow**: `.github/workflows/publish-model-catalog.yml` triggered on pushes touching `catalog/v1/models.json` (or manual dispatch). It runs `validate_model_catalog.py`, signs `models.json` with a GitHub Actions secret (`MODEL_CATALOG_SIGNING_KEY_PEM`), and updates the `model-catalog-v1` release assets **without running an Android/Gradle build** — making catalog updates fast and cheap even under the low-memory workflow.
 - **Optional import helper**: `tools/import_catalog_model.py` reads `handy-computer/models` `catalog.json` or `TelegramMessenger/TinyASR` model listings, extracts pinned Hugging Face commit revisions, exact file sizes, and SHA-256 hashes, and drafts a `catalog/v1/models.json` entry with Android-appropriate quants (e.g., Q4_K_M / Q8_0) and human-readable descriptions. An agent or maintainer reviews the diff and pushes; CI validates, signs, and publishes.
@@ -418,7 +418,7 @@ Parse with `kotlinx.serialization.json.Json { ignoreUnknownKeys = true }` (alrea
   - Model Options shows refresh status, incompatible-model banner, and reset button that preserves installed models.
   - Bundled `asr4all-m` remains non-deletable and selectable regardless of remote catalog state.
 - **CI and packaging checks**:
-  - `tools/validate_model_catalog.py` passes in CI and asserts `catalog/v1/models.json` matches `app/src/main/assets/model-catalog.json`.
+  - `tools/validate_model_catalog.py` passes in CI for `catalog/v1/models.json` and `app/src/main/assets/model-catalog.json` separately. The files do not have to be identical: the release workflow and a JVM unit test only require the published `catalogVersion` to be equal to or higher than the bundled one, so models can be published between APK releases.
   - `tools/verify_native_packaging.py` stays synchronized with any native library rename (Section 8).
   - Follow the [low-memory workflow](../development.md#low-memory-workflow) if host RAM is constrained: run Gradle/lint/assembly/packaging verification in GitHub CI, and list physical-device checks (refresh over mobile network, downloading and running a newly published `transcribe.cpp` or `TinyASR` model, cancellation mid-decode, cold/warm timings) as pending until run on hardware.
 

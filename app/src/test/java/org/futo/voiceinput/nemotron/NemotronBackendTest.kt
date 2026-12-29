@@ -4,11 +4,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
 import org.futo.voiceinput.backend.StreamingSpeechBackend
 import org.futo.voiceinput.harper.HarperEnglishGate
+import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.settings.SpeechBackendType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
@@ -68,6 +71,20 @@ class NemotronBackendTest {
 
         assertEquals("Hello.", backend.finishStreaming())
         assertEquals("en-US", backend.detectedLanguage)
+        backend.close()
+    }
+
+    @Test
+    fun modelWithoutALanguageTagPatternKeepsTagLikeText() = runBlocking {
+        val tagged = RecognitionModelCatalog.nemotronMultilingual
+        val untagged = tagged.copy(runtimeConfig = JsonObject(tagged.runtimeConfig - "languageTagRegex"))
+        val backend = SherpaStreamingBackend(model = untagged, decoderFactory = { TaggedNemotronDecoder() })
+
+        backend.load(File("unused"), "auto")
+        backend.startStreaming({}, {})
+
+        assertEquals("Hello. <en-US>", backend.finishStreaming())
+        assertNull(backend.detectedLanguage)
         backend.close()
     }
 
