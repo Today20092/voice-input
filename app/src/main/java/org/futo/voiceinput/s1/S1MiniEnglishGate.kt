@@ -27,8 +27,8 @@ object S1MiniEnglishGate {
             SpeechBackendType.Nemotron -> nemotronProfile != "multilingual" ||
                 nemotronLanguage == "auto" || nemotronLanguage.equals("en", ignoreCase = true)
 
-            // Cohere always supplies its selected language. Do not assume English if absent.
-            SpeechBackendType.Cohere -> false
+            // These supply their selected language. Do not assume English if absent.
+            SpeechBackendType.Cohere, SpeechBackendType.CohereNano, SpeechBackendType.TinyAsr -> false
             SpeechBackendType.Whistle -> false
             SpeechBackendType.ParakeetRedux -> false
 

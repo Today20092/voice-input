@@ -14,6 +14,8 @@ REQUIRED = {
     "libOpenCL.so",
     "libandroidx.graphics.path.so",
     "libc++_shared.so",
+    "libcohere_nano_baseline.so",
+    "libcohere_nano_dotprod.so",
     "libexecutorch.so",
     "libfbjni.so",
     "libggml-base.so",
@@ -37,6 +39,7 @@ REQUIRED = {
     "libphonon_jni.so",
     "libs1mini.so",
     "libsherpa-onnx-jni.so",
+    "libtinyasr_jni.so",
     "libvad_jni.so",
     "libvoiceinput.so",
     "libwhistle_runner.so",
@@ -58,6 +61,9 @@ PROJECT_SYMBOLS = {
     "libs1mini.so",
     "libharper.so",
     "libphonon_jni.so",
+    "libcohere_nano_baseline.so",
+    "libcohere_nano_dotprod.so",
+    "libtinyasr_jni.so",
 }
 
 

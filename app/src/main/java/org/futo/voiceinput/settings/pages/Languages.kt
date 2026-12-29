@@ -17,6 +17,7 @@ import org.futo.voiceinput.LANGUAGE_LIST
 import org.futo.voiceinput.MULTILINGUAL_MODELS
 import org.futo.voiceinput.R
 import org.futo.voiceinput.cohere.CohereLanguage
+import org.futo.voiceinput.cohere.CohereNanoModel
 import org.futo.voiceinput.cohere.toCohereLanguage
 import org.futo.voiceinput.moonshine.toMoonshineModelVariant
 import org.futo.voiceinput.nemotron.NEMOTRON_MULTILINGUAL_LANGUAGES
@@ -25,6 +26,9 @@ import org.futo.voiceinput.nemotron.toNemotronProfile
 import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.recognition.RecognitionModelCatalog
 import org.futo.voiceinput.settings.COHERE_LANGUAGE
+import org.futo.voiceinput.settings.COHERE_NANO_LANGUAGE
+import org.futo.voiceinput.settings.TINYASR_LANGUAGE
+import org.futo.voiceinput.settings.TINYASR_VARIANT
 import org.futo.voiceinput.settings.MOONSHINE_MODEL_VARIANT
 import org.futo.voiceinput.settings.NEMOTRON_PROFILE
 import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
@@ -48,6 +52,8 @@ import org.futo.voiceinput.settings.SpeechBackendType
 import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.useDataStore
 import org.futo.voiceinput.startModelDownloadActivity
+import org.futo.voiceinput.tinyasr.TinyAsrModels
+import org.futo.voiceinput.tinyasr.tinyAsrLanguageName
 
 
 @Composable
@@ -90,6 +96,7 @@ fun LanguagesScreen(
             SpeechBackendType.Nemotron -> useDataStore(NEMOTRON_PROFILE).value.toNemotronProfile().id
             SpeechBackendType.Asr4all -> org.futo.voiceinput.asr4all.Asr4allModels.selected(
                 useDataStore(org.futo.voiceinput.settings.ASR4ALL_VARIANT).value).variantId
+            SpeechBackendType.TinyAsr -> TinyAsrModels.selected(useDataStore(TINYASR_VARIANT).value).model.variantId
             else -> null
         }
         val model = requireNotNull(RecognitionModelCatalog.modelFor(backend.id, variant))
@@ -114,6 +121,23 @@ fun RecognitionModelLanguageOptions(model: RecognitionModel, showGuidance: Boole
             optionNames = CohereLanguage.entries.map { it.displayName },
             setting = COHERE_LANGUAGE,
             normalizeValue = { it.toCohereLanguage().id }
+        )
+    } else if (model.runtimeId == "cohere_nano") {
+        SettingRadio(
+            title = "Recognition language",
+            options = listOf(CohereNanoModel.AUTO_LANGUAGE) + CohereLanguage.entries.map { it.id },
+            optionNames = listOf("Auto-detect") + CohereLanguage.entries.map { it.displayName },
+            setting = COHERE_NANO_LANGUAGE,
+            normalizeValue = { CohereNanoModel.requestedLanguage(it) ?: CohereNanoModel.AUTO_LANGUAGE }
+        )
+    } else if (model.runtimeId == "tinyasr") {
+        val pack = TinyAsrModels.selected(model.variantId)
+        if (pack.languages.size > 1) SettingRadio(
+            title = "Recognition language",
+            options = pack.languages,
+            optionNames = pack.languages.map(::tinyAsrLanguageName),
+            setting = TINYASR_LANGUAGE,
+            normalizeValue = pack::language
         )
     } else if (model.runtimeId == "nemotron" && model.variantId == "multilingual") {
         SettingRadio(

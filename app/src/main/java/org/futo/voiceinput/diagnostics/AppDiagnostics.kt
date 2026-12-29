@@ -220,6 +220,7 @@ object AppDiagnostics {
             SpeechBackendType.Moonshine -> context.getSetting(MOONSHINE_MODEL_VARIANT)
             SpeechBackendType.Nemotron -> context.getSetting(NEMOTRON_PROFILE)
             SpeechBackendType.Asr4all -> context.getSetting(ASR4ALL_VARIANT)
+            SpeechBackendType.TinyAsr -> context.getSetting(TINYASR_VARIANT)
             else -> null
         }
         val model = RecognitionModelCatalog.modelFor(backend.id, variant)

@@ -22,7 +22,11 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
         else managed?.transferBytes ?: storageBytes
 
     /** The recording language assumed when a caller does not choose one. */
-    val defaultLanguage: String get() = org.futo.voiceinput.asr4all.Asr4allModels.fixedLanguage(managed?.variantId) ?: "en"
+    val defaultLanguage: String get() = tinyAsrLanguages?.first()
+        ?: org.futo.voiceinput.asr4all.Asr4allModels.fixedLanguage(managed?.variantId) ?: "en"
+
+    private val tinyAsrLanguages: List<String>? get() = managed?.takeIf { it.runtimeId == "tinyasr" }
+        ?.let { org.futo.voiceinput.tinyasr.TinyAsrModels.selected(it.variantId).languages }
 
     fun installed(context: Context): Boolean = managed?.let {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL).isReady(it)
@@ -42,7 +46,7 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
             "artifacts" to (model?.artifacts?.joinToString { "${it.name}:${it.sha256}" } ?: requireNotNull(whisper).ggml.digest),
             "language" to if (model?.runtimeId in setOf("parakeet", "orukeet", "parakeet_redux", "whistle")) "auto (recording language $language)" else language,
             "decoding" to "runtime default; Whisper beam search 5, no glossary",
-            "runtimeVersions" to "Sherpa-ONNX ${BuildConfig.SHERPA_ONNX_VERSION}; Moonshine ${BuildConfig.MOONSHINE_RUNTIME_VERSION}; ExecuTorch 1.2.0; native runtime revision in app build"
+            "runtimeVersions" to "Sherpa-ONNX ${BuildConfig.SHERPA_ONNX_VERSION}; Moonshine ${BuildConfig.MOONSHINE_RUNTIME_VERSION}; ExecuTorch 1.2.0; transcribe.cpp 0.6.0; TinyASR 0.1.0; native runtime revision in app build"
         ) + if (model?.runtimeId == "whistle") mapOf(
             "timingNotice" to "Every Whistle pass includes worker startup and model loading; the model is not kept loaded between passes.",
             "memoryNotice" to "Sampled memory covers the app process and excludes the Whistle worker."
@@ -67,7 +71,8 @@ data class BenchmarkModel(val id: String, val name: String, val managed: Recogni
         whisper in ENGLISH_MODELS -> language == "en"
         managed?.recognitionLanguages == "English" -> language == "en"
         managed?.recognitionLanguages == "Spanish" -> language == "es"
-        managed?.runtimeId == "cohere" -> org.futo.voiceinput.cohere.CohereLanguage.entries.any { it.id == language }
+        managed?.runtimeId == "tinyasr" -> language in tinyAsrLanguages.orEmpty()
+        managed?.runtimeId in setOf("cohere", "cohere_nano") -> org.futo.voiceinput.cohere.CohereLanguage.entries.any { it.id == language }
         managed?.runtimeId == "whistle" -> language in org.futo.voiceinput.whistle.WhistleModel.languageCodes
         managed?.runtimeId == "nemotron" -> org.futo.voiceinput.nemotron.NEMOTRON_MULTILINGUAL_LANGUAGES.any { it.id == language }
         else -> true

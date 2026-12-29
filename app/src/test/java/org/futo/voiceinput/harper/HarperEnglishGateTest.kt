@@ -14,7 +14,7 @@ class HarperEnglishGateTest {
 
     @Test fun multilingualModelsNeedEvidenceOrAnExplicitDeclaration() {
         for (backend in listOf(SpeechBackendType.Orukeet, SpeechBackendType.Parakeet,
-            SpeechBackendType.ParakeetRedux, SpeechBackendType.Nemotron)) {
+            SpeechBackendType.ParakeetRedux, SpeechBackendType.Nemotron, SpeechBackendType.CohereNano)) {
             assertFalse(accepts(backend))
             assertTrue(accepts(backend, detected = "en"))
             assertTrue(accepts(backend, explicit = true))
@@ -25,6 +25,9 @@ class HarperEnglishGateTest {
     @Test fun selectedAndDetectedLanguagesAreRespected() {
         assertTrue(accepts(SpeechBackendType.Cohere, detected = "en"))
         assertFalse(accepts(SpeechBackendType.Cohere))
+        assertFalse(accepts(SpeechBackendType.CohereNano, forced = "auto"))
+        assertFalse(accepts(SpeechBackendType.TinyAsr, explicit = true))
+        assertTrue(accepts(SpeechBackendType.TinyAsr, detected = "en"))
         assertTrue(accepts(SpeechBackendType.Orukeet, forced = "en-US"))
         assertFalse(accepts(SpeechBackendType.Orukeet, forced = "de", explicit = true))
         assertFalse(accepts(SpeechBackendType.Nemotron, language = "es", explicit = true))

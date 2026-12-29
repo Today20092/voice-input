@@ -20,7 +20,8 @@ internal fun RecognitionModel.selection() = RecognitionModelSelection(
     runtimeId = runtimeId,
     moonshineVariantId = variantId.takeIf { runtimeId == "moonshine" },
     nemotronVariantId = variantId.takeIf { runtimeId == "nemotron" },
-    asr4allVariantId = variantId.takeIf { runtimeId == "asr4all" }
+    asr4allVariantId = variantId.takeIf { runtimeId == "asr4all" },
+    tinyasrVariantId = variantId.takeIf { runtimeId == "tinyasr" }
 )
 
 /** Constructs independent managed runtimes; warm leasing and selection changes belong to callers. */
@@ -40,6 +41,9 @@ internal fun managedRecognitionBackend(
         MOONSHINE_MODEL_VARIANT.key, MOONSHINE_MODEL_VARIANT.default
     )).toMoonshineModelVariant())
     "cohere" -> CohereBackend(languageOverride = languageOverride)
+    "cohere_nano" -> org.futo.voiceinput.cohere.CohereNanoBackend(languageOverride)
+    "tinyasr" -> org.futo.voiceinput.tinyasr.TinyAsrBackend(
+        org.futo.voiceinput.tinyasr.TinyAsrModels.selected(selection.tinyasrVariantId), languageOverride)
     "nemotron" -> SherpaStreamingBackend(
         modelDirectory = { selectedContext ->
             selection.nemotronVariantId?.let { selectedContext.nemotronModelDirectory(it.toNemotronProfile()) }

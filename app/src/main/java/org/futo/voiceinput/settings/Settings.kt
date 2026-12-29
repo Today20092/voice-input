@@ -131,6 +131,8 @@ enum class SpeechBackendType(val id: String) {
     Whistle("whistle"),
     Nemotron("nemotron"),
     Cohere("cohere"),
+    CohereNano("cohere_nano"),
+    TinyAsr("tinyasr"),
     Moonshine("moonshine"),
     Asr4all("asr4all"),
     WhisperGGML("whisper_ggml")
@@ -149,6 +151,10 @@ val NEMOTRON_PROFILE =
 val NEMOTRON_MULTILINGUAL_LANGUAGE =
     SettingsKey(stringPreferencesKey("nemotron_multilingual_language"), "en")
 val COHERE_LANGUAGE = SettingsKey(stringPreferencesKey("cohere_language"), "en")
+val COHERE_NANO_LANGUAGE = SettingsKey(stringPreferencesKey("cohere_nano_language"), "en")
+val TINYASR_VARIANT =
+    SettingsKey(stringPreferencesKey("tinyasr_variant"), org.futo.voiceinput.tinyasr.TinyAsrModels.DEFAULT_VARIANT)
+val TINYASR_LANGUAGE = SettingsKey(stringPreferencesKey("tinyasr_language"), "en")
 val PARAKEET_KEEP_WARM = SettingsKey(booleanPreferencesKey("parakeet_keep_warm"), true)
 val PARAKEET_KEEP_WARM_TIMEOUT_MS =
     SettingsKey(longPreferencesKey("parakeet_keep_warm_timeout_ms"), 5 * 60 * 1000L)

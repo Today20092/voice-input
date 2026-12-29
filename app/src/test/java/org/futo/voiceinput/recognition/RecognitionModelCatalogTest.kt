@@ -18,7 +18,7 @@ class RecognitionModelCatalogTest {
     fun catalogHasCompleteImmutableManifests() {
         val models = RecognitionModelCatalog.models
 
-        assertEquals(13, RecognitionModelCatalog.cards.size)
+        assertEquals(15, RecognitionModelCatalog.cards.size)
         assertEquals("orukeet-v0.1.0", RecognitionModelCatalog.defaultModel.id)
         assertTrue(models.isNotEmpty())
         models.forEach { model ->
@@ -93,6 +93,17 @@ class RecognitionModelCatalogTest {
         assertTrue(model.artifacts.all { it.url.contains(model.version) })
         assertEquals(2_731_503_072L, model.artifacts.single { it.name == "encoder.int8.onnx.data" }.sizeBytes)
         assertEquals(listOf(model), RecognitionModelCatalog.cards.single { it.id == "cohere" }.models)
+        assertEquals("orukeet", RecognitionModelCatalog.defaultModel.runtimeId)
+    }
+
+    @Test
+    fun cohereNanoIsASeparateOptionalModel() {
+        val model = RecognitionModelCatalog.cohereNano
+        assertEquals("cohere_nano", model.runtimeId)
+        assertEquals(TranscriptionBehavior.FINAL_ONLY, model.transcription)
+        assertEquals(334_728_224L, model.transferBytes)
+        assertTrue(model.artifacts.single().url.contains(model.version))
+        assertEquals(listOf(model), RecognitionModelCatalog.cards.single { it.id == "cohere-nano" }.models)
         assertEquals("orukeet", RecognitionModelCatalog.defaultModel.runtimeId)
     }
 

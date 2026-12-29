@@ -33,11 +33,16 @@ fun HarperOptions() {
     val nemotronLanguage = useDataStore(NEMOTRON_MULTILINGUAL_LANGUAGE).value
     val whisperLanguages = useDataStore(LANGUAGE_TOGGLES).value
     val cohereLanguage = useDataStore(COHERE_LANGUAGE).value
+    val cohereNanoLanguage = useDataStore(org.futo.voiceinput.settings.COHERE_NANO_LANGUAGE).value
+    val tinyasrVariant = useDataStore(org.futo.voiceinput.settings.TINYASR_VARIANT).value
+    val tinyasrLanguage = useDataStore(org.futo.voiceinput.settings.TINYASR_LANGUAGE).value
     val asr4allVariant = useDataStore(org.futo.voiceinput.settings.ASR4ALL_VARIANT).value
     fun establishesEnglish(declared: Boolean) = HarperEnglishGate.isEstablishedEnglish(
         backend, detectedLanguage = null,
         forcedLanguage = when (backend) {
             SpeechBackendType.Cohere -> cohereLanguage
+            SpeechBackendType.CohereNano -> cohereNanoLanguage
+            SpeechBackendType.TinyAsr -> org.futo.voiceinput.tinyasr.TinyAsrModels.selected(tinyasrVariant).language(tinyasrLanguage)
             SpeechBackendType.Asr4all -> org.futo.voiceinput.asr4all.Asr4allModels.fixedLanguage(asr4allVariant)
             else -> null
         },

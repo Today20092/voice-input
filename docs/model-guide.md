@@ -59,6 +59,7 @@ Conversations 1500; see the [model card](https://huggingface.co/futo-org/asr4all
 | A very small multilingual download | Whistle, experimental | Check first-run speed on your phone; it reloads each recording |
 | Live multilingual text | Nemotron 3.5 Multilingual | Orukeet if final-only text is acceptable |
 | Arabic dictation | Cohere Transcribe with Arabic selected | Whisper multilingual |
+| Arabic with a smaller download | Cohere Transcribe 2.0 Nano, experimental | TinyASR Arabic, experimental |
 | A smaller multilingual download to experiment with | Parakeet Redux | Orukeet; Redux still needs Android device validation |
 | Optional English legacy fallback | Whisper English | A live English model or Orukeet; Whisper is not required for normal English dictation |
 | Languages beyond the other models' coverage | Whisper multilingual | Check the language and model results before relying on it |
@@ -85,6 +86,8 @@ These are the options exposed by this app, not every capability of the upstream 
 | **Nemotron English** | English | Live | Choose Low latency, Balanced, or Accuracy profiles to trade update frequency against recognition context. | [NVIDIA](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) · [Sherpa-ONNX packages](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) |
 | **Nemotron 3.5 Multilingual** | 28 languages, with Auto-detect | Live | Multilingual streaming with explicit language selection or automatic detection. | [Sherpa-ONNX export](https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11) |
 | **Cohere Transcribe** | 14 languages, including Arabic and English | After Stop | Another multilingual option, particularly for Arabic. Explicit language selection; a large download and substantial memory use. | [Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026) · [INT8 export](https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01) |
+| **Cohere Transcribe 2.0 Nano, experimental** | The same 14 languages, with Auto-detect | After Stop | About one ninth of the first Cohere download. Auto-detect does not tell the app which language it heard. Android speed and accuracy are unmeasured. | [Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) · [4-bit GGUF](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) |
+| **TinyASR, experimental** | Four downloads: English/Spanish/Italian/Portuguese, Arabic, French/German, English/Russian/Ukrainian | After Stop | Small downloads. Choose one language per recording; there is no detection. Android speed and accuracy are unmeasured. | [TinyASR](https://github.com/dkaraush/tinyasr) · [model files](https://huggingface.co/TelegramMessenger/TinyASR) |
 | **Whisper · legacy** | English and multilingual options | Final after Stop; legacy decode progress may show partials | Preserves FUTO's original Whisper/GGML path as a fallback and comparison option. | [FUTO source and model integration](https://github.com/futo-org/voice-input) |
 | **S1-mini by Superwhisper** | English text | After recognition | Optional transcript cleanup, not speech recognition. Adds processing time to improve the presentation of dictated text. | [Superwhisper GGUF](https://huggingface.co/superwhisper/s1-mini-GGUF) |
 
@@ -117,6 +120,8 @@ unknown means no comparable measurement is available, not zero usage.
 | Parakeet Unified EN | 663.0 | 663.0 | Unknown across devices |
 | Nemotron English, each 80/160/560 ms profile | 463.9 | 661.9 | Unknown across devices; profiles have separate packages |
 | Nemotron 3.5 Multilingual | 682.2 | 682.2 | Unknown across devices |
+| Cohere Transcribe 2.0 Nano | 334.7 | 334.7 | Unmeasured on Android |
+| TinyASR, each language download | 33.2 to 35.3 | 33.2 to 35.3, unpacked to a temporary file while loading | Unmeasured on Android |
 | Whisper English-39 / -74 / -244 | Included / 81.8 / 264.5 | 43.6 / 81.8 / 264.5 | Unknown across devices |
 | Whisper multilingual tiny / base / small | 43.5 / 81.8 / 264.5 | 43.5 / 81.8 / 264.5 | Unknown across devices |
 | S1-mini, optional text cleanup | 484.2 | 484.2 | Separate from recognition; unknown across devices |
@@ -185,6 +190,22 @@ exposed in this app. English cleanup only runs when English is established by
 recognition. The Light rating is advisory: Android speed, RAM, accuracy and
 performance on older phones have not been measured. Each recording includes a
 cold model load; the publisher's desktop timings do not measure this app.
+
+### Cohere Transcribe 2.0 Nano experimental option
+
+Nano returns text after Stop. English is selected at first; pick another of the 14
+languages, or Auto-detect, below the model in **Model Options** or in
+**Languages**. With Auto-detect, S1-mini cleanup is skipped because the app does
+not know whether the text is English. It runs on the phone's processor through
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp).
+
+### TinyASR experimental option
+
+Each TinyASR download covers one group of languages. If it has more than one,
+choose the language below the model in **Model Options** or in **Languages**.
+If you switch to a download without your saved language, the app uses the first
+language of that download. TinyASR publishes more language groups and live
+recognition; this app has four groups and final text only.
 
 ### Phonon 2 experimental option
 

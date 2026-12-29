@@ -27,7 +27,9 @@ object HarperEnglishGate {
             // Orukeet and Parakeet TDT v3 are multilingual and do not expose detection.
             SpeechBackendType.Orukeet, SpeechBackendType.Parakeet,
             SpeechBackendType.ParakeetRedux -> explicitlyEnglish
-            SpeechBackendType.Cohere -> false // Its backend supplies the selected language.
+            SpeechBackendType.CohereNano -> explicitlyEnglish // Auto-detect does not report a language.
+            // These backends supply the selected language.
+            SpeechBackendType.Cohere, SpeechBackendType.TinyAsr -> false
             SpeechBackendType.Whistle -> false // English requires a detected language.
         }
     }

@@ -138,3 +138,68 @@ set_target_properties(parakeet_redux PROPERTIES
 add_dependencies(parakeet_redux redux_native)
 target_link_libraries(voiceinput parakeet_redux)
 add_subdirectory(phonon)
+
+# Cohere Transcribe 2.0 Nano: transcribe.cpp brings its own ggml, so it builds as a
+# separate project per CPU tier. Kotlin picks the tier before loading a library.
+set(TRANSCRIBE_SOURCE "${S1_THIRD_PARTY}/transcribe.cpp")
+set(COHERE_NANO_ARCH_baseline "armv8-a")
+# Without i8mm: ggml then drops its faster tinyBLAS kernels.
+set(COHERE_NANO_ARCH_dotprod "armv8.2-a+dotprod+fp16")
+foreach(tier baseline dotprod)
+    set(TRANSCRIBE_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/transcribe-${tier}")
+    set(TRANSCRIBE_ARCHIVES)
+    foreach(archive transcribe ggml ggml-cpu ggml-base)
+        list(APPEND TRANSCRIBE_ARCHIVES "${TRANSCRIBE_BINARY_DIR}/lib/lib${archive}.a")
+    endforeach()
+    ExternalProject_Add(transcribe_${tier}
+        SOURCE_DIR "${TRANSCRIBE_SOURCE}"
+        BINARY_DIR "${TRANSCRIBE_BINARY_DIR}"
+        CMAKE_ARGS
+            "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}"
+            "-DANDROID_ABI=${ANDROID_ABI}"
+            "-DANDROID_PLATFORM=${ANDROID_PLATFORM}"
+            "-DCMAKE_BUILD_TYPE=Release"
+            "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+            "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${TRANSCRIBE_BINARY_DIR}/lib"
+            "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
+            "-DGGML_NATIVE=OFF"
+            "-DGGML_CPU_ARM_ARCH=${COHERE_NANO_ARCH_${tier}}"
+            "-DTRANSCRIBE_BUILD_TESTS=OFF"
+            "-DTRANSCRIBE_BUILD_EXAMPLES=OFF"
+            "-DTRANSCRIBE_INSTALL=OFF"
+        INSTALL_COMMAND ""
+        BUILD_BYPRODUCTS ${TRANSCRIBE_ARCHIVES})
+    add_library(cohere_nano_${tier} SHARED cohere_nano_jni.cpp)
+    add_dependencies(cohere_nano_${tier} transcribe_${tier})
+    target_include_directories(cohere_nano_${tier} PRIVATE "${TRANSCRIBE_SOURCE}/include")
+    target_link_libraries(cohere_nano_${tier} PRIVATE
+        -Wl,--start-group ${TRANSCRIBE_ARCHIVES} -Wl,--end-group android log dl m)
+    target_link_options(cohere_nano_${tier} PRIVATE
+        "-Wl,--exclude-libs,ALL" "-Wl,-Bsymbolic" "-Wl,-z,max-page-size=16384")
+endforeach()
+
+# TinyASR: dependency-free Rust library behind its own C API.
+set(TINYASR_CRATE "${S1_THIRD_PARTY}/tinyasr")
+set(TINYASR_TARGET "${CMAKE_CURRENT_BINARY_DIR}/tinyasr-cargo")
+set(TINYASR_ARCHIVE "${TINYASR_TARGET}/aarch64-linux-android/release/libtinyasr.a")
+file(GLOB_RECURSE TINYASR_SOURCES CONFIGURE_DEPENDS "${TINYASR_CRATE}/src/*.rs")
+add_custom_command(
+    OUTPUT "${TINYASR_ARCHIVE}"
+    COMMAND ${CMAKE_COMMAND} -E env
+        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${HARPER_NDK_BIN}/aarch64-linux-android26-clang"
+        "CARGO_TARGET_DIR=${TINYASR_TARGET}"
+        ${HARPER_CARGO} build --locked --release --target aarch64-linux-android
+        --features c-api --manifest-path "${TINYASR_CRATE}/Cargo.toml"
+    # Harper's folder pins the Rust version (rust-toolchain.toml) for both libraries.
+    WORKING_DIRECTORY "${HARPER_CRATE}"
+    DEPENDS ${TINYASR_SOURCES} "${TINYASR_CRATE}/Cargo.toml" "${TINYASR_CRATE}/Cargo.lock"
+        "${HARPER_CRATE}/rust-toolchain.toml"
+    VERBATIM)
+add_custom_target(tinyasr_rust DEPENDS "${TINYASR_ARCHIVE}")
+add_library(tinyasr STATIC IMPORTED)
+set_target_properties(tinyasr PROPERTIES IMPORTED_LOCATION "${TINYASR_ARCHIVE}")
+add_dependencies(tinyasr tinyasr_rust)
+add_library(tinyasr_jni SHARED tinyasr_jni.cpp)
+target_include_directories(tinyasr_jni PRIVATE "${TINYASR_CRATE}/include")
+target_link_libraries(tinyasr_jni PRIVATE tinyasr android log dl m)
+target_link_options(tinyasr_jni PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,-z,max-page-size=16384")
