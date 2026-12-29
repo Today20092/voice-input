@@ -112,7 +112,7 @@ fun SetupBlacklistedKeyboardWarning(
     ), onClick: () -> Unit = { }
 ) {
     MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.incompatible_keyboard)) {
-        BodyText(info.details)
+        MessageText(info.details)
         SecondaryButton(info.dismiss, onClick)
     }
 }

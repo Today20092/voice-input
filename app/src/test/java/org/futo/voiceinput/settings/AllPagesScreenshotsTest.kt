@@ -1,26 +1,18 @@
 package org.futo.voiceinput.settings
 
+import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.view.ViewGroup
+import android.os.Looper
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.futo.voiceinput.InnerRecognize
 import org.futo.voiceinput.MagnitudeState
 import org.futo.voiceinput.PartialDecodingResult
@@ -39,39 +31,32 @@ import org.futo.voiceinput.settings.pages.KeyboardProviderSetup
 import org.futo.voiceinput.settings.pages.UnpaidNotice
 import org.futo.voiceinput.theme.presets.ClassicMaterialLight
 import org.futo.voiceinput.theme.presets.VoiceInputTheme
-import org.junit.After
-import org.junit.Before
-import org.junit.Rule
+import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeNotNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.Duration
 
 /**
- * Takes a picture of every page from top to bottom, in dark, light and large text, for a quick look at all of them.
- * New settings destinations are included by themselves. Pull them with:
- * adb exec-out run-as org.futo.voiceinput.dev tar c -C files pages > pages.tar
+ * Draws every page from top to bottom, in dark, light and large text, for a quick look at all of them without a phone.
+ * New settings destinations are included by themselves. It only runs when PAGE_PICTURES is set:
+ * PAGE_PICTURES=1 ./gradlew :app:testDevDebugUnitTest --tests '*AllPagesScreenshotsTest' --rerun
+ * The pictures go to app/build/pages.
  */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi", application = Application::class)
 class AllPagesScreenshotsTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-    private lateinit var saved: Preferences
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java)
 
-    @Before fun saveSettings() = runBlocking {
-        saved = compose.activity.dataStore.data.first()
-        compose.activity.dataStore.edit {
-            it.remove(SELECTED_MODEL_ID.key)
-            it.remove(SPEECH_BACKEND.key)
-            it[IS_ALREADY_PAID.key] = false
-            it[HAS_SEEN_PAID_NOTICE.key] = false
-        }
-        Unit
-    }
-
-    @After fun restoreSettings() = runBlocking {
-        compose.activity.dataStore.updateData { saved }
-        Unit
-    }
-
-    private fun pages(): Map<String, @Composable () -> Unit> {
-        val billing = BillingManager(compose.activity, compose.activity.lifecycleScope)
+    private fun pages(activity: ComponentActivity): Map<String, @Composable () -> Unit> {
+        val billing = BillingManager(activity, activity.lifecycleScope)
         val settings = SettingsDestination.entries.associate { destination ->
             "settings-${destination.route}" to
                 @Composable { SettingsMain(billing = billing, initialDestination = destination.route) }
@@ -102,43 +87,42 @@ class AllPagesScreenshotsTest {
         )
     }
 
+    /** Lets saved settings arrive from disk, then runs the drawing they cause. */
+    private fun settle() = repeat(4) {
+        Thread.sleep(25)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150))
+    }
+
     @Test fun captureEveryPage() {
-        val pages = pages()
-        val root = File(compose.activity.filesDir, "pages").apply { deleteRecursively() }
-        var page by mutableStateOf(pages.keys.first())
-        var fontScale by mutableStateOf(1f)
-        val metrics = compose.activity.resources.displayMetrics
-        val view = ComposeView(compose.activity)
-        compose.runOnUiThread {
-            compose.activity.setContentView(FrameLayout(compose.activity).apply { addView(view) })
-            view.setContent {
-                CompositionLocalProvider(LocalDensity provides Density(metrics.density, fontScale)) {
-                    key(page, fontScale) { AppPage { Column { pages.getValue(page)() } } }
-                }
-            }
-        }
+        assumeNotNull(System.getenv("PAGE_PICTURES"))
+        val activity = activity.setup().get()
+        val pages = pages(activity)
+        val root = File("build/pages").apply { deleteRecursively() }
+        val metrics = activity.resources.displayMetrics
+        val failures = mutableListOf<String>()
         for ((folder, theme, scale) in listOf(
             Triple("dark", VoiceInputTheme, 1f), Triple("light", ClassicMaterialLight, 1f), Triple("large-text", VoiceInputTheme, 2f))) {
-            runBlocking { compose.activity.setSetting(THEME_KEY, theme.key) }
-            for (name in pages.keys) {
+            activity.setSettingBlocking(THEME_KEY.key, theme.key)
+            for ((name, page) in pages) runCatching {
                 // Lists show all their rows when the view is taller than they are.
                 val message = name.endsWith("-paid") || name.endsWith("-error")
                 val tall = !message && (name.startsWith("settings-") || name.startsWith("download-") || name == "keyboard-setup")
-                val height = if (tall) metrics.heightPixels * 3 else metrics.heightPixels
-                compose.runOnUiThread {
-                    fontScale = scale
-                    page = name
-                    view.layoutParams = view.layoutParams.apply { this.height = height; width = ViewGroup.LayoutParams.MATCH_PARENT }
+                val height = if (tall) metrics.heightPixels * 5 else metrics.heightPixels
+                val view = ComposeView(activity)
+                view.setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(metrics.density, scale)) { AppPage { Column { page() } } }
                 }
-                compose.waitForIdle()
-                Thread.sleep(150) // Saved settings arrive from disk outside the Compose clock.
-                compose.waitForIdle()
-                val bitmap = Bitmap.createBitmap(view.width, height, Bitmap.Config.ARGB_8888)
-                compose.runOnUiThread { view.draw(Canvas(bitmap)) }
+                activity.setContentView(FrameLayout(activity).apply {
+                    addView(view, FrameLayout.LayoutParams(metrics.widthPixels, height))
+                })
+                settle()
+                val bitmap = Bitmap.createBitmap(metrics.widthPixels, height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
                 val file = File(root, "$folder/$name.png").apply { parentFile!!.mkdirs() }
                 file.outputStream().use { check(cropEmptyEnd(bitmap).compress(Bitmap.CompressFormat.PNG, 100, it)) }
-            }
+            }.onFailure { failures += "$folder/$name: ${it.stackTraceToString().take(900)}" }
         }
+        assertEquals("", failures.joinToString("\n"))
     }
 
     private fun cropEmptyEnd(bitmap: Bitmap): Bitmap {

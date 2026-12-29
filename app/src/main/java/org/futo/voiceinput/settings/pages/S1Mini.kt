@@ -162,16 +162,15 @@ fun S1MiniRuntimeOptions() {
     val lifecycleOwner = LocalLifecycleOwner.current
     val installed = S1MiniModel.isInstalled(context)
     val benchmarking = remember { mutableStateOf(false) }
-    SettingsSeparator("S1-mini performance")
     SettingRadio(
-        "Keep model weights warm",
+        "Keep S1-mini ready after use",
         S1MiniWarmDuration.entries.map { it.id },
         S1MiniWarmDuration.entries.map { it.label },
         S1_MINI_WARM_DURATION,
         onChanged = { lifecycleOwner.lifecycleScope.launch { S1MiniClient.unload(context) } }
     )
     SettingRadio(
-        "Inference runtime",
+        "Run S1-mini on",
         S1MiniRuntime.entries.map { it.id },
         S1MiniRuntime.entries.map { it.label },
         S1_MINI_RUNTIME,
@@ -289,7 +288,8 @@ private fun DiagnosticOptions() {
                 Toast.makeText(context, if (copied) "Report copied" else "No report yet", Toast.LENGTH_SHORT).show()
             }
         }) { }
-        Tip("Use Export bug report above to share standard app and S1-mini diagnostics together.")
+        BodyText("Use Export bug report above to share standard app and S1-mini diagnostics together.",
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         SettingItem(
             title = "Export diagnostics WITH TRANSCRIPTS",
             subtitle = buildString {

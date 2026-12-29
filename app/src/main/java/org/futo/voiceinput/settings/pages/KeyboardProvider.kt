@@ -1,10 +1,10 @@
 package org.futo.voiceinput.settings.pages
 
-import androidx.compose.material3.RadioButton
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,8 +24,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import org.futo.voiceinput.R
 import org.futo.voiceinput.settings.BodyText
+import org.futo.voiceinput.settings.CardHeading
 import org.futo.voiceinput.settings.ContentCard
 import org.futo.voiceinput.settings.KeyboardProviderSession
+import org.futo.voiceinput.settings.MoreDetails
 import org.futo.voiceinput.settings.PageText
 import org.futo.voiceinput.settings.PrimaryButton
 import org.futo.voiceinput.settings.ProviderMemory
@@ -137,6 +139,14 @@ internal fun KeyboardProviderSetup(keyboards: List<String>, defaultKeyboard: Str
         SecondaryButton(stringResource(R.string.keyboard_provider_settings), { launch(ProviderMode.Settings) },
             enabled = session.pending == null)
     }
-    PageText(stringResource(R.string.keyboard_provider_manual))
-    PageText(stringResource(R.string.keyboard_provider_app, context.packageName))
+    ContentCard {
+        CardHeading(stringResource(R.string.keyboard_provider_manual))
+        BodyText(stringResource(R.string.keyboard_provider_step_1))
+        BodyText(stringResource(R.string.keyboard_provider_step_2))
+        BodyText(stringResource(R.string.keyboard_provider_step_3))
+        MoreDetails(stringResource(R.string.keyboard_provider_trouble)) {
+            BodyText(stringResource(R.string.keyboard_provider_trouble_body))
+            BodyText(stringResource(R.string.keyboard_provider_app, context.packageName))
+        }
+    }
 }

@@ -37,7 +37,6 @@ import org.futo.voiceinput.settings.NavigationItem
 import org.futo.voiceinput.settings.useDataStore
 import java.io.IOException
 import org.futo.voiceinput.settings.AppPage
-import org.futo.voiceinput.settings.BodyText
 import org.futo.voiceinput.settings.MoreDetails
 import org.futo.voiceinput.settings.PrimaryButton
 import org.futo.voiceinput.settings.SecondaryButton
@@ -78,7 +77,7 @@ fun ConditionalModelUpdate() {
 fun MigrateModelScreen(files: List<ModelInfo>, proceed: () -> Unit, cancel: () -> Unit) {
     MessagePage(painterResource(R.drawable.ph_refresh), stringResource(R.string.model_update)) {
         MessageText(stringResource(R.string.model_update_notice))
-        BodyText(stringResource(R.string.model_update_question))
+        MessageText(stringResource(R.string.model_update_question))
         PrimaryButton(stringResource(R.string.update_now), proceed, icon = painterResource(R.drawable.ph_download))
         SecondaryButton(stringResource(R.string.update_later), cancel)
         MoreDetails(stringResource(R.string.download_files, files.size)) {
@@ -101,7 +100,7 @@ fun MigrateModelCompleted(onFinish: () -> Unit) {
 fun MigrateModelNoInternet(onCancel: () -> Unit, onSettings: () -> Unit) {
     MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.model_update_network_error_title)) {
         MessageText(stringResource(R.string.model_update_network_error_1))
-        BodyText(stringResource(R.string.model_update_network_error_2))
+        MessageText(stringResource(R.string.model_update_network_error_2))
         PrimaryButton(stringResource(R.string.check_permissions), onSettings)
         SecondaryButton(stringResource(R.string.update_later), onCancel)
     }

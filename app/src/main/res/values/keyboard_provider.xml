@@ -17,5 +17,10 @@
     <string name="keyboard_provider_remembered">The keyboard remembers this app as its provider. This check cannot tell whether external voice input is enabled.</string>
     <string name="keyboard_provider_other">The keyboard remembers a different provider.</string>
     <string name="keyboard_provider_unchecked">Provider status could not be verified. Check keyboard settings manually.</string>
-    <string name="keyboard_provider_manual">Manual setup: Open FUTO Keyboard from its app icon or keyboard settings key. In Voice Input, enable external or system voice input and choose this Voice Input app. Labels vary by keyboard version. If a provider picker is unavailable, enable external input, tap the keyboard microphone, and choose this app in the Android app chooser. If another app opens automatically, clear its defaults in Android Settings first.\n\nReturn here to refresh status, then test the keyboard microphone in a text field. Dictation should open this app and return text; cancelling should return to typing.</string>
+    <string name="keyboard_provider_manual">Set it up by hand</string>
+    <string name="keyboard_provider_step_1">1. Open FUTO Keyboard from its app icon, then open Voice Input.</string>
+    <string name="keyboard_provider_step_2">2. Turn on external or system voice input and choose this app. The names differ between keyboard versions.</string>
+    <string name="keyboard_provider_step_3">3. Tap the microphone on the keyboard in a text field. This app should open and return your text.</string>
+    <string name="keyboard_provider_trouble">It does not work</string>
+    <string name="keyboard_provider_trouble_body">If the keyboard has no list of apps, turn on external input, tap the keyboard microphone and choose this app when Android asks. If another app opens by itself, clear its defaults in Android settings first.</string>
 </resources>

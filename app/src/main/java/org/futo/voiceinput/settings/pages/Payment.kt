@@ -1,7 +1,5 @@
 package org.futo.voiceinput.settings.pages
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,9 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +40,7 @@ import org.futo.voiceinput.R
 import org.futo.voiceinput.payments.BillingManager
 import org.futo.voiceinput.settings.BodyText
 import org.futo.voiceinput.settings.CardHeading
+import org.futo.voiceinput.settings.CardSurface
 import org.futo.voiceinput.settings.ContentCard
 import org.futo.voiceinput.settings.FORCE_SHOW_NOTICE
 import org.futo.voiceinput.settings.HAS_SEEN_PAID_NOTICE
@@ -55,7 +56,6 @@ import org.futo.voiceinput.settings.RowIcon
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SecondaryButton
-import org.futo.voiceinput.settings.SettingsCard
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.setSetting
 import org.futo.voiceinput.settings.useDataStore
@@ -216,11 +216,11 @@ fun PaymentFailedScreen(onExit: () -> Unit = { }) {
     val coroutineScope = rememberCoroutineScope()
     MessagePage(painterResource(R.drawable.ph_warning), stringResource(R.string.payment_error)) {
         @Suppress("KotlinConstantConditions")
-        BodyText(stringResource(when (BuildConfig.FLAVOR) {
+        MessageText(stringResource(when (BuildConfig.FLAVOR) {
             "fDroid", "dev", "standalone" -> R.string.payment_failed_body_ex
             else -> R.string.payment_failed_body
         }))
-        SettingsCard { ShareFeedbackOption(title = stringResource(R.string.contact_support)) }
+        CardSurface(Modifier.fillMaxWidth()) { ShareFeedbackOption(title = stringResource(R.string.contact_support)) }
         PrimaryButton(stringResource(R.string.continue_), {
             // It would be rude to immediately annoy the user again about paying, so delay the notice forever
             coroutineScope.launch { pushNoticeReminderTime(context, Float.MAX_VALUE) }

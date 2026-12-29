@@ -267,7 +267,7 @@ fun MessagePage(
 /** Centred text for a [MessagePage]. */
 @Composable
 fun MessageText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+    Text(text, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -300,7 +300,7 @@ fun SettingsCard(content: @Composable () -> Unit) {
 fun Tip(text: String = "This is an example tip", onDismiss: (() -> Unit)? = null, error: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     InnerBox(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .then(if (error) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
         color = if (error) colors.errorContainer else colors.primaryContainer
     ) {
