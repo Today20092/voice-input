@@ -125,7 +125,7 @@
     },
     {
       "id": "cohere-transcribe-arabic-07-2026",
-      "familyGroup": "Cohere",
+      "familyGroup": "Cohere Transcribe",
       "displayName": "Cohere Transcribe Arabic",
       "description": "Turns Arabic or English speech into text after you stop recording. It is made mainly for Arabic, including Arabic mixed with English. Choose one language before recording. It needs about 1.56 GB of storage and substantial memory. This experimental model has not been tested on a phone.",
       "transcription": "final_only",
@@ -149,7 +149,7 @@
     },
     {
       "id": "whisper-large-v3-turbo",
-      "familyGroup": "Whisper (GGUF)",
+      "familyGroup": "Whisper",
       "displayName": "Whisper Large v3 Turbo",
       "description": "Turns speech in 100 languages into text after you stop recording. Choose a language or let the model detect it. It can be slow on a phone's processor. It is separate from the older Whisper models in this app. This experimental model has not been tested on a phone.",
       "transcription": "final_only",
@@ -1750,7 +1750,7 @@
     {
       "id": "cohere-transcribe-arabic-07-2026-q4",
       "cardId": "cohere-transcribe-arabic-07-2026",
-      "familyGroup": "Cohere",
+      "familyGroup": "Cohere Transcribe",
       "engine": "transcribe_cpp",
       "minEngineVersion": "0.2.4",
       "runtimeId": "transcribe_cpp",
@@ -1944,7 +1944,7 @@
     {
       "id": "whisper-large-v3-turbo-q4",
       "cardId": "whisper-large-v3-turbo",
-      "familyGroup": "Whisper (GGUF)",
+      "familyGroup": "Whisper",
       "engine": "transcribe_cpp",
       "minEngineVersion": "0.4.1",
       "runtimeId": "transcribe_cpp",
