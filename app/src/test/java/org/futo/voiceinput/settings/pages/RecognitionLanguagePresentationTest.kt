@@ -22,6 +22,18 @@ class RecognitionLanguagePresentationTest {
             "14 languages, including Arabic and English. Choose the language before dictating. Automatic language detection is not available, and mixed-language speech may be inaccurate.",
             recognitionLanguageGuidance(RecognitionModelCatalog.cohereTranscribe)
         )
+        assertEquals(
+            "14 languages, including Arabic and English. Choose a recognition language or Auto-detect.",
+            recognitionLanguageGuidance(RecognitionModelCatalog.cohereNano)
+        )
+        assertEquals(
+            "French and German. Choose the language before dictating. Automatic language detection is not available, and mixed-language speech may be inaccurate.",
+            recognitionLanguageGuidance(requireNotNull(RecognitionModelCatalog.modelFor("tinyasr", "fr-de")))
+        )
+        assertEquals(
+            "Arabic only. Language selection and automatic language detection are not available.",
+            recognitionLanguageGuidance(requireNotNull(RecognitionModelCatalog.modelFor("tinyasr", "ar")))
+        )
         val tdt = RecognitionModelCatalog.cards.single { it.id == "parakeet" }
         assertEquals("25 European languages", tdt.recognitionLanguages)
         assertTrue(tdt.description.contains("multilingual"))

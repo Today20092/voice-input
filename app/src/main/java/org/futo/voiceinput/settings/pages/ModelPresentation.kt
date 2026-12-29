@@ -65,6 +65,8 @@ private fun modelInformationLinks(model: RecognitionModel): List<ModelInformatio
         "whistle" -> "https://huggingface.co/Cactus-Compute/whistle"
         "parakeet_unified" -> "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms"
         "cohere" -> "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026"
+        "cohere_nano" -> "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+        "tinyasr" -> "https://github.com/dkaraush/tinyasr"
         "asr4all" -> "https://huggingface.co/futo-org/${model.id}"
         else -> return emptyList()
     }
@@ -83,10 +85,11 @@ private fun modelInformationLinks(model: RecognitionModel): List<ModelInformatio
 }
 
 fun recognitionLanguageGuidance(model: RecognitionModel): String = when {
-    model.runtimeId == "cohere" ->
+    model.runtimeId == "cohere" || (model.runtimeId == "tinyasr" &&
+        org.futo.voiceinput.tinyasr.TinyAsrModels.selected(model.variantId).languages.size > 1) ->
         "${model.recognitionLanguages}. Choose the language before dictating. " +
             "Automatic language detection is not available, and mixed-language speech may be inaccurate."
-    model.runtimeId == "nemotron" && model.variantId == "multilingual" ->
+    model.runtimeId == "cohere_nano" || (model.runtimeId == "nemotron" && model.variantId == "multilingual") ->
         "${model.recognitionLanguages}. Choose a recognition language or Auto-detect."
     model.runtimeId in setOf("parakeet", "orukeet", "parakeet_redux", "whistle") ->
         "${model.recognitionLanguages}. The model recognizes the spoken language automatically; " +
@@ -122,6 +125,12 @@ fun presentRecognitionModel(
             "Text cleanup" to "Built-in punctuation, capitalization, and error correction. S1-mini is skipped."
         ) else if (model.runtimeId == "whistle") listOf(
             "Runtime" to "Cactus Needle, ARM64 CPU, two threads; model memory released after each recording",
+            "Release status" to "Experimental; Android speed, memory use and accuracy have not been verified"
+        ) else if (model.runtimeId == "cohere_nano") listOf(
+            "Runtime" to "transcribe.cpp 0.6.0, 4-bit GGUF, ARM64 CPU, four threads",
+            "Release status" to "Experimental; Android speed, memory use and accuracy have not been verified"
+        ) else if (model.runtimeId == "tinyasr") listOf(
+            "Runtime" to "TinyASR 0.1.0, ARM64 CPU, two threads",
             "Release status" to "Experimental; Android speed, memory use and accuracy have not been verified"
         ) else if (model.runtimeId == "phonon") listOf(
             "Runtime" to "phonon-2-c, ARM64 CPU, four threads; dot-product acceleration when supported",

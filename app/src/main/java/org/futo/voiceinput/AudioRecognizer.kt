@@ -61,6 +61,7 @@ import org.futo.voiceinput.settings.PARAKEET_USE_VAD
 import org.futo.voiceinput.settings.PERSONAL_DICTIONARY
 import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.SpeechBackendType
+import org.futo.voiceinput.settings.TINYASR_VARIANT
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.parakeet.ParakeetEngineLease
 import org.futo.voiceinput.parakeet.parakeetUnifiedRecognitionModel
@@ -512,7 +513,8 @@ abstract class RecordingSession {
                 runtimeId = context.getSetting(SPEECH_BACKEND),
                 moonshineVariantId = context.getSetting(MOONSHINE_MODEL_VARIANT),
                 nemotronVariantId = context.getSetting(NEMOTRON_PROFILE),
-                asr4allVariantId = context.getSetting(ASR4ALL_VARIANT)
+                asr4allVariantId = context.getSetting(ASR4ALL_VARIANT),
+                tinyasrVariantId = context.getSetting(TINYASR_VARIANT)
             )
             runCatching {
                 report?.event(DiagnosticEvent.MODEL_LOAD_STARTED, configuration = DiagnosticConfiguration(
@@ -627,7 +629,8 @@ abstract class RecordingSession {
                     runtimeId = backendType.id,
                     moonshineVariantId = context.getSetting(MOONSHINE_MODEL_VARIANT),
                     nemotronVariantId = context.getSetting(NEMOTRON_PROFILE),
-                    asr4allVariantId = context.getSetting(ASR4ALL_VARIANT)
+                    asr4allVariantId = context.getSetting(ASR4ALL_VARIANT),
+                    tinyasrVariantId = context.getSetting(TINYASR_VARIANT)
                 )
             )
             selectedManagedModel = readiness?.model

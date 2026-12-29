@@ -19,14 +19,15 @@ class ManagedRecognitionConstructionTest {
         suspend fun settings() = listOf(
             context.getSetting(SPEECH_BACKEND), context.getSetting(MOONSHINE_MODEL_VARIANT),
             context.getSetting(NEMOTRON_PROFILE), context.getSetting(ASR4ALL_VARIANT),
-            context.getSetting(COHERE_LANGUAGE), context.getSetting(NEMOTRON_MULTILINGUAL_LANGUAGE)
+            context.getSetting(COHERE_LANGUAGE), context.getSetting(NEMOTRON_MULTILINGUAL_LANGUAGE),
+            context.getSetting(COHERE_NANO_LANGUAGE), context.getSetting(TINYASR_VARIANT), context.getSetting(TINYASR_LANGUAGE)
         )
         val before = settings()
         for (model in RecognitionModelCatalog.models) {
             val selection = lifecycle.selectionFor(model)
             val production = managedRecognitionBackend(context, selection)
             val comparison = BenchmarkModel(model.id, model.displayName, managed = model)
-            val independent = comparison.backend(context, if (comparison.supportsLanguage("en")) "en" else "es")
+            val independent = comparison.backend(context)
             try {
                 assertNotSame(model.id, production, independent)
                 assertEquals(model.id, production.javaClass, independent.javaClass)

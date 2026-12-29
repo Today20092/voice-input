@@ -136,7 +136,8 @@ class RecognitionModelLifecycleTest {
             assertEquals(model, requireNotNull(lifecycle.readiness(selection)).model)
             assertEquals(model.runtimeId, selection.runtimeId)
             assertEquals(listOfNotNull(model.variantId), listOfNotNull(
-                selection.moonshineVariantId, selection.nemotronVariantId, selection.asr4allVariantId
+                selection.moonshineVariantId, selection.nemotronVariantId, selection.asr4allVariantId,
+                selection.tinyasrVariantId
             ))
         }
     }

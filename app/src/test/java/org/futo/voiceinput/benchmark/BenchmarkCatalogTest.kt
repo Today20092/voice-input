@@ -14,7 +14,10 @@ class BenchmarkCatalogTest {
         val spanish = models.single { it.id == "asr4all-m-es" }
         assertTrue(spanish.supportsLanguage("es"))
         assertFalse(spanish.supportsLanguage("en"))
-        assertTrue((models - spanish).all { it.supportsLanguage("en") })
+        val withoutEnglish = listOf(spanish) + models.filter { it.id in setOf("tinyasr-ar", "tinyasr-fr-de") }
+        assertEquals(listOf("es", "ar", "fr"), withoutEnglish.map { it.defaultLanguage })
+        assertTrue(withoutEnglish.none { it.supportsLanguage("en") })
+        assertTrue((models - withoutEnglish.toSet()).all { it.supportsLanguage("en") && it.defaultLanguage == "en" })
         assertFalse(models.first { it.managed?.runtimeId == "moonshine" }.supportsLanguage("ar"))
         assertTrue(models.first { it.managed?.runtimeId == "cohere" }.supportsLanguage("ar"))
         assertFalse(models.first { it.managed?.runtimeId == "cohere" }.supportsLanguage("xx"))

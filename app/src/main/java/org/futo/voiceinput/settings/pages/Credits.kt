@@ -172,6 +172,30 @@ fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostContr
         )
 
         CreditItem(
+            name = "Cohere Transcribe 2.0 Nano",
+            thanksFor = "Optional multilingual recognition; notices in COHERE-NANO-NOTICES.txt",
+            link = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+            license = "Apache 2.0; GGUF conversion by handy-computer",
+            copyright = "Cohere Labs"
+        )
+
+        CreditItem(
+            name = "transcribe.cpp 0.6.0",
+            thanksFor = "Cohere Nano CPU runtime, with ggml; notices in COHERE-NANO-NOTICES.txt",
+            link = "https://github.com/handy-computer/transcribe.cpp",
+            license = "MIT",
+            copyright = "Copyright (c) 2026 The transcribe.cpp authors"
+        )
+
+        CreditItem(
+            name = "TinyASR",
+            thanksFor = "Optional small multilingual recognition; notices in TINYASR-NOTICES.txt",
+            link = "https://github.com/dkaraush/tinyasr",
+            license = "Apache 2.0; Silero VAD MIT; training data mainly YODAS (CC BY 3.0)",
+            copyright = "TinyASR authors, Telegram Messenger and Silero Team"
+        )
+
+        CreditItem(
             name = "TensorFlow Lite",
             thanksFor = stringResource(R.string.thanks_for_the_machine_learning_inference_library),
             link = "https://mvnrepository.com/artifact/org.tensorflow/tensorflow-lite",

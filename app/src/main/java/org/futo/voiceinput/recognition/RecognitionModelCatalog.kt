@@ -86,6 +86,7 @@ object RecognitionModelCatalog {
     val phonon = org.futo.voiceinput.phonon.PhononModel.model
     val parakeetRedux = org.futo.voiceinput.redux.ReduxModel.model
     val parakeet110m = Parakeet110mModel.recognitionModel
+    val cohereNano = org.futo.voiceinput.cohere.CohereNanoModel.model
     private const val MOONSHINE_REVISION = "2026-03-16-sha256"
     private const val MOONSHINE_SOURCE = "Moonshine AI"
 
@@ -356,6 +357,20 @@ object RecognitionModelCatalog {
             recognitionLanguages = cohereTranscribe.recognitionLanguages,
             performanceClasses = setOf(PerformanceClass.DEMANDING),
             models = listOf(cohereTranscribe)
+        ),
+        RecognitionModelCard(
+            id = "cohere-nano", runtimeId = cohereNano.runtimeId, displayName = cohereNano.displayName,
+            description = cohereNano.description, transcription = cohereNano.transcription,
+            recognitionLanguages = cohereNano.recognitionLanguages,
+            performanceClasses = setOf(cohereNano.performanceClass), models = listOf(cohereNano)
+        ),
+        RecognitionModelCard(
+            id = "tinyasr", runtimeId = "tinyasr", displayName = "TinyASR",
+            description = "Small downloads for groups of languages. Returns text after recording stops.",
+            transcription = TranscriptionBehavior.FINAL_ONLY,
+            recognitionLanguages = "9 languages in 4 downloads",
+            performanceClasses = setOf(PerformanceClass.UNMEASURED),
+            models = org.futo.voiceinput.tinyasr.TinyAsrModels.packs.map { it.model }
         ),
         RecognitionModelCard(
             id = "whisper",

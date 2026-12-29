@@ -28,6 +28,7 @@ import org.futo.voiceinput.settings.ASR4ALL_VARIANT
 import org.futo.voiceinput.settings.NEMOTRON_PROFILE
 import org.futo.voiceinput.settings.SPEECH_BACKEND
 import org.futo.voiceinput.settings.SpeechBackendType
+import org.futo.voiceinput.settings.TINYASR_VARIANT
 import org.futo.voiceinput.settings.setSettingBlocking
 import org.futo.voiceinput.settings.toSpeechBackendType
 import java.io.File
@@ -36,7 +37,8 @@ data class RecognitionModelSelection(
     val runtimeId: String,
     val moonshineVariantId: String? = null,
     val nemotronVariantId: String? = null,
-    val asr4allVariantId: String? = null
+    val asr4allVariantId: String? = null,
+    val tinyasrVariantId: String? = null
 )
 
 enum class RecognitionModelRepairReason { MISSING, INVALID_OR_INCOMPATIBLE }
@@ -68,6 +70,7 @@ class RecognitionModelLifecycle(
             "moonshine" -> selection.moonshineVariantId
             "nemotron" -> selection.nemotronVariantId
             "asr4all" -> org.futo.voiceinput.asr4all.Asr4allModels.selected(selection.asr4allVariantId ?: "m").variantId
+            "tinyasr" -> org.futo.voiceinput.tinyasr.TinyAsrModels.selected(selection.tinyasrVariantId).model.variantId
             else -> null
         }
         val model = models.firstOrNull {
@@ -283,6 +286,7 @@ internal suspend fun SpeechBackend.loadOrCloseOnFailure(
 
 fun Context.updateRecognitionModelSelection(selection: RecognitionModelSelection) {
     selection.asr4allVariantId?.let { setSettingBlocking(ASR4ALL_VARIANT.key, it) }
+    selection.tinyasrVariantId?.let { setSettingBlocking(TINYASR_VARIANT.key, it) }
     selection.moonshineVariantId?.let {
         setSettingBlocking(MOONSHINE_MODEL_VARIANT.key, it)
     }

@@ -20,7 +20,8 @@ data class LiveBenchmarkReading(
 class LiveBenchmarkSession(val model: BenchmarkModel, val reading: LiveBenchmarkReading, internal val report: BenchmarkReport, private val store: BenchmarkStore) {
     val selection = RecognitionModelSelection(model.managed?.runtimeId ?: "whisper_ggml",
         moonshineVariantId = model.managed?.variantId,
-        nemotronVariantId = model.managed?.variantId, asr4allVariantId = model.managed?.variantId)
+        nemotronVariantId = model.managed?.variantId, asr4allVariantId = model.managed?.variantId,
+        tinyasrVariantId = model.managed?.variantId)
 
     @Synchronized fun milestone(name: String) { reading.milestones.putIfAbsent(name, System.nanoTime()); persist() }
     @Synchronized fun speech() { reading.milestones["lastVadSpeech"] = System.nanoTime() }

@@ -70,6 +70,7 @@ import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.ScrollableList
 import org.futo.voiceinput.settings.SettingsViewModel
 import org.futo.voiceinput.settings.SpeechBackendType
+import org.futo.voiceinput.settings.TINYASR_VARIANT
 import org.futo.voiceinput.settings.Tip
 import org.futo.voiceinput.settings.toSpeechBackendType
 import org.futo.voiceinput.settings.useDataStore
@@ -105,13 +106,14 @@ fun modelsSubtitle(): String? {
     val (moonshineVariantId, _) = useDataStore(MOONSHINE_MODEL_VARIANT)
     val (nemotronProfileId, _) = useDataStore(NEMOTRON_PROFILE)
     val (asr4allVariantId, _) = useDataStore(ASR4ALL_VARIANT)
+    val (tinyasrVariantId, _) = useDataStore(TINYASR_VARIANT)
     val (englishModelIndex, _) = useDataStore(ENGLISH_MODEL_INDEX)
     val (multilingualModelIndex, _) = useDataStore(MULTILINGUAL_MODEL_INDEX)
     val (multilingualEnabled, _) = useDataStore(ENABLE_MULTILINGUAL)
     val readiness = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }.readiness(
-        RecognitionModelSelection(backend, moonshineVariantId, nemotronProfileId, asr4allVariantId)
+        RecognitionModelSelection(backend, moonshineVariantId, nemotronProfileId, asr4allVariantId, tinyasrVariantId)
     )
     val selected = selectedRecognitionModelSummary(
         runtimeId = backend,
@@ -143,6 +145,7 @@ fun ManagedRecognitionModelCatalog() {
     val moonshineVariant = useDataStore(MOONSHINE_MODEL_VARIANT)
     val nemotronProfile = useDataStore(NEMOTRON_PROFILE)
     val asr4allVariant = useDataStore(ASR4ALL_VARIANT)
+    val tinyasrVariant = useDataStore(TINYASR_VARIANT)
     val englishIndex = useDataStore(ENGLISH_MODEL_INDEX).value.coerceIn(ENGLISH_MODELS.indices)
     val multilingualIndex = useDataStore(MULTILINGUAL_MODEL_INDEX).value.coerceIn(MULTILINGUAL_MODELS.indices)
     val multilingualEnabled = useDataStore(ENABLE_MULTILINGUAL).value
@@ -150,7 +153,8 @@ fun ManagedRecognitionModelCatalog() {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }
     val selectedModel = modelLifecycle.readiness(
-        RecognitionModelSelection(backend, moonshineVariant.value, nemotronProfile.value, asr4allVariant.value)
+        RecognitionModelSelection(backend, moonshineVariant.value, nemotronProfile.value, asr4allVariant.value,
+            tinyasrVariant.value)
     )?.model
     val selectedModelId = selectedModel?.id
     val selectedSummary = selectedRecognitionModelSummary(
@@ -450,10 +454,11 @@ private fun SelectedRecognitionModelNotice() {
     val moonshine = useDataStore(MOONSHINE_MODEL_VARIANT).value
     val nemotron = useDataStore(NEMOTRON_PROFILE).value
     val asr4all = useDataStore(ASR4ALL_VARIANT).value
+    val tinyasr = useDataStore(TINYASR_VARIANT).value
     val lifecycle = remember(context) {
         RecognitionModelLifecycle.create(context.filesDir, BuildConfig.BUNDLE_PARAKEET_MODEL)
     }
-    val readiness = lifecycle.readiness(RecognitionModelSelection(backend, moonshine, nemotron, asr4all))
+    val readiness = lifecycle.readiness(RecognitionModelSelection(backend, moonshine, nemotron, asr4all, tinyasr))
     val successor = readiness?.optionalUpgrade
     val key = successor?.let { "${it.id}@${it.version}" }
     val preferences = remember(context) { context.getSharedPreferences("model_upgrade_notices", 0) }

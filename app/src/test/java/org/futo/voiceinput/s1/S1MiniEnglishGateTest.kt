@@ -19,9 +19,8 @@ class S1MiniEnglishGateTest {
 
     @Test
     fun legacyBackendsAllowEnglishDictationWithoutLanguageMetadata() {
-        SpeechBackendType.entries.filter {
-            it != SpeechBackendType.Cohere && it != SpeechBackendType.ParakeetRedux && it != SpeechBackendType.Whistle
-        }.forEach { backend ->
+        (SpeechBackendType.entries - setOf(SpeechBackendType.Cohere, SpeechBackendType.CohereNano,
+            SpeechBackendType.TinyAsr, SpeechBackendType.ParakeetRedux, SpeechBackendType.Whistle)).forEach { backend ->
             assertTrue(backend.id, established(backend))
             assertTrue(backend.id, established(backend, detected = ""))
             assertTrue(backend.id, established(backend, detected = "EN"))
@@ -30,9 +29,11 @@ class S1MiniEnglishGateTest {
 
     @Test
     fun cohereRequiresAnExplicitEnglishLanguage() {
-        assertTrue(established(SpeechBackendType.Cohere, detected = "en"))
-        assertFalse(established(SpeechBackendType.Cohere, detected = "ar"))
-        assertFalse(established(SpeechBackendType.Cohere))
+        for (backend in listOf(SpeechBackendType.Cohere, SpeechBackendType.CohereNano, SpeechBackendType.TinyAsr)) {
+            assertTrue(established(backend, detected = "en"))
+            assertFalse(established(backend, detected = "ar"))
+            assertFalse(established(backend))
+        }
     }
 
     @Test
