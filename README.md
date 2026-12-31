@@ -17,11 +17,12 @@ voice keyboard and speech-recognition activity. It includes ASR4ALL Medium
 for English dictation without a model download. Other models download separately;
 recognition and cleanup run on your phone. Saved model choices are preserved.
 
-[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.12.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
+[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.13.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
 
-Stable [1.4.12](https://github.com/Today20092/voice-input/releases/tag/v1.4.12)
-gives every page a new, simpler look and rebuilds Model comparison: record once,
-compare models as often as you like, then choose what matters most to you.
+Stable [1.4.13](https://github.com/Today20092/voice-input/releases/tag/v1.4.13)
+updates Basic text cleanup with Harper 3.5.0, adds article and ellipsis fixes,
+refreshes the Android libraries, moves Audio History actions to full-width
+buttons and fixes page transitions so screens no longer overlap.
 
 We recommend **Advanced → Model comparison** before settling on a model.
 Record two or three passages you actually dictate and compare the same audio
@@ -137,7 +138,7 @@ editor, reproduction steps and what happened.
 [Export a diagnostic report](docs/diagnostics.md) if useful, and review it before
 sharing. Do not attach private audio or transcripts unintentionally.
 
-The [release notes](docs/releases/v1.4.12.md) record verification and remaining
+The [release notes](docs/releases/v1.4.13.md) record verification and remaining
 limits. [GitHub Issues](https://github.com/Today20092/voice-input/issues) tracks
 bugs and planned work.
 
