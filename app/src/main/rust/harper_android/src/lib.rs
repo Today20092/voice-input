@@ -13,6 +13,7 @@ use std::sync::Once;
 const MAX_CHARS: usize = 10_000;
 const RULES: &[&str] = &[
     "Spaces", "NoFrenchSpaces", "CommaFixes", "CapitalizePersonalPronouns",
+    "AnA", "EllipsisLength",
 ];
 
 #[derive(Serialize)]
@@ -282,9 +283,27 @@ mod tests {
     #[test]
     fn keeps_words_numbers_negation_and_repetition() {
         for input in ["I had had enough.", "I really really like this.", "Please do not send $1,000.50 on 12/03/2026.",
-            "Your the man.", "This is a error.", "Call Haithum about Orukeet.", "ive", "Hello， world"] {
+            "Your the man.", "Call Haithum about Orukeet.", "ive", "Hello， world"] {
             assert_eq!(clean(input, "Haithum, Orukeet").text, input);
         }
+    }
+
+    #[test]
+    fn fixes_articles_and_ellipsis() {
+        for (input, expected) in [
+            ("This is a error.", "This is an error."),
+            ("It was a hour ago.", "It was an hour ago."),
+            ("An user did it.", "A user did it."),
+            ("A user did it.", "A user did it."),
+            ("Send an SMS.", "Send an SMS."),
+            ("Wait..", "Wait..."),
+            ("Wait....", "Wait..."),
+            ("Wait...", "Wait..."),
+            ("1..2", "1..2"),
+        ] {
+            assert_eq!(clean(input, "").text, expected);
+        }
+        assert_eq!(clean("Use `a error` here.", "").text, "Use `a error` here.");
     }
 
     #[test]

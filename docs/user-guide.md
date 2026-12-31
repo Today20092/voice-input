@@ -114,8 +114,8 @@ This Android emulator UI fixture illustrates the panel, not an actual dictation.
 ### Clean up text layout
 
 Open **Clean up text** for separate **Basic text cleanup** and **AI rewrite**
-cards. Basic cleanup uses Harper for English spacing and capitalization without
-a model download. AI rewrite uses optional S1-mini and can change wording.
+cards. Basic cleanup uses Harper for English spacing, capitalization, article
+choice and dot runs without a model download. AI rewrite uses optional S1-mini and can change wording.
 When both are on, AI rewrite runs first, then Basic text cleanup, and personal
 vocabulary corrections run last.
 The before/after example and expandable explanations show what each option does.
