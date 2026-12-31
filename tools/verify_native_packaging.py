@@ -9,11 +9,12 @@ import tempfile
 import zipfile
 
 
-# Library set shipped by signed v1.4.8, including every CPU variant and runtime.
+# Library set shipped by signed releases, including every CPU variant and runtime.
 REQUIRED = {
     "libOpenCL.so",
     "libandroidx.graphics.path.so",
     "libc++_shared.so",
+    "libdatastore_shared_counter.so",
     "libexecutorch.so",
     "libfbjni.so",
     "libggml-base.so",
