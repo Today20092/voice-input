@@ -146,11 +146,18 @@ fun SettingsMain(
         }
     }
 
+    // Fade the old page out before fading the new page in, for forward navigation, back button
+    // and Android's predictive back gesture. The predictive callbacks must match too; otherwise
+    // modern Android falls back to simultaneous fades and both pages' text overlaps.
     NavHost(
         navController = navController,
         startDestination = initialDestination,
+        enterTransition = { fadeIn(tween(100, delayMillis = 100)) },
+        exitTransition = { fadeOut(tween(100)) },
         popExitTransition = { fadeOut(tween(100)) },
-        popEnterTransition = { fadeIn(tween(100, delayMillis = 100)) }
+        popEnterTransition = { fadeIn(tween(100, delayMillis = 100)) },
+        predictivePopExitTransition = { fadeOut(tween(100)) },
+        predictivePopEnterTransition = { fadeIn(tween(100, delayMillis = 100)) }
     ) {
         composable(SettingsDestination.Home.route) { HomeScreen(settingsViewModel, navController) }
         composable(SettingsDestination.KeyboardProvider.route) { KeyboardProviderScreen(navController, settingsViewModel) }

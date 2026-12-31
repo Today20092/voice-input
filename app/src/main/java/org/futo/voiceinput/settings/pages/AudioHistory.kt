@@ -61,9 +61,24 @@ private fun RetentionChoices(hours: Int, enabled: Boolean, onSelect: (Int) -> Un
 }
 
 @Composable
-private fun HistoryButton(@StringRes label: Int, @DrawableRes icon: Int, primary: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    if (primary) PrimaryButton(stringResource(label), onClick, Modifier, enabled, painterResource(icon))
-    else SecondaryButton(stringResource(label), onClick, Modifier, enabled, painterResource(icon))
+private fun HistoryButton(
+    @StringRes label: Int, @DrawableRes icon: Int, primary: Boolean, enabled: Boolean,
+    modifier: Modifier = Modifier, onClick: () -> Unit
+) {
+    if (primary) PrimaryButton(stringResource(label), onClick, modifier, enabled, painterResource(icon))
+    else SecondaryButton(stringResource(label), onClick, modifier, enabled, painterResource(icon))
+}
+
+@Composable
+private fun HistoryActions(
+    copyEnabled: Boolean, onCopy: () -> Unit, retranscribeEnabled: Boolean, onRetranscribe: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HistoryButton(R.string.audio_history_copy, R.drawable.ph_copy, primary = true, enabled = copyEnabled,
+            modifier = Modifier.fillMaxWidth(), onClick = onCopy)
+        HistoryButton(R.string.audio_history_retranscribe, R.drawable.ph_retry, primary = false,
+            enabled = retranscribeEnabled, modifier = Modifier.fillMaxWidth(), onClick = onRetranscribe)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -169,13 +184,20 @@ fun AudioHistoryScreen(navController: NavHostController) {
             val actionsEnabled = !entry.busy && running == null && !clearing
             SettingsCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.audio_history_when,
-                        // "Today" and "Yesterday" for recent days, otherwise the date.
-                        DateUtils.getRelativeTimeSpanString(entry.createdAt, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS),
-                        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.createdAt)),
-                        String.format(locale, "%.0f", entry.durationSeconds)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.audio_history_when,
+                            // "Today" and "Yesterday" for recent days, otherwise the date.
+                            DateUtils.getRelativeTimeSpanString(entry.createdAt, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS),
+                            DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.createdAt)),
+                            String.format(locale, "%.0f", entry.durationSeconds)),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton(enabled = actionsEnabled, onClick = { deleteId = entry.id }) {
+                            Icon(painterResource(R.drawable.ph_trash),
+                                contentDescription = stringResource(R.string.audio_history_delete))
+                        }
+                    }
                     if (entry.busy || running == entry.id) Text(stringResource(
                         if (running == entry.id) R.string.audio_history_transcribing else R.string.audio_history_recording))
                     if (selected != entry.id) {
@@ -201,44 +223,38 @@ fun AudioHistoryScreen(navController: NavHostController) {
                             error = null
                         }) { Text(stringResource(if (selected == entry.id) R.string.audio_history_hide else R.string.audio_history_open)) }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            HistoryButton(R.string.audio_history_copy, R.drawable.ph_copy, primary = true,
-                                enabled = !entry.preview.isNullOrEmpty() && running == null && !clearing) {
-                                scope.launch(Dispatchers.Main) {
-                                    try {
-                                        val text = withContext(Dispatchers.IO) { store.transcript(entry.id) }
-                                        if (!text.isNullOrEmpty()) {
-                                            clipboard.setText(AnnotatedString(text))
-                                            Toast.makeText(context, R.string.audio_history_copied, Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            Toast.makeText(context, R.string.audio_history_no_text, Toast.LENGTH_SHORT).show()
-                                        }
-                                    } catch (failure: CancellationException) { throw failure
-                                    } catch (failure: Exception) {
-                                        Toast.makeText(context, R.string.audio_history_read_failed, Toast.LENGTH_SHORT).show()
+                    HistoryActions(
+                        copyEnabled = !entry.preview.isNullOrEmpty() && running == null && !clearing,
+                        onCopy = {
+                            scope.launch(Dispatchers.Main) {
+                                try {
+                                    val text = withContext(Dispatchers.IO) { store.transcript(entry.id) }
+                                    if (!text.isNullOrEmpty()) {
+                                        clipboard.setText(AnnotatedString(text))
+                                        Toast.makeText(context, R.string.audio_history_copied, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, R.string.audio_history_no_text, Toast.LENGTH_SHORT).show()
                                     }
+                                } catch (failure: CancellationException) { throw failure
+                                } catch (failure: Exception) {
+                                    Toast.makeText(context, R.string.audio_history_read_failed, Toast.LENGTH_SHORT).show()
                                 }
                             }
-                            HistoryButton(R.string.audio_history_retranscribe, R.drawable.ph_retry, primary = false,
-                                enabled = actionsEnabled && !reading) {
-                                selected = entry.id
-                                running = entry.id
-                                error = null
-                                scope.launch {
-                                    try { transcript = context.retranscribeAudio(entry.id, lifecycleScope)
-                                    } catch (failure: CancellationException) { throw failure
-                                    } catch (failure: OutOfMemoryError) { error = resources.getString(R.string.audio_history_memory_failed)
-                                    } catch (failure: Exception) { error = resources.getString(R.string.audio_history_transcribe_failed)
-                                    } finally { running = null; revision++ }
-                                }
+                        },
+                        retranscribeEnabled = actionsEnabled && !reading,
+                        onRetranscribe = {
+                            selected = entry.id
+                            running = entry.id
+                            error = null
+                            scope.launch {
+                                try { transcript = context.retranscribeAudio(entry.id, lifecycleScope)
+                                } catch (failure: CancellationException) { throw failure
+                                } catch (failure: OutOfMemoryError) { error = resources.getString(R.string.audio_history_memory_failed)
+                                } catch (failure: Exception) { error = resources.getString(R.string.audio_history_transcribe_failed)
+                                } finally { running = null; revision++ }
                             }
                         }
-                        IconButton(enabled = actionsEnabled, onClick = { deleteId = entry.id }) {
-                            Icon(painterResource(R.drawable.ph_trash),
-                                contentDescription = stringResource(R.string.audio_history_delete))
-                        }
-                    }
+                    )
                 }
             }
         }
