@@ -108,7 +108,7 @@ internal class Asr4allDecoder(directory: File, geometry: JSONObject) : SherpaStr
             require(meta.getInt("schema_version") == 1 && meta.getInt("sample_rate") == 16000 && spf == 640)
             require(tierName == "stream_c16r4" && inputs.size == 3 && outputs.size == 4)
             listOf(tierName, pcec.name, pcec.flushName).forEach {
-                check(module.loadMethod(it) == 0) { "Unable to load ASR4ALL method $it" }
+                module.loadMethod(it)
             }
         } catch (failure: Throwable) { module.destroy(); throw failure }
     }

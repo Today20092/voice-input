@@ -147,9 +147,9 @@ fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostContr
         )
 
         CreditItem(
-            name = "Harper 2.11.0",
+            name = "Harper 3.5.0",
             thanksFor = "Offline English punctuation and capitalization rules",
-            link = "https://github.com/Automattic/harper/tree/v2.11.0",
+            link = "https://github.com/Automattic/harper/tree/v3.5.0",
             license = "Apache-2.0; dependency notices bundled in HARPER-NOTICES.txt",
             copyright = "Harper contributors and Automattic"
         )

@@ -15,7 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -29,7 +31,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -69,6 +70,8 @@ private fun HistoryButton(@StringRes label: Int, @DrawableRes icon: Int, primary
 @Composable
 fun AudioHistoryScreen(navController: NavHostController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
     val store = remember(context) { context.audioHistory() }
     val scope = rememberCoroutineScope()
     val lifecycleScope = LocalLifecycleOwner.current.lifecycleScope
@@ -97,7 +100,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                 context.setSetting(AUDIO_HISTORY_RETENTION_HOURS, hours)
                 revision++
             } catch (failure: CancellationException) { throw failure
-            } catch (failure: Exception) { error = context.getString(R.string.audio_history_save_failed) }
+            } catch (failure: Exception) { error = resources.getString(R.string.audio_history_save_failed) }
         }
     }
 
@@ -121,7 +124,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                     if (entries.none { it.id == selected }) selected = null
                 }
             } catch (failure: CancellationException) { throw failure
-            } catch (failure: Exception) { error = context.getString(R.string.audio_history_read_failed) }
+            } catch (failure: Exception) { error = resources.getString(R.string.audio_history_read_failed) }
             loaded = true
             reading = false
             delay(15_000)
@@ -170,7 +173,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                         // "Today" and "Yesterday" for recent days, otherwise the date.
                         DateUtils.getRelativeTimeSpanString(entry.createdAt, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS),
                         DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.createdAt)),
-                        String.format(Locale.getDefault(), "%.0f", entry.durationSeconds)),
+                        String.format(locale, "%.0f", entry.durationSeconds)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (entry.busy || running == entry.id) Text(stringResource(
@@ -225,8 +228,8 @@ fun AudioHistoryScreen(navController: NavHostController) {
                                 scope.launch {
                                     try { transcript = context.retranscribeAudio(entry.id, lifecycleScope)
                                     } catch (failure: CancellationException) { throw failure
-                                    } catch (failure: OutOfMemoryError) { error = context.getString(R.string.audio_history_memory_failed)
-                                    } catch (failure: Exception) { error = context.getString(R.string.audio_history_transcribe_failed)
+                                    } catch (failure: OutOfMemoryError) { error = resources.getString(R.string.audio_history_memory_failed)
+                                    } catch (failure: Exception) { error = resources.getString(R.string.audio_history_transcribe_failed)
                                     } finally { running = null; revision++ }
                                 }
                             }
@@ -293,7 +296,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                             // A running retranscription is protected and keeps its detail view.
                             if (running == null) selected = null
                         } catch (failure: CancellationException) { throw failure
-                        } catch (failure: Exception) { error = context.getString(R.string.audio_history_clear_failed)
+                        } catch (failure: Exception) { error = resources.getString(R.string.audio_history_clear_failed)
                         } finally { clearing = false; revision++ }
                     }
                 })
@@ -313,7 +316,7 @@ fun AudioHistoryScreen(navController: NavHostController) {
                             selected = null
                             revision++
                         } catch (failure: CancellationException) { throw failure
-                        } catch (failure: Exception) { error = context.getString(R.string.audio_history_delete_failed) }
+                        } catch (failure: Exception) { error = resources.getString(R.string.audio_history_delete_failed) }
                     }
                 })
             })
