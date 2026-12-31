@@ -152,7 +152,7 @@ internal fun megabytes(bytes: Long) = "%.0f MB".format(bytes / 1e6)
 /** A checkbox row. The whole row is the touch target. */
 @Composable
 private fun TickRow(checked: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, enabled, Role.Checkbox, onToggle).padding(vertical = 6.dp),
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Checkbox(checked, onCheckedChange = null, enabled = enabled)
         Column(Modifier.weight(1f), content = content)

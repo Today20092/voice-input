@@ -90,7 +90,7 @@ target_include_directories(s1mini PRIVATE
     "${S1_THIRD_PARTY}/llama.cpp/ggml/include")
 target_link_libraries(s1mini PRIVATE llama ggml android log dl)
 
-# Harper 2.11.0: pinned Rust static library and a UTF-8 JNI boundary.
+# Harper 3.5.0: pinned Rust static library and a UTF-8 JNI boundary.
 find_program(HARPER_CARGO cargo HINTS "$ENV{HOME}/.cargo/bin" REQUIRED)
 set(HARPER_CRATE "${CMAKE_CURRENT_SOURCE_DIR}/../rust/harper_android")
 set(HARPER_TARGET "${CMAKE_CURRENT_BINARY_DIR}/harper-cargo")

@@ -16,7 +16,7 @@ your device. Record or import two or three typical passages, check the words
 spoken, and compare speed, word error rate and sampled app RAM. Then test your
 preferred model in ordinary dictation. See the [comparison guide](model-comparison.md).
 
-Harper English cleanup is optional and off by default. Turn off **Enable Harper cleanup** in the cleanup settings to bypass it; existing beta preferences are preserved. It requires no model download. See the [Harper removal guide](harper-removal.md) for removing its code and native dependency from a future release.
+Harper English cleanup is optional and off by default. Turn off **Basic text cleanup** in the cleanup settings to bypass it; existing beta preferences are preserved. It applies only to English text and requires no model download. See the [Harper removal guide](harper-removal.md) for removing its code and native dependency from a future release.
 
 ### App updates and Obtainium
 
@@ -114,8 +114,10 @@ This Android emulator UI fixture illustrates the panel, not an actual dictation.
 ### Clean up text layout
 
 Open **Clean up text** for separate **Basic text cleanup** and **AI rewrite**
-cards. Basic cleanup uses Harper for English spacing and capitalization without
-a model download. AI rewrite uses optional S1-mini and can change wording.
+cards. Basic cleanup uses Harper for English spacing, capitalization, article
+choice and dot runs without a model download. AI rewrite uses optional S1-mini and can change wording.
+When both are on, AI rewrite runs first, then Basic text cleanup, and personal
+vocabulary corrections run last.
 The before/after example and expandable explanations show what each option does.
 For ASR4ALL, built-in PCEC already formats text, so S1-mini is skipped while its
 preference is preserved for other models. Basic cleanup remains independent.

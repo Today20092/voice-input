@@ -240,7 +240,7 @@ object AppDiagnostics {
             put("cleanupEnabled", context.getSetting(S1_MINI_ENABLED))
             put("harperEnabled", context.getSetting(HARPER_ENABLED))
             put("harperExplicitEnglish", context.getSetting(HARPER_EXPLICIT_ENGLISH))
-            put("harperVersion", "2.11.0")
+            put("harperVersion", "3.5.0")
             put("cleanupRuntime", context.getSetting(S1_MINI_RUNTIME).toS1MiniRuntime().id)
             put("audioHistoryEnabled", context.getSetting(AUDIO_HISTORY_ENABLED))
             put("unobtrusiveRecognizer", context.getSetting(UNOBTRUSIVE_RECOGNIZER))

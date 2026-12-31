@@ -22,7 +22,7 @@ while pending:
     pending.extend(dependency["pkg"] for dependency in nodes[package_id]["deps"])
 packages = [package for package in metadata["packages"] if package["id"] in resolved_ids]
 sections = ["Harper Android beta and locked Rust dependencies\n"
-            "Harper 2.11.0, Apache-2.0\nhttps://github.com/Automattic/harper\n"
+            "Harper 3.5.0, Apache-2.0\nhttps://github.com/Automattic/harper\n"
             "Only the dependencies linked into the Android library apply at runtime.\n"]
 missing = []
 for package in sorted(packages, key=lambda item: (item["name"], item["version"])):

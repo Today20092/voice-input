@@ -48,7 +48,7 @@ fun HarperOptions() {
 
     ContentCard {
         CleanupToggle("Basic text cleanup", enabled.value) { enabled.setValue(it) }
-        BodyText("Tidies spacing and capitalization while keeping your words.")
+        BodyText("Tidies spacing, capitalization and small slips like 'a'/'an' while keeping your words.")
         Text("Harper · English only · No download", style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         InnerBox(Modifier.fillMaxWidth()) {
@@ -74,8 +74,8 @@ fun HarperOptions() {
             }
         }
         MoreDetails("What changes?") {
-            BodyText("Fixes extra spaces, spacing around punctuation, lowercase 'i', and sentence capitalization when a sentence is recognized.")
-            BodyText("Keeps spelling, word choice, and repeated words. It does not rewrite grammar or add every missing comma.")
+            BodyText("Fixes extra spaces, spacing around punctuation, lowercase 'i', sentence capitalization, 'a'/'an' article choice, and runs of two or more dots.")
+            BodyText("Keeps spelling, word choice, and repeated words. It does not rewrite sentences or add every missing comma.")
             BodyText("Known non-English results and mixed text containing non-Latin letters are skipped, even with English confirmation. Personal vocabulary corrections are applied last.")
         }
     }
