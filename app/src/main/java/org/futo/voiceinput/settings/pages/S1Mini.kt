@@ -155,7 +155,7 @@ fun S1MiniOptions(showTitle: Boolean = true) {
                 fastMode.setValue(it)
                 lifecycleOwner.lifecycleScope.launch { S1MiniClient.unload(context) }
             }
-            BodyText("Faster on longer dictations. Results can differ slightly and may sometimes change meaning. CPU only. Off by default.")
+            BodyText("Faster on longer dictations. Results can differ slightly and may sometimes change meaning. Works only when S1-mini runs on the CPU, which you can choose in Advanced. Uses about 235 MB more memory while S1-mini stays ready. Off by default.")
             CleanupRadio("Tone", S1MiniStyling.entries.map { it.id to it.label }, S1_MINI_STYLING)
             CleanupRadio("Structure", S1MiniStructure.entries.map { it.id to it.label }, S1_MINI_STRUCTURE)
             CleanupRadio("Context", S1MiniContext.entries.map { it.id to it.label }, S1_MINI_CONTEXT)

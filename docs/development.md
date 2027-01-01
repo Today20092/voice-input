@@ -119,7 +119,8 @@ ref with `beta_tag` set to the new `vMAJOR.MINOR.PATCH-beta.N` tag. It must matc
 `app/build.gradle`'s version and must not already exist. CI signs and verifies
 the normal standalone APK before creating the prerelease at that exact commit.
 An empty `beta_tag` retains the build-only manual workflow. Normal release
-builds explicitly disable S1 speculation and verify its absence from the APK.
+builds explicitly disable the #40 ngram speculation experiment and verify its absence
+from the APK. The #79 **Faster rewrite** setting is separate: it ships, off by default.
 
 Current verification is recorded in the [1.4.13 release notes](releases/v1.4.13.md). Older test counts belong to their dated release notes.
 

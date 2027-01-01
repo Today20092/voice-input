@@ -48,6 +48,12 @@ jobs:
             | tee "$RUNNER_TEMP/s1-proof/proof.log"
           "$RUNNER_TEMP/s1-proof/build/s1_speculation_proof" "$RUNNER_TEMP/s1-proof/s1-mini.gguf" --benchmark \
             | tee "$RUNNER_TEMP/s1-proof/paired-host.log"
+      - name: Verify fast mode (#79) against plain greedy decoding
+        run: |
+          cmake --build "$RUNNER_TEMP/s1-proof/build" --target s1_fast_proof --parallel 2
+          set -o pipefail
+          "$RUNNER_TEMP/s1-proof/build/s1_fast_proof" "$RUNNER_TEMP/s1-proof/s1-mini.gguf" \
+            | tee "$RUNNER_TEMP/s1-proof/fast-proof.log"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

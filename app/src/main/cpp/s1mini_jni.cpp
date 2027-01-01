@@ -251,7 +251,6 @@ Java_org_futo_voiceinput_s1_S1MiniNative_normalize(
         long prefill_ms = 0;
         long decode_ms = 0;
         std::ostringstream extra;
-        std::unique_ptr<llama_context, decltype(&llama_free)> ctx(nullptr, llama_free);
         // Fast mode is only proven on the CPU runtime; OpenCL keeps the normal path.
         if (fast_mode && lower(runtime) != "opencl") {
             context_params.n_ubatch = 32;
@@ -268,7 +267,8 @@ Java_org_futo_voiceinput_s1_S1MiniNative_normalize(
                   << ",\"fastDecodeCalls\":" << generated.decode_calls;
         } else {
             g_fast.reset();
-            ctx.reset(llama_init_from_model(loaded.model, context_params));
+            std::unique_ptr<llama_context, decltype(&llama_free)> ctx(
+                llama_init_from_model(loaded.model, context_params), llama_free);
             if (ctx == nullptr) throw std::runtime_error("context_init_failed");
 
             using SamplerPtr = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
