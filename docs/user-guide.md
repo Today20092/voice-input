@@ -95,6 +95,8 @@ Each recording has direct Copy, Transcribe again and delete (bin icon) controls.
 
 Recording backups are on by default with 24-hour retention, adjustable from 1 to 720 hours under **Delete them after**. The app asks before a shorter time deletes recordings you already have. Saved audio includes canceled and failed attempts so it can be recovered. Storage failures show a warning without blocking ordinary dictation. Audio uses about 1.9 MB per minute in private storage excluded from Android backup.
 
+To test models on your real dictations, use **Add from Audio history** in [Model comparison](model-comparison.md).
+
 Delete individual entries or confirm **Clear history** to remove inactive recordings and transcripts. Active recordings and retranscriptions are protected. Turning backups off stops new saves; shortening retention removes older entries. Uninstalling the app or clearing its data removes recordings.
 
 Expiry is checked during app use and by a periodic Android job. Android may delay background deletion while the app or device is stopped.

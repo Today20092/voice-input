@@ -74,6 +74,7 @@ class ModelComparisonActivity : ComponentActivity() {
     private fun back() = when {
         model.opened != null -> model.opened = null
         model.busy -> model.cancel()
+        model.history != null -> model.history = null
         model.report != null -> model.compareAgain(sameRecordings = false)
         model.pickingModels -> model.pickingModels = false
         else -> finish()
@@ -127,13 +128,13 @@ class ModelComparisonActivity : ComponentActivity() {
         }
         val report = model.report
         val opened = report?.let { comparisonSummaries(it, model.models) }?.firstOrNull { it.result.modelId == model.opened }
-        BackHandler(model.busy || report != null || model.pickingModels) { back() }
+        BackHandler(model.busy || report != null || model.pickingModels || model.history != null) { back() }
         val pages = rememberSaveableStateHolder()
         Column(Modifier.fillMaxSize()) {
-            ScreenTitle(opened?.name ?: "Model comparison", showBack = true, onBack = ::back)
+            ScreenTitle(opened?.name ?: if (model.history != null) "Add from Audio history" else "Model comparison", showBack = true, onBack = ::back)
             model.error?.let { Tip(it, error = true) }
             // Each page keeps its own scroll position, so coming back from a model lands on the same row.
-            pages.SaveableStateProvider(opened?.result?.modelId ?: report?.runId ?: model.pickingModels) {
+            pages.SaveableStateProvider(opened?.result?.modelId ?: report?.runId ?: if (model.history != null) "history" else model.pickingModels) {
                 when {
                     report != null && opened != null -> ModelResultPage(model, report, opened, ::listen)
                     report != null -> ResultsStep(model, report,
@@ -150,13 +151,15 @@ class ModelComparisonActivity : ComponentActivity() {
                         stopListening()
                         if (model.missing.isEmpty()) model.run() else confirmRun = true
                     }
+                    model.history != null -> HistoryStep(model.history.orEmpty(), MAX_CLIPS - model.clips.size, model::addFromHistory)
                     else -> TalkStep(model, passage, onPassage = { showPrompts = true }, onLanguage = { showLanguages = true },
                         onRecord = {
                             stopListening()
                             if (ContextCompat.checkSelfPermission(this@ModelComparisonActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.record(passage)
                             else permission.launch(Manifest.permission.RECORD_AUDIO)
                         },
-                        onImport = { importer.launch(arrayOf("audio/*")) }, onListen = ::listen, onEdit = { editing = it })
+                        onImport = { importer.launch(arrayOf("audio/*")) },
+                        onHistory = { stopListening(); model.openHistory() }, onListen = ::listen, onEdit = { editing = it })
                 }
             }
         }
@@ -173,11 +176,12 @@ class ModelComparisonActivity : ComponentActivity() {
             AlertDialog(onDismissRequest = { editing = null }, title = { Text("What did you say?") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Mistakes are counted against these words. Type them exactly as spoken.")
+                    if (!clip.referenceVerified) Text("The app wrote these words. Correct them, then tap Confirm.")
                     OutlinedTextField(words, { if (it.length <= 6000) words = it }, Modifier.fillMaxWidth(), label = { Text("Words spoken") })
                     if (!sure) TextAction("Delete recording", { sure = true }, danger = true)
                     else TextAction("Delete it for good", { editing = null; stopListening(); model.deleteRecording(clip.id) }, danger = true)
                 } },
-                confirmButton = { TextButton(onClick = { editing = null; model.reference(clip.id, words) }) { Text("Save") } },
+                confirmButton = { TextButton(onClick = { editing = null; model.reference(clip.id, words) }) { Text(if (clip.referenceVerified) "Save" else "Confirm") } },
                 dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } })
         }
         if (confirmRun) AlertDialog(onDismissRequest = { confirmRun = false }, title = { Text("Download ${megabytes(model.downloadBytes)}?") },

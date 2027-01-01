@@ -34,6 +34,12 @@ Every recording stays in **Your recordings**. Tick up to eight for a comparison,
 again when you add a model later. The pencil corrects the words you said or deletes the
 recording. Deleting results keeps the recordings, and deleting a recording keeps past results.
 
+**Add from Audio history**, under **Other ways to record**, copies past dictations into
+**Your recordings**. History and its retention time do not change the copies. Recordings
+over 3 minutes or still in use cannot be picked. The saved transcript is filled in as the
+words you said, but a model wrote it: tap the pencil, correct it and tap **Confirm**.
+Until then, mistakes are not counted.
+
 Type the words exactly as spoken, fillers included. Without words, models can still be
 compared by time and text, but mistakes are not counted.
 
