@@ -429,8 +429,8 @@ internal object BuiltInRecognitionModels {
         ),
         RecognitionModelCard(
             id = "tinyasr", runtimeId = "tinyasr", displayName = "TinyASR",
-            description = "Small downloads for groups of languages. Returns text after recording stops.",
-            transcription = TranscriptionBehavior.FINAL_ONLY,
+            description = "Small downloads for groups of languages. Shows text as you speak.",
+            transcription = TranscriptionBehavior.LIVE,
             recognitionLanguages = "9 languages in 4 downloads",
             performanceClasses = setOf(PerformanceClass.UNMEASURED),
             models = org.futo.voiceinput.tinyasr.TinyAsrModels.packs.map { it.model }

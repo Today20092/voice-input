@@ -238,6 +238,7 @@ object AppDiagnostics {
             put("manualStopDrainMs", context.getSetting(MANUAL_STOP_DRAIN_MS))
             put("keepWarm", context.getSetting(PARAKEET_KEEP_WARM))
             put("cleanupEnabled", context.getSetting(S1_MINI_ENABLED))
+            put("cleanupFastMode", context.getSetting(S1_MINI_FAST_MODE))
             put("harperEnabled", context.getSetting(HARPER_ENABLED))
             put("harperExplicitEnglish", context.getSetting(HARPER_EXPLICIT_ENGLISH))
             put("harperVersion", "3.5.0")

@@ -13,6 +13,7 @@ import org.futo.voiceinput.settings.S1_MINI_AUTO_BACKEND
 import org.futo.voiceinput.settings.S1_MINI_AUTO_THREADS
 import org.futo.voiceinput.settings.S1_MINI_CONTEXT
 import org.futo.voiceinput.settings.S1_MINI_ENABLED
+import org.futo.voiceinput.settings.S1_MINI_FAST_MODE
 import org.futo.voiceinput.settings.S1_MINI_SKIP_SHORT_TRANSCRIPTS
 import org.futo.voiceinput.settings.S1_MINI_RUNTIME
 import org.futo.voiceinput.settings.S1_MINI_STRUCTURE
@@ -168,6 +169,7 @@ object S1MiniTranscriptCleaner {
         val nativeMetrics = mutableListOf<String>()
         val outputs = mutableListOf<String>()
         var errorCategory: String? = null
+        val fastMode = context.getSetting(S1_MINI_FAST_MODE)
         onCleaning()
 
         try {
@@ -183,7 +185,8 @@ object S1MiniTranscriptCleaner {
                         maxNewTokens = maxNewTokens,
                         threads = threads,
                         runtime = selectedRuntime,
-                        warmTimeoutMs = warmTimeout
+                        warmTimeoutMs = warmTimeout,
+                        fastMode = fastMode
                     )
                     outputs += result.text.trim()
                     nativeMetrics += result.nativeMetricsJson

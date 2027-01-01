@@ -29,6 +29,15 @@ The release workflow repeats the PR checks and adds model, signature and package
 
 The [October 30 branch cleanup](branch-cleanup-2026-10-30.md) records what was recovered from retired branches.
 
+### Pictures for every improvement
+
+The maintainer wants to see each app improvement, not only read about it (2027-01-01). Put a picture in the pull request body and in the release notes:
+
+- Speed, size or accuracy: a chart of measured results that names the phone and what was timed. Copy [this example](screenshots/v1.4.14/faster-rewrite-speed.html) and save it as a PNG.
+- A new or changed page: a picture of it from `AllPagesScreenshotsTest`, or before and after pictures.
+
+Save them in `docs/screenshots/v<version>/`; the release workflow attaches that folder's PNG files to the stable release. Pull request bodies and release notes need full `raw.githubusercontent.com` addresses, with the commit in a pull request and the tag in release notes. Use example data, never real dictations.
+
 ## Low-memory workflow
 
 When the maintainer requests low memory or sets a RAM limit, perform compilation, tests, lint, native/model checks and APK assembly in GitHub CI. Keep local work to source edits and lightweight static checks. Use a connected phone, an emulator or local heavyweight builds only after the user explicitly allows their memory use; a connected device alone is not permission.
@@ -119,9 +128,10 @@ ref with `beta_tag` set to the new `vMAJOR.MINOR.PATCH-beta.N` tag. It must matc
 `app/build.gradle`'s version and must not already exist. CI signs and verifies
 the normal standalone APK before creating the prerelease at that exact commit.
 An empty `beta_tag` retains the build-only manual workflow. Normal release
-builds explicitly disable S1 speculation and verify its absence from the APK.
+builds explicitly disable the #40 ngram speculation experiment and verify its absence
+from the APK. The #79 **Faster rewrite** setting is separate: it ships, off by default.
 
-Current verification is recorded in the [1.4.13 release notes](releases/v1.4.13.md). Older test counts belong to their dated release notes.
+Current verification is recorded in the [1.4.14 release notes](releases/v1.4.14.md). Older test counts belong to their dated release notes.
 
 ## Stable release requirements
 

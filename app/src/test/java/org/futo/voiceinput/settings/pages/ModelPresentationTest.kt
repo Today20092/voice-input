@@ -76,7 +76,7 @@ class ModelPresentationTest {
                 ?: (ENGLISH_MODELS + MULTILINGUAL_MODELS).minOf { it.sizeBytes } }
             assertEquals(sizes.sorted(), sizes)
         }
-        assertEquals("asr4all", cards.first().id)
+        assertEquals("tinyasr", cards.first().id)
         assertEquals(
             listOf("Low latency", "Balanced", "Accuracy"),
             cards.single { it.id == "nemotron" }.models.map { it.displayName }

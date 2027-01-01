@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import org.futo.voiceinput.history.AudioHistoryStore
 import org.futo.voiceinput.settings.THEME_KEY
 import org.futo.voiceinput.settings.getSetting
 import org.futo.voiceinput.settings.setSetting
@@ -120,6 +121,20 @@ class ModelComparisonUiTest {
         compose.onNodeWithText("Download and compare").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Model comparison").performClick()
+        compose.onNodeWithText("Talk").assertIsDisplayed()
+    }
+
+    @Test fun historyRecordingsCanBeTickedUnlessBlocked() = withComparison(DevThemeYellow) { activity, model ->
+        compose.runOnIdle {
+            model.history = listOf(AudioHistoryStore.Entry("1-a", 1L, 16000L, false, "add the milk"),
+                AudioHistoryStore.Entry("2-b", 1L, 16000L * 181, false, "much too long"))
+        }
+        compose.onNodeWithText("Tick a recording").assertIsNotEnabled()
+        compose.onNode(hasText("Longer than 3 minutes") and isToggleable()).assertIsNotEnabled()
+        compose.onNode(hasText("add the milk") and isToggleable()).performClick().assertIsOn()
+        compose.onNodeWithText("Add 1 recording").assertIsEnabled()
+        capture(activity, "history")
+        androidx.test.espresso.Espresso.pressBack()
         compose.onNodeWithText("Talk").assertIsDisplayed()
     }
 

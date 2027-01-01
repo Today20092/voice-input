@@ -43,12 +43,13 @@ object TinyAsrModels {
             directoryName = "tinyasr-$variant", source = "TinyASR by Telegram Messenger",
             licenseAttribution = "Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
             displayName = "TinyASR $list",
-            description = "Turns $list speech into text after you stop recording. " +
+            description = "Shows $list text as you speak. " +
                 (if (languages.size > 1) "Choose one of these languages before recording. "
                     else "Other languages are in separate TinyASR downloads. ") +
                 "Among the smallest models here, it needs little storage. " +
                 "This experimental model has not been tested on a phone.",
-            transcription = TranscriptionBehavior.FINAL_ONLY,
+            transcription = TranscriptionBehavior.LIVE,
+            requiredCapabilities = setOf("streaming"),
             recognitionLanguages = list,
             performanceClass = PerformanceClass.UNMEASURED,
             artifacts = listOf(

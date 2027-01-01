@@ -17,12 +17,13 @@ voice keyboard and speech-recognition activity. It includes ASR4ALL Medium
 for English dictation without a model download. Other models download separately;
 recognition and cleanup run on your phone. Saved model choices are preserved.
 
-[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.13.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
+[Download the APK](https://github.com/Today20092/voice-input/releases/latest) · [Compare models on your phone](docs/model-comparison.md) · [Model guide](docs/model-guide.md) · [Release notes](docs/releases/v1.4.14.md) · [Report a problem](https://github.com/Today20092/voice-input/issues)
 
-Stable [1.4.13](https://github.com/Today20092/voice-input/releases/tag/v1.4.13)
-updates Basic text cleanup with Harper 3.5.0, adds article and ellipsis fixes,
-refreshes the Android libraries, moves Audio History actions to full-width
-buttons and fixes page transitions so screens no longer overlap.
+Stable [1.4.14](https://github.com/Today20092/voice-input/releases/tag/v1.4.14)
+adds an optional faster AI rewrite, lets Model comparison use recordings from your
+Audio history, and shows TinyASR text while you speak.
+
+<img src="docs/screenshots/v1.4.14/faster-rewrite-speed.png" alt="Cleanup time on a Galaxy S25 Ultra with Faster rewrite: 290 words took 4.45 instead of 6.50 seconds, and 14 words 0.17 instead of 0.38 seconds" width="480">
 
 We recommend **Advanced → Model comparison** before settling on a model.
 Record two or three passages you actually dictate and compare the same audio
@@ -91,7 +92,7 @@ dictation; fixed-audio timings do not measure live update latency.
 | Very small multilingual download to test | Whistle (16.9 MB; final-only, seven languages) |
 | Arabic dictation | Cohere Transcribe with Arabic selected |
 | Experimental smaller option for Arabic and 13 other languages | Cohere Transcribe 2.0 Nano (334.7 MB; final-only) |
-| Experimental small language downloads | TinyASR (33 to 35 MB each; final-only, nine languages) |
+| Experimental small language downloads | TinyASR (33 to 35 MB each; nine languages, live text) |
 | Optional legacy fallback or comparison | Whisper English; multilingual Whisper for broader language needs |
 
 <img src="docs/screenshots/v1.4.12/speech-model.png" alt="Speech model: the model in use, the language you speak and the models that know it" width="280">
@@ -138,7 +139,7 @@ editor, reproduction steps and what happened.
 [Export a diagnostic report](docs/diagnostics.md) if useful, and review it before
 sharing. Do not attach private audio or transcripts unintentionally.
 
-The [release notes](docs/releases/v1.4.13.md) record verification and remaining
+The [release notes](docs/releases/v1.4.14.md) record verification and remaining
 limits. [GitHub Issues](https://github.com/Today20092/voice-input/issues) tracks
 bugs and planned work.
 

@@ -88,7 +88,7 @@ These are the options exposed by this app, not every capability of the upstream 
 | **Nemotron 3.5 Multilingual** | 28 languages, with Auto-detect | Live | Multilingual streaming with explicit language selection or automatic detection. | [Sherpa-ONNX export](https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11) |
 | **Cohere Transcribe** | 14 languages, including Arabic and English | After Stop | Another multilingual option, particularly for Arabic. Explicit language selection; a large download and substantial memory use. | [Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026) · [INT8 export](https://huggingface.co/csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01) |
 | **Cohere Transcribe 2.0 Nano, experimental** | The same 14 languages, with Auto-detect | After Stop | About one ninth of the first Cohere download. Auto-detect does not tell the app which language it heard. Android speed and accuracy are unmeasured. | [Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) · [4-bit GGUF](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) |
-| **TinyASR, experimental** | Four downloads: English/Spanish/Italian/Portuguese, Arabic, French/German, English/Russian/Ukrainian | After Stop | Small downloads. Choose one language per recording; there is no detection. Android speed and accuracy are unmeasured. | [TinyASR](https://github.com/dkaraush/tinyasr) · [model files](https://huggingface.co/TelegramMessenger/TinyASR) |
+| **TinyASR, experimental** | Four downloads: English/Spanish/Italian/Portuguese, Arabic, French/German, English/Russian/Ukrainian | Live | Small downloads. Choose one language per recording; there is no detection. Android speed and accuracy are unmeasured. | [TinyASR](https://github.com/dkaraush/tinyasr) · [model files](https://huggingface.co/TelegramMessenger/TinyASR) |
 | **Whisper · legacy** | English and multilingual options | Final after Stop; legacy decode progress may show partials | Preserves FUTO's original Whisper/GGML path as a fallback and comparison option. | [FUTO source and model integration](https://github.com/futo-org/voice-input) |
 | **S1-mini by Superwhisper** | English text | After recognition | Optional transcript cleanup, not speech recognition. Adds processing time to improve the presentation of dictated text. | [Superwhisper GGUF](https://huggingface.co/superwhisper/s1-mini-GGUF) |
 
@@ -204,8 +204,9 @@ not know whether the text is English. It runs on the phone's processor through
 Each TinyASR download covers one group of languages. If it has more than one,
 choose the language under **Speech model → Recognition language**.
 If you switch to a download without your saved language, the app uses the first
-language of that download. TinyASR publishes more language groups and live
-recognition; this app has four groups and final text only.
+language of that download. Text appears as you speak, and the last words can
+still change until a sentence ends. In 1.4.13 and older, text appears only
+after Stop. TinyASR publishes more language groups; this app has four.
 
 ### Phonon 2 experimental option
 

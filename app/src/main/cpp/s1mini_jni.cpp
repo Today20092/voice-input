@@ -14,6 +14,7 @@
 
 #include "llama.h"
 #include "ggml-backend.h"
+#include "s1mini_fast.h"
 #if defined(S1_NGRAM_SPECULATION)
 #include "s1mini_ngram.h"
 #endif
@@ -23,6 +24,7 @@ constexpr const char * TAG = "S1MiniNative";
 std::mutex g_mutex;
 std::atomic_bool g_cancelled{false};
 llama_model * g_model = nullptr;
+S1FastSession g_fast; // Holds a context of g_model.
 std::string g_model_path;
 std::string g_runtime;
 bool g_initialized = false;
@@ -123,6 +125,7 @@ ggml_backend_dev_t find_device(const std::string & runtime) {
 }
 
 void free_model() {
+    g_fast.reset();
     if (g_model != nullptr) {
         llama_model_free(g_model);
         g_model = nullptr;
@@ -215,7 +218,7 @@ void throw_runtime(JNIEnv * env, const char * category) {
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_org_futo_voiceinput_s1_S1MiniNative_normalize(
         JNIEnv * env, jobject, jstring backend_path_value, jstring model_path_value, jstring prompt_value,
-        jint context_size, jint max_new_tokens, jint threads, jstring runtime_value) {
+        jint context_size, jint max_new_tokens, jint threads, jstring runtime_value, jboolean fast_mode) {
     std::lock_guard<std::mutex> lock(g_mutex);
     g_cancelled.store(false, std::memory_order_relaxed);
     const auto total_started = Clock::now();
@@ -243,41 +246,67 @@ Java_org_futo_voiceinput_s1_S1MiniNative_normalize(
         context_params.abort_callback = abort_callback;
         context_params.abort_callback_data = nullptr;
         context_params.no_perf = false;
-        using ContextPtr = std::unique_ptr<llama_context, decltype(&llama_free)>;
-        ContextPtr ctx(llama_init_from_model(loaded.model, context_params), llama_free);
-        if (ctx == nullptr) throw std::runtime_error("context_init_failed");
-
-        using SamplerPtr = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
-        SamplerPtr sampler(llama_sampler_init_greedy(), llama_sampler_free);
-        if (sampler == nullptr) {
-            throw std::runtime_error("sampler_init_failed");
-        }
-
-        const auto prefill_started = Clock::now();
-        auto batch = llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()));
-        if (llama_decode(ctx.get(), batch) != 0 || g_cancelled.load()) {
-            throw std::runtime_error(g_cancelled.load() ? "cancelled" : "prefill_failed");
-        }
-        const long prefill_ms = elapsed_ms(prefill_started);
-
-        const auto decode_started = Clock::now();
         std::string output;
         int output_tokens = 0;
+        long prefill_ms = 0;
+        long decode_ms = 0;
+        std::ostringstream extra;
+        // Fast mode is only proven on the CPU runtime; OpenCL keeps the normal path.
+        if (fast_mode && lower(runtime) != "opencl") {
+            context_params.n_ubatch = 32;
+            const auto generated = g_fast.run(
+                loaded.model, context_params, prompt, tokens, max_new_tokens, g_cancelled);
+            for (const auto token : generated.tokens) output += token_piece(vocab, token);
+            output_tokens = static_cast<int>(generated.tokens.size());
+            prefill_ms = generated.prefill_ms;
+            decode_ms = generated.decode_ms;
+            extra << ",\"fastMode\":true"
+                  << ",\"reusedPromptTokens\":" << generated.reused
+                  << ",\"transcriptDraftedTokens\":" << generated.drafted
+                  << ",\"transcriptAcceptedTokens\":" << generated.accepted
+                  << ",\"fastDecodeCalls\":" << generated.decode_calls;
+        } else {
+            g_fast.reset();
+            std::unique_ptr<llama_context, decltype(&llama_free)> ctx(
+                llama_init_from_model(loaded.model, context_params), llama_free);
+            if (ctx == nullptr) throw std::runtime_error("context_init_failed");
+
+            using SamplerPtr = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
+            SamplerPtr sampler(llama_sampler_init_greedy(), llama_sampler_free);
+            if (sampler == nullptr) {
+                throw std::runtime_error("sampler_init_failed");
+            }
+
+            const auto prefill_started = Clock::now();
+            auto batch = llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()));
+            if (llama_decode(ctx.get(), batch) != 0 || g_cancelled.load()) {
+                throw std::runtime_error(g_cancelled.load() ? "cancelled" : "prefill_failed");
+            }
+            prefill_ms = elapsed_ms(prefill_started);
+
+            const auto decode_started = Clock::now();
 #if defined(S1_NGRAM_SPECULATION)
-        const auto generated = s1_ngram_generate(ctx.get(), vocab, sampler.get(), tokens, max_new_tokens, g_cancelled);
-        for (const auto token : generated.tokens) output += token_piece(vocab, token);
-        output_tokens = static_cast<int>(generated.tokens.size());
+            const auto generated = s1_ngram_generate(ctx.get(), vocab, sampler.get(), tokens, max_new_tokens, g_cancelled);
+            for (const auto token : generated.tokens) output += token_piece(vocab, token);
+            output_tokens = static_cast<int>(generated.tokens.size());
 #else
-        for (; output_tokens < max_new_tokens && !g_cancelled.load(); ++output_tokens) {
-            llama_token token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
-            if (llama_vocab_is_eog(vocab, token)) break;
-            output += token_piece(vocab, token);
-            auto next = llama_batch_get_one(&token, 1);
-            if (llama_decode(ctx.get(), next) != 0) throw std::runtime_error("decode_failed");
-        }
+            for (; output_tokens < max_new_tokens && !g_cancelled.load(); ++output_tokens) {
+                llama_token token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
+                if (llama_vocab_is_eog(vocab, token)) break;
+                output += token_piece(vocab, token);
+                auto next = llama_batch_get_one(&token, 1);
+                if (llama_decode(ctx.get(), next) != 0) throw std::runtime_error("decode_failed");
+            }
 #endif
-        const long decode_ms = elapsed_ms(decode_started);
-        if (g_cancelled.load()) throw std::runtime_error("cancelled");
+            decode_ms = elapsed_ms(decode_started);
+#if defined(S1_NGRAM_SPECULATION)
+            extra << ",\"draftedTokens\":" << generated.drafted
+                  << ",\"acceptedDraftTokens\":" << generated.accepted
+                  << ",\"decodeCalls\":" << generated.decode_calls
+                  << ",\"ngramPoolBytes\":" << generated.pool_bytes;
+#endif
+            if (g_cancelled.load()) throw std::runtime_error("cancelled");
+        }
 
         std::ostringstream metrics;
         metrics << "{\"backend\":\"" << json_escape(runtime)
@@ -290,12 +319,7 @@ Java_org_futo_voiceinput_s1_S1MiniNative_normalize(
                 << ",\"totalMs\":" << elapsed_ms(total_started)
                 << ",\"inputTokens\":" << tokens.size()
                 << ",\"outputTokens\":" << output_tokens
-#if defined(S1_NGRAM_SPECULATION)
-                << ",\"draftedTokens\":" << generated.drafted
-                << ",\"acceptedDraftTokens\":" << generated.accepted
-                << ",\"decodeCalls\":" << generated.decode_calls
-                << ",\"ngramPoolBytes\":" << generated.pool_bytes
-#endif
+                << extra.str()
                 << ",\"threads\":" << threads << "}";
         return string_array(env, {output, metrics.str()});
     } catch (const std::bad_alloc &) {

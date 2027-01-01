@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Source of faster-rewrite-speed.png. Data: docs/testing/s25-ultra-fast-cleanup-2027-01-01.md, 6 threads, run 1. -->
+<html lang="en"><head><meta charset="utf-8"><title>Faster rewrite speed</title><style>
+body{margin:0;padding:36px 40px;width:720px;box-sizing:content-box;background:#0d1624;color:#f2f6fb;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+h1{font-size:30px;margin:0 0 6px}.k{font-size:17px;color:#a9b8ca;margin:0 0 26px}
+.g{margin:0 0 24px}.t{display:flex;justify-content:space-between;font-size:19px;font-weight:600;margin-bottom:8px}.t b{color:#7ee2bd}
+.r{display:flex;align-items:center;gap:14px;height:32px;font-size:17px}
+.l{width:64px}.w{flex:1}.b{height:22px;border-radius:5px;background:#64748b}.f .b{background:#7ee2bd}.v{width:64px;text-align:right}
+.n{font-size:15px;color:#a9b8ca;line-height:1.45;margin:0}
+</style></head><body><h1>Faster rewrite: less waiting for clean text</h1>
+<p class="k">Seconds to clean up a dictation. Shorter is better.</p><div id="c"></div>
+<p class="n">Galaxy S25 Ultra, CPU with 6 threads, middle value of 4 runs, made-up texts. Cleanup step only, without speech recognition or model loading. Other phones will differ.</p>
+<script>
+const rows=[[14,381,171],[39,1025,661],[104,1897,1302],[290,6503,4447]],max=6503;
+document.getElementById("c").innerHTML=rows.map(([w,n,f])=>`<div class="g"><div class="t"><span>${w} words</span><b>${Math.round((1-f/n)*100)}% less time</b></div>`+
+[["","Normal",n],["f","Faster",f]].map(([k,l,v])=>`<div class="r ${k}"><span class="l">${l}</span><span class="w"><div class="b" style="width:${v/max*100}%"></div></span><span class="v">${(Math.round(v/10)/100).toFixed(2)} s</span></div>`).join("")+"</div>").join("");
+</script></body></html>

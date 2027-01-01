@@ -56,8 +56,8 @@ internal fun ResultsStep(
             }
             pick != null -> BestModel(model, report.runId, pick, rows.filter { it.measured })
             report.status == "cancelled" || report.status == "interrupted" -> Tip("Stopped before every model was done.")
-            report.clips.any { it.reference.isNullOrBlank() } ->
-                Tip("Mistakes are not counted, because a recording has no typed words. Type them in step 1, then compare again.")
+            report.clips.any { it.reference.isNullOrBlank() || !it.referenceVerified } ->
+                Tip("Mistakes are not counted, because a recording has no checked words. Type or confirm them in step 1, then compare again.")
         }
         // The lines above already show every model they can.
         val listed = if (pick == null) rows else rows.filterNot { it.measured }
@@ -227,7 +227,7 @@ internal fun ModelResultPage(model: BenchmarkViewModel, report: BenchmarkReport,
             val heard = result.observations.firstOrNull { it.clipId == clip.id }?.transcript ?: return@forEachIndexed
             ContentCard {
                 CardHeading(if (report.clips.size == 1) "What it wrote" else "What it wrote, recording ${index + 1}")
-                val scored = !clip.reference.isNullOrBlank()
+                val scored = clip.referenceVerified && !clip.reference.isNullOrBlank()
                 val pairs = if (scored) remember(clip, heard) { BenchmarkScoring.compareWords(clip.reference.orEmpty(), heard) } else emptyList()
                 val wrong = pairs.count { !it.same }
                 if (scored) BodyText(if (wrong == 0) "Every word is right." else "Crossed out is what you said. Bold is what it heard.")

@@ -1,6 +1,7 @@
 /* Host check for the vendored TinyASR library and the pinned model files.
  * Usage: tinyasr_check model.tzf silero_vad.onnx speech.wav lang [lang...]
- * Confirms that the pack accepts every language, then prints the first one's transcript as JSON. */
+ * Confirms that the pack accepts every language, then prints the first one's transcript as JSON,
+ * and the events of a live session with the same audio after "live: ". */
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -36,6 +37,14 @@ int main(int argc, char **argv) {
             tinyasr_file_push(file, samples, count);
             tinyasr_file_finish(file);
             for (const char *piece; (piece = tinyasr_file_next(file));) puts(piece);
+            tinyasr_session *session = tinyasr_session_new(models, argv[i], NULL, 0, 0, err, sizeof err);
+            if (!session) { fprintf(stderr, "%s: %s\n", argv[i], err); return 1; }
+            for (size_t n = 0; n < count; n += 1600) {
+                size_t chunk = count - n < 1600 ? count - n : 1600;
+                printf("live: %s\n", tinyasr_session_push(session, samples + n, chunk));
+            }
+            printf("live: %s\n", tinyasr_session_finish(session));
+            tinyasr_session_free(session);
         }
         tinyasr_file_free(file);
     }

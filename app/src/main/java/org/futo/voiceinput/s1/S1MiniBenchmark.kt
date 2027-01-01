@@ -159,7 +159,8 @@ object S1MiniBenchmark {
                             maxNewTokens = 96,
                             threads = threads,
                             runtime = backend,
-                            warmTimeoutMs = -1L
+                            warmTimeoutMs = -1L,
+                            fastMode = false
                         )
                     }
                     outputs += result.text

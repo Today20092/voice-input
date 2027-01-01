@@ -41,7 +41,7 @@ Balanced acceptance on the recent phone is a useful partial within one second, t
 - Source and license notices are present for every downloadable model.
 - ASR4ALL Medium Spanish: download, select, dictate in the keyboard and popup, retranscribe from history, delete after selecting another model. Confirm S1-mini and Basic text cleanup are skipped and the APK contains no Spanish model files.
 - Cohere Transcribe 2.0 Nano: download, select, dictate in English, Arabic and Auto-detect, in the keyboard and popup; record for over 35 seconds; check memory and that the right CPU library loads on a phone without dot-product support.
-- TinyASR: download two packs, switch between them, change the language, dictate, retranscribe from history, delete. Confirm no `tinyasr*.tmp` file stays in the cache.
+- TinyASR: download two packs, switch between them, change the language, dictate while watching the live text, cancel once mid-sentence, record for over two minutes, retranscribe from history, delete. Confirm no `tinyasr*.tmp` file stays in the cache.
 - Review Light, Balanced, and Demanding only after both devices have measured memory and real-time-factor results; the labels remain advisory and never gate installation.
 
 ## Source and license notices

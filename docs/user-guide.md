@@ -83,6 +83,8 @@ Use **My words** for predictable corrections, such as `heard phrase => preferred
 
 Enable **S1-mini by Superwhisper** under **Clean up text** for local English rewriting after Stop. It is off by default. Choose style, structure, context, and how long to keep the model warm. If cleanup times out or fails, the app keeps the raw transcript. Final dictionary corrections run after cleanup.
 
+**Faster rewrite (experimental)**, under **Rewrite preferences**, shortens cleanup of longer dictations. It works only on the CPU: if **Auto** chose OpenCL, set **Advanced → Run S1-mini on** to **CPU**. It uses about 235 MB more memory while S1-mini stays ready. Its results can differ slightly from the normal rewrite and may sometimes change the meaning. It is off by default.
+
 Known non-English input bypasses cleanup. For recognizers that cannot report a language, enabled cleanup assumes English; turn it off for non-English dictation on those paths.
 
 The first cleanup run benchmarks CPU configurations and experimental OpenCL. Auto chooses OpenCL only when its output passes validation and it is at least 15% faster than the best CPU result. Runtime controls and content-free S1 diagnostics are available in settings.
@@ -94,6 +96,8 @@ Open **History** to find recordings by transcript preview, view and copy full te
 Each recording has direct Copy, Transcribe again and delete (bin icon) controls. **Show full transcript** appears when the preview is cut off; Copy always copies the complete saved transcript.
 
 Recording backups are on by default with 24-hour retention, adjustable from 1 to 720 hours under **Delete them after**. The app asks before a shorter time deletes recordings you already have. Saved audio includes canceled and failed attempts so it can be recovered. Storage failures show a warning without blocking ordinary dictation. Audio uses about 1.9 MB per minute in private storage excluded from Android backup.
+
+To test models on your real dictations, use **Add from Audio history** in [Model comparison](model-comparison.md).
 
 Delete individual entries or confirm **Clear history** to remove inactive recordings and transcripts. Active recordings and retranscriptions are protected. Turning backups off stops new saves; shortening retention removes older entries. Uninstalling the app or clearing its data removes recordings.
 

@@ -33,10 +33,14 @@ internal fun comparisonPageExamples(app: Application): Map<String, @Composable (
         recordings = listOf(clip, spoken); ticked = setOf(clip.id); saved = listOf(finished)
         installed = names.take(4).map { it.id }.toSet(); selected = installed
     }
-    @Composable fun talk(model: BenchmarkViewModel) = TalkStep(model, SAID, {}, {}, {}, {}, {}, {})
+    @Composable fun talk(model: BenchmarkViewModel) = TalkStep(model, SAID, {}, {}, {}, {}, {}, {}, {})
     return mapOf(
         "comparison-1-first-time" to { page({}) { talk(it) } },
         "comparison-1-again" to { page(used) { talk(it) } },
+        "comparison-1-history" to { HistoryStep(listOf(
+            org.futo.voiceinput.history.AudioHistoryStore.Entry("1-a", 1_798_500_000_000, 24 * 16000L, false, SAID),
+            org.futo.voiceinput.history.AudioHistoryStore.Entry("2-b", 1_798_400_000_000, 200 * 16000L, false, SAID),
+            org.futo.voiceinput.history.AudioHistoryStore.Entry("3-c", 1_798_300_000_000, 5 * 16000L, true)), 8) {} },
         "comparison-2-models" to { page(used) { ModelsStep(it) {} } },
         "comparison-3-running" to { page({ progress = names[2].name }) { ResultsStep(it, running, {}, {}, {}) } },
         "comparison-3-results" to { page(used) { ResultsStep(it, finished, {}, {}, {}) } },

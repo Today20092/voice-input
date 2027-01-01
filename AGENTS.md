@@ -97,6 +97,7 @@ Generated APK names are customized in `app/build.gradle`. Debug output is under 
 ## Development Notes
 
 - Before branch, worktree, pull request, merge or cleanup work, read [the Git workflow](docs/development.md#git-workflow).
+- Show every app improvement with a picture in its pull request and release notes: [how](docs/development.md#pictures-for-every-improvement).
 - Build every page from the shared parts in `settings/Components.kt` (`AppPage`, `ScreenTitle`, `SettingsCard`, `ContentCard`, `MessagePage`, `PrimaryButton`, `SecondaryButton`, `Tip`) and draw pictures in `settings/Pictures.kt`. A change there changes all pages. `SharedPageStyleTest` fails when a page draws its own card, button, corner or colour. `AllPagesScreenshotsTest` draws every page as a picture without a phone; its header has the command. Data hooks are in `settings/Hooks.kt`.
 - Keep backend-agnostic recognition behavior in `AudioRecognizer` or `RecognizerView`; keep Parakeet specifics in `parakeet/*`.
 - Check each recognition model's declared `TranscriptionBehavior` before changing live or final-only transcription; Parakeet variants differ. See [the NVIDIA runtime decision](docs/adr/0001-use-sherpa-onnx-for-nvidia-streaming.md).

@@ -163,6 +163,9 @@ class AudioHistoryStore(private val root: File) {
         }
     }
 
+    /** The saved PCM, unchanged. Deletion is held off while it is read. */
+    fun readPcm(id: String): ByteArray = pin(id).use { audio(id).readBytes() }
+
     /** Protect audio for the entire attempt and replace text only after successful completion. */
     suspend fun retranscribe(id: String, transcribe: suspend (FloatArray) -> String): String =
         pin(id).use {

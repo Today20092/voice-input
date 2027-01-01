@@ -62,7 +62,8 @@ class S1MiniService : Service() {
                     contextSize = data.getInt(S1MiniProtocol.KEY_CONTEXT_SIZE),
                     maxNewTokens = data.getInt(S1MiniProtocol.KEY_MAX_NEW_TOKENS),
                     threads = data.getInt(S1MiniProtocol.KEY_THREADS),
-                    runtime = requireNotNull(data.getString(S1MiniProtocol.KEY_RUNTIME))
+                    runtime = requireNotNull(data.getString(S1MiniProtocol.KEY_RUNTIME)),
+                    fastMode = data.getBoolean(S1MiniProtocol.KEY_FAST_MODE)
                 )
                 replyTo.send(Message.obtain(null, S1MiniProtocol.MSG_RESULT).apply {
                     this.data = Bundle().apply {
