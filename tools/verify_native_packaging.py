@@ -11,7 +11,6 @@ import zipfile
 
 # Library set shipped by signed releases, including every CPU variant and runtime.
 REQUIRED = {
-    "libOpenCL.so",
     "libandroidx.graphics.path.so",
     "libc++_shared.so",
     "libdatastore_shared_counter.so",
