@@ -9,7 +9,7 @@ h1{font-size:30px;margin:0 0 6px}.k{font-size:17px;color:#a9b8ca;margin:0 0 26px
 .n{font-size:15px;color:#a9b8ca;line-height:1.45;margin:0}
 </style></head><body><h1>Faster rewrite on the phone’s GPU</h1>
 <p class="k">Seconds to clean up a dictation. Shorter is better.</p><div id="c"></div>
-<p class="n">OnePlus 15, average of 2 runs, made-up texts. CPU with 6 threads, GPU is an Adreno 840. Percentages compare the two Faster modes. Cleanup step only, without speech recognition or GPU start-up, which takes about 6 seconds. Other phones will differ.</p>
+<p class="n">OnePlus 15, average of 2 runs, made-up texts. CPU with 6 threads, GPU is an Adreno 840. Percentages compare the two Faster modes. Cleanup step only, without speech recognition or GPU startup. A short first cleanup on the GPU took 24.8 seconds, then 5.9 and 6.0 seconds in new processes. Other phones will differ.</p>
 <script>
 const rows=[[24,1668,396,253],[63,2225,1141,885],[161,5403,2696,1988],[277,9639,4732,2563]],max=9639;
 document.getElementById("c").innerHTML=rows.map(([w,n,c,f])=>`<div class="g"><div class="t"><span>${w} words</span><b>${Math.round((1-f/c)*100)}% less time</b></div>`+

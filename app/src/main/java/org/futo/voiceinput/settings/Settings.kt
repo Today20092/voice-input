@@ -186,7 +186,10 @@ enum class S1MiniContext(val id: String, val label: String) {
 enum class S1MiniRuntime(val id: String, val label: String) {
     Auto("auto", "Auto (recommended)"),
     Cpu("cpu", "CPU"),
-    OpenCl("opencl", "OpenCL (experimental)")
+    OpenCl("opencl", "OpenCL (experimental)");
+
+    /** Auto is always the CPU, also where an older version saved OpenCL: the GPU starts too slowly. */
+    val backend get() = if (this == Auto) Cpu.id else id
 }
 
 enum class S1MiniWarmDuration(val id: String, val label: String, val timeoutMs: Long) {
@@ -226,7 +229,6 @@ val S1_MINI_RUNTIME =
     SettingsKey(stringPreferencesKey("s1_mini_runtime"), S1MiniRuntime.Auto.id)
 val S1_MINI_WARM_DURATION =
     SettingsKey(stringPreferencesKey("s1_mini_warm_duration"), S1MiniWarmDuration.TwoMinutes.id)
-val S1_MINI_AUTO_BACKEND = SettingsKey(stringPreferencesKey("s1_mini_auto_backend"), "cpu")
 val S1_MINI_AUTO_THREADS = SettingsKey(intPreferencesKey("s1_mini_auto_threads"), 4)
 val S1_MINI_BENCHMARK_FINGERPRINT =
     SettingsKey(stringPreferencesKey("s1_mini_benchmark_fingerprint"), "")

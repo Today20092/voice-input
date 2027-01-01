@@ -83,11 +83,11 @@ Use **My words** for predictable corrections, such as `heard phrase => preferred
 
 Enable **S1-mini by Superwhisper** under **Clean up text** for local English rewriting after Stop. It is off by default. Choose style, structure, context, and how long to keep the model warm. If cleanup times out or fails, the app keeps the raw transcript. Final dictionary corrections run after cleanup.
 
-**Faster rewrite (experimental)**, under **Rewrite preferences**, shortens cleanup of longer dictations. It works on the CPU and on OpenCL. It uses about 235 MB more memory while S1-mini stays ready. Its results can differ slightly from the normal rewrite and may sometimes change the meaning. It is off by default.
+**Faster rewrite (experimental)**, under **Rewrite preferences**, shortens cleanup of longer dictations. It works on the CPU and on OpenCL. On the CPU, keeping it ready uses an estimated 235 MB more memory. GPU memory use hasn't been measured. Its results can differ slightly from the normal rewrite and may sometimes change the meaning. It is off by default.
 
 Known non-English input bypasses cleanup. For recognizers that cannot report a language, enabled cleanup assumes English; turn it off for non-English dictation on those paths.
 
-The first cleanup run benchmarks CPU configurations and experimental OpenCL. Auto uses the fastest CPU result, because OpenCL starts slowly. To use the GPU, set **Advanced → Run S1-mini on** to **OpenCL**. Its first start can take longer than the cleanup time limit, and the app then keeps the raw transcript. Runtime controls and content-free S1 diagnostics are available in settings.
+The first cleanup run benchmarks CPU configurations. **Advanced → Rerun optimization test** also tests experimental OpenCL. Auto uses the fastest CPU result, because OpenCL starts slowly. To use the GPU, set **Advanced → Run S1-mini on** to **OpenCL**. Its first start can take longer than the cleanup time limit, and the app then keeps the raw transcript. Runtime controls and content-free S1 diagnostics are available in settings.
 
 ## Audio history and recovery
 

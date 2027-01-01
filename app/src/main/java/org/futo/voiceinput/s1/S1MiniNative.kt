@@ -19,5 +19,6 @@ internal object S1MiniNative {
 
     external fun cancel()
     external fun unload()
-    external fun availableBackends(nativeLibraryDir: String): Array<String>
+    /** includeGpu opens the phone's GPU driver. */
+    external fun availableBackends(nativeLibraryDir: String, includeGpu: Boolean): Array<String>
 }

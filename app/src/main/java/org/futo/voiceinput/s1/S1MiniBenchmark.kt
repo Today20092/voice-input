@@ -7,7 +7,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import org.futo.voiceinput.BuildConfig
-import org.futo.voiceinput.settings.S1_MINI_AUTO_BACKEND
 import org.futo.voiceinput.settings.S1_MINI_AUTO_THREADS
 import org.futo.voiceinput.settings.S1_MINI_BENCHMARK_FINGERPRINT
 import org.futo.voiceinput.settings.S1MiniContext
@@ -99,7 +98,7 @@ object S1MiniBenchmarkPolicy {
 
 object S1MiniBenchmark {
     private const val RAW = "so um i need to like send the the report by uh friday no wait make that thursday"
-    private const val POLICY_VERSION = "2"
+    private const val POLICY_VERSION = "3"
 
     fun fingerprint(): String = listOf(
         S1MiniModel.VERSION,
@@ -118,7 +117,7 @@ object S1MiniBenchmark {
         if (!S1MiniModel.isInstalled(context)) return null
         if (!force && !needsRun(context)) {
             return S1MiniBenchmarkResult(
-                context.getSetting(S1_MINI_AUTO_BACKEND),
+                "cpu",
                 context.getSetting(S1_MINI_AUTO_THREADS),
                 0L,
                 emptyMap()
@@ -131,7 +130,8 @@ object S1MiniBenchmark {
             S1MiniStructure.Prose,
             S1MiniContext.General
         )
-        val backendDiscovery = runCatching { S1MiniClient.discoverBackends(context) }
+        // Only a test the person asked for opens the GPU driver.
+        val backendDiscovery = runCatching { S1MiniClient.discoverBackends(context, includeGpu = force) }
             .getOrElse {
                 S1MiniBackendDiscovery(emptyList(), listOf(it.javaClass.simpleName))
             }
@@ -196,7 +196,7 @@ object S1MiniBenchmark {
                     measurementsMs = measurements,
                     failures = failures,
                     skippedCandidates = if (backendDiscovery.devices.none { it.startsWith("gpu:") }) {
-                        mapOf("opencl" to "no_discovered_gpu")
+                        mapOf("opencl" to if (force) "no_discovered_gpu" else "not_requested")
                     } else {
                         emptyMap()
                     },
@@ -206,7 +206,7 @@ object S1MiniBenchmark {
                     packagedBackendLibraries = File(nativeLibraryDir).listFiles().orEmpty()
                         .map { it.name }
                         .filter {
-                            it.startsWith("libggml-") || it == "libs1mini.so" || it == "libllama.so"
+                            it.startsWith("libggml-") || it.startsWith("libs1") || it == "libllama.so"
                         }
                         .sorted()
                 )
@@ -215,11 +215,10 @@ object S1MiniBenchmark {
 
         val cpuWinner = measurements.filterKeys { it.startsWith("cpu/") }.minByOrNull { it.value }
             ?: return null
-        // OpenCL is measured for diagnostics only. The times above leave out its slow start:
-        // about 6 seconds in each new process on an Adreno 840, and 25 the first time.
+        // OpenCL is measured for diagnostics only. The times above leave out its slow start: on an Adreno 840,
+        // a short cleanup in a new process took about 6 seconds, and 25 the first time.
         val (backend, threadsText) = cpuWinner.key.split('/')
         val threads = threadsText.toInt()
-        context.setSetting(S1_MINI_AUTO_BACKEND, backend)
         context.setSetting(S1_MINI_AUTO_THREADS, threads)
         context.setSetting(S1_MINI_BENCHMARK_FINGERPRINT, fingerprint())
         S1MiniClient.unload(context)

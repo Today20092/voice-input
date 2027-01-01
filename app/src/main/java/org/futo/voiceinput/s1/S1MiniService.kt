@@ -49,8 +49,10 @@ class S1MiniService : Service() {
     override fun onCreate() {
         super.onCreate()
         // Compiled GPU programs. Without this, every process start compiles them again.
-        val programs = File(noBackupFilesDir, "s1-opencl-programs").apply { mkdirs() }
-        Os.setenv("GGML_OPENCL_KERNEL_CACHE_DIR", programs.absolutePath, true)
+        runCatching {
+            val programs = File(noBackupFilesDir, "s1-opencl-programs").apply { mkdirs() }
+            Os.setenv("GGML_OPENCL_KERNEL_CACHE_DIR", programs.absolutePath, true)
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder = messenger.binder
@@ -113,9 +115,10 @@ class S1MiniService : Service() {
 
     private fun replyBackends(message: Message) {
         val replyTo = message.replyTo ?: return
+        val includeGpu = message.arg1 == 1 // The message is recycled once this returns.
         scope.launch {
             val backends = runCatching {
-                S1MiniNative.availableBackends(applicationInfo.nativeLibraryDir)
+                S1MiniNative.availableBackends(applicationInfo.nativeLibraryDir, includeGpu)
             }.getOrDefault(emptyArray())
             replyTo.send(Message.obtain(null, S1MiniProtocol.MSG_BACKENDS).apply {
                 data = Bundle().apply { putStringArray(S1MiniProtocol.KEY_BACKENDS, backends) }

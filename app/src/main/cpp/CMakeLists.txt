@@ -61,7 +61,7 @@ set(ENABLE_OPENCL_LAYERS OFF CACHE BOOL "" FORCE)
 set(ENABLE_OPENCL_LAYERINFO OFF CACHE BOOL "" FORCE)
 add_subdirectory("${S1_THIRD_PARTY}/OpenCL-ICD-Loader" "${CMAKE_CURRENT_BINARY_DIR}/opencl-loader")
 # The loader is only linked against, never packaged: at run time libOpenCL.so is the phone's driver.
-# Drop its version script, or libggml-opencl.so would require OPENCL_x.y symbol versions from the driver.
+# Drop its version script, or the plugin below would require OPENCL_x.y symbol versions from the driver.
 set_target_properties(OpenCL PROPERTIES LINK_FLAGS "")
 
 set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
@@ -80,6 +80,8 @@ set(GGML_OPENCL ON CACHE BOOL "" FORCE)
 set(GGML_OPENCL_EMBED_KERNELS ON CACHE BOOL "" FORCE)
 set(GGML_OPENCL_USE_ADRENO_KERNELS ON CACHE BOOL "" FORCE)
 add_subdirectory("${S1_THIRD_PARTY}/llama.cpp" "${CMAKE_CURRENT_BINARY_DIR}/llama.cpp")
+# A name ggml does not load by itself, so CPU cleanup never opens the phone's GPU driver.
+set_target_properties(ggml-opencl PROPERTIES OUTPUT_NAME s1-opencl)
 
 add_library(s1mini SHARED s1mini_jni.cpp s1mini_fast.cpp)
 option(S1_NGRAM_SPECULATION "Experimental S1 ngram-mod target verification" OFF)

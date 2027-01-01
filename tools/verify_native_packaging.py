@@ -24,7 +24,7 @@ REQUIRED = {
     "libggml-cpu-android_armv9.0_1.so",
     "libggml-cpu-android_armv9.2_1.so",
     "libggml-cpu-android_armv9.2_2.so",
-    "libggml-opencl.so",
+    "libs1-opencl.so",
     "libggml.so",
     "libharper.so",
     "libllama.so",

@@ -7,7 +7,7 @@ object StandardS1Reports {
     private val failures = setOf("timeout", "process_died", "bind_failed", "service_failure", "invalid_request",
         "model_not_installed", "non_english_bypass", "out_of_memory", "empty_output", "invalid_output",
         "cancelled", "runtime_error", "incomplete_validation", "unstable_output", "meaning_mismatch",
-        "no_discovered_gpu", "native_failure", "benchmark_validation_failed", "unclassified",
+        "no_discovered_gpu", "not_requested", "native_failure", "benchmark_validation_failed", "unclassified",
         "cpu_unavailable", "opencl_unavailable", "model_load_failed", "tokenize_overflow", "tokenize_failed",
         "input_too_long", "context_init_failed", "sampler_init_failed", "prefill_failed", "decode_failed",
         "invalid_native_library_dir", "native_library_dir_changed", "built_in_cleanup_bypass", "short_transcript_bypass")

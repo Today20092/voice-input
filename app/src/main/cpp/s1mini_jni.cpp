@@ -99,8 +99,16 @@ void ensure_initialized(const std::string & backend_path) {
     g_initialized = true;
 }
 
+// Opens the phone's GPU driver, so call it only for GPU work. Without a usable driver, no device appears.
+void load_opencl() {
+    if (ggml_backend_reg_by_name("OpenCL") == nullptr) {
+        ggml_backend_load((g_backend_path + "/libs1-opencl.so").c_str());
+    }
+}
+
 ggml_backend_dev_t find_device(const std::string & runtime) {
     const auto requested = lower(runtime);
+    if (requested == "opencl") load_opencl();
     ggml_backend_dev_t cpu = nullptr;
     for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
         auto device = ggml_backend_dev_get(i);
@@ -348,10 +356,11 @@ Java_org_futo_voiceinput_s1_S1MiniNative_unload(JNIEnv *, jobject) {
 
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_org_futo_voiceinput_s1_S1MiniNative_availableBackends(
-        JNIEnv * env, jobject, jstring backend_path_value) {
+        JNIEnv * env, jobject, jstring backend_path_value, jboolean include_gpu) {
     std::lock_guard<std::mutex> lock(g_mutex);
     try {
         ensure_initialized(jstring_to_string(env, backend_path_value));
+        if (include_gpu) load_opencl();
         std::vector<std::string> result;
         for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
             auto device = ggml_backend_dev_get(i);
