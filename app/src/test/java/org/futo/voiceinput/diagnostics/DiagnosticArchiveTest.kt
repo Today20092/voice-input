@@ -1,5 +1,6 @@
 package org.futo.voiceinput.diagnostics
 
+import org.futo.voiceinput.settings.S1_MINI_FAST_MODE
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +30,21 @@ class DiagnosticArchiveTest {
         assertEquals(setOf("draftedTokens", "acceptedDraftTokens", "decodeCalls", "ngramPoolBytes"), safe.keys)
         assertFalse(repeated.contains("Avery"))
         assertFalse(repeated.contains("private message"))
+    }
+
+    @Test fun `faster rewrite is off by default and its metrics are optional and content free`() {
+        assertFalse(S1_MINI_FAST_MODE.default)
+        fun project(metrics: String): Set<String> {
+            val projected = requireNotNull(StandardS1Reports.project("""{"nativeMetricsJson":${JsonPrimitive(metrics)}}"""))
+            assertFalse(projected.contains("cobalt"))
+            return Json.parseToJsonElement(Json.parseToJsonElement(projected).jsonObject
+                .getValue("nativeMetricsJson").jsonPrimitive.content).jsonArray.single().jsonObject.keys
+        }
+
+        val fast = setOf("fastMode", "reusedPromptTokens", "transcriptDraftedTokens", "transcriptAcceptedTokens", "fastDecodeCalls")
+        assertEquals(fast, project("""[{"fastMode":true,"reusedPromptTokens":90,"transcriptDraftedTokens":7,"transcriptAcceptedTokens":5,"fastDecodeCalls":3}]"""))
+        assertEquals(setOf("totalMs"), project("""[{"totalMs":5}]"""))
+        assertEquals(emptySet<String>(), project("""[{"fastMode":"cobalt","reusedPromptTokens":"cobalt","fastDecodeCalls":"cobalt"}]"""))
     }
 
     @Test fun `history completion is terminal and distinct from live dictation`() {

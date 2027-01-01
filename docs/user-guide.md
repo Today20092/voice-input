@@ -83,6 +83,8 @@ Use **My words** for predictable corrections, such as `heard phrase => preferred
 
 Enable **S1-mini by Superwhisper** under **Clean up text** for local English rewriting after Stop. It is off by default. Choose style, structure, context, and how long to keep the model warm. If cleanup times out or fails, the app keeps the raw transcript. Final dictionary corrections run after cleanup.
 
+**Faster rewrite (experimental)**, under **Rewrite preferences**, shortens cleanup of longer dictations on the CPU. Its results can differ slightly from the normal rewrite and may sometimes change the meaning. It is off by default.
+
 Known non-English input bypasses cleanup. For recognizers that cannot report a language, enabled cleanup assumes English; turn it off for non-English dictation on those paths.
 
 The first cleanup run benchmarks CPU configurations and experimental OpenCL. Auto chooses OpenCL only when its output passes validation and it is at least 15% faster than the best CPU result. Runtime controls and content-free S1 diagnostics are available in settings.

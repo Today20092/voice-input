@@ -50,7 +50,8 @@ object S1MiniClient {
         maxNewTokens: Int,
         threads: Int,
         runtime: String,
-        warmTimeoutMs: Long
+        warmTimeoutMs: Long,
+        fastMode: Boolean
     ): S1MiniServiceResult = suspendCancellableCoroutine { continuation ->
         val appContext = context.applicationContext
         val requestId = nextRequestId.getAndIncrement()
@@ -99,6 +100,7 @@ object S1MiniClient {
                             putInt(S1MiniProtocol.KEY_MAX_NEW_TOKENS, maxNewTokens)
                             putInt(S1MiniProtocol.KEY_THREADS, threads)
                             putString(S1MiniProtocol.KEY_RUNTIME, runtime)
+                            putBoolean(S1MiniProtocol.KEY_FAST_MODE, fastMode)
                         }
                     })
                 } catch (error: RemoteException) {
