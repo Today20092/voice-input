@@ -18,11 +18,14 @@ import java.nio.ByteOrder
 import java.util.UUID
 import kotlinx.coroutines.*
 import org.futo.voiceinput.BuildConfig
+import org.futo.voiceinput.history.AudioHistoryStore
+import org.futo.voiceinput.history.audioHistory
+import org.futo.voiceinput.history.purgeAudioHistory
 import org.futo.voiceinput.recognition.RecognitionModelLifecycle
 import org.futo.voiceinput.recognition.WHISPER_MODEL_ID
 import org.futo.voiceinput.settings.*
 
-private const val MAX_CLIPS = 8
+internal const val MAX_CLIPS = 8
 
 class BenchmarkViewModel(application: Application) : AndroidViewModel(application) {
     val benchmark = DeviceBenchmark(application)
@@ -38,6 +41,8 @@ class BenchmarkViewModel(application: Application) : AndroidViewModel(applicatio
     /** The page: talk, pick models, or [report] and in it the model [opened]. */
     var pickingModels by mutableStateOf(false)
     var opened by mutableStateOf<String?>(null)
+    /** Audio history while the person picks from it, otherwise null. */
+    var history by mutableStateOf<List<AudioHistoryStore.Entry>?>(null)
     var report by mutableStateOf<BenchmarkReport?>(null)
     var saved by mutableStateOf(listOf<BenchmarkReport>())
     var busy by mutableStateOf(false)
@@ -122,27 +127,40 @@ class BenchmarkViewModel(application: Application) : AndroidViewModel(applicatio
             try {
                 var conversion = ""
                 val samples = BenchmarkAudio.import(getApplication(), uri, original) { conversion = it }
-                keep(id, samples, original, reference, conversion)
+                added(benchmark.store.keep(id, samples, original, reference, language, conversion))
             } catch (failure: Throwable) { original.delete(); throw failure }
         }
     }
 
-    private fun keep(id: String, samples: FloatArray, original: File, reference: String, conversion: String) {
-        val store = benchmark.store
-        val canonicalHash = store.saveAudio(BenchmarkStore.RECORDINGS_ID, id, samples)
-        val clip = BenchmarkClip(id, BenchmarkStore.hashFile(original), canonicalHash, samples.size,
-            reference, BenchmarkStore.hash(reference.toByteArray()), language = language, conversion = conversion,
-            createdAtMs = System.currentTimeMillis())
-        try { store.saveRecordings(listOf(clip) + store.recordings()) } catch (failure: Throwable) {
-            store.audioFile(BenchmarkStore.RECORDINGS_ID, id).delete()
-            throw failure
+    private fun added(clip: BenchmarkClip) {
+        if (clips.size < MAX_CLIPS) ticked = ticked + clip.id
+        if (recordings.none { it.id == clip.id }) recordings = listOf(clip) + recordings
+    }
+
+    fun openHistory() = work {
+        progress = "Reading Audio history"
+        history = withContext(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            app.purgeAudioHistory()
+            app.audioHistory().entries()
         }
-        if (clips.size < MAX_CLIPS) ticked = ticked + id
-        recordings = listOf(clip) + recordings
+    }
+
+    fun addFromHistory(ids: List<String>) {
+        history = null
+        work {
+            progress = "Copying from Audio history"
+            error = withContext(Dispatchers.IO) {
+                val result = benchmark.store.addFromHistory(getApplication<Application>().audioHistory(), ids, language, MAX_CLIPS - clips.size)
+                // Listed here, so leaving during the copy cannot drop them from the saved list later.
+                result.added.asReversed().forEach(::added)
+                result.problem
+            }
+        }
     }
 
     fun reference(id: String, text: String) = work {
-        val changed = recordings.map { if (it.id == id) it.copy(reference = text, referenceSha256 = BenchmarkStore.hash(text.toByteArray())) else it }
+        val changed = recordings.map { if (it.id == id) it.copy(reference = text, referenceSha256 = BenchmarkStore.hash(text.toByteArray()), referenceVerified = true) else it }
         withContext(Dispatchers.IO) { benchmark.store.saveRecordings(changed) }
         recordings = changed
     }
@@ -178,19 +196,8 @@ class BenchmarkViewModel(application: Application) : AndroidViewModel(applicatio
                         pcm.write(bytes.array()); total += read
                     }
                     require(total > 0) { "Recording is empty" }
-                    val data = pcm.toByteArray()
-                    val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-                    header.put("RIFF".toByteArray()).putInt(36 + data.size).put("WAVEfmt ".toByteArray())
-                        .putInt(16).putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16)
-                        .put("data".toByteArray()).putInt(data.size)
-                    val id = "clip-${UUID.randomUUID()}"
-                    val original = benchmark.store.originalFile(BenchmarkStore.RECORDINGS_ID, id)
-                    try {
-                        original.outputStream().use { it.write(header.array()); it.write(data) }
-                        val buffer = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-                        keep(id, FloatArray(total) { buffer.short / 32768f }, original, reference,
-                            "Microphone 16 kHz mono PCM16; divide by 32768 to float32 LE")
-                    } catch (failure: Throwable) { original.delete(); throw failure }
+                    added(benchmark.store.keepPcm(pcm.toByteArray(), reference, language,
+                        "Microphone 16 kHz mono PCM16; divide by 32768 to float32 LE"))
                 } finally {
                     try { if (capture.recordingState == AudioRecord.RECORDSTATE_RECORDING) capture.stop() }
                     finally { capture.release() }

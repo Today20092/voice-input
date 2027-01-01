@@ -48,7 +48,7 @@ private fun day(ms: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM).format
 @Composable
 internal fun TalkStep(
     model: BenchmarkViewModel, passage: String, onPassage: () -> Unit, onLanguage: () -> Unit, onRecord: () -> Unit,
-    onImport: () -> Unit, onListen: (BenchmarkClip) -> Unit, onEdit: (BenchmarkClip) -> Unit
+    onImport: () -> Unit, onHistory: () -> Unit, onListen: (BenchmarkClip) -> Unit, onEdit: (BenchmarkClip) -> Unit
 ) {
     val clips = model.clips
     StepPage(if (clips.isEmpty() || model.busy) null else { {
@@ -63,6 +63,7 @@ internal fun TalkStep(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TickRow(clip.id in model.ticked, !model.busy, { model.tick(clip.id, it) }, Modifier.weight(1f)) {
                         Text(clip.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (!clip.referenceVerified && !clip.reference.isNullOrBlank()) BodyText("Check these words with the pencil")
                         BodyText(listOfNotNull("${clip.durationSeconds.roundToInt()} s", clip.createdAtMs?.let(::day)).joinToString(" · "))
                     }
                     IconButton({ onListen(clip) }, enabled = !model.busy) { Icon(painterResource(R.drawable.ph_speaker), "Listen") }
@@ -88,6 +89,7 @@ internal fun TalkStep(
                 SecondaryButton("Choose another passage", onPassage, enabled = !model.busy)
                 SecondaryButton("Language: ${languageName(model.language)}", onLanguage, enabled = !model.busy)
                 SecondaryButton("Use an audio file", onImport, enabled = !model.busy, icon = painterResource(R.drawable.ph_import))
+                SecondaryButton("Add from Audio history", onHistory, enabled = !model.busy, icon = painterResource(R.drawable.ph_history))
                 BodyText("Files: M4A or WAV, up to 3 minutes and 64 MB. Recordings stay on this phone.")
             }
         }
@@ -151,7 +153,7 @@ internal fun megabytes(bytes: Long) = "%.0f MB".format(bytes / 1e6)
 
 /** A checkbox row. The whole row is the touch target. */
 @Composable
-private fun TickRow(checked: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun TickRow(checked: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Checkbox(checked, onCheckedChange = null, enabled = enabled)

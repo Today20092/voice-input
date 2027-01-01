@@ -7,6 +7,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.UUID
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -77,6 +78,38 @@ class BenchmarkStore(val root: File) {
 
     fun saveRecordings(clips: List<BenchmarkClip>) = save(BenchmarkReport(runId = RECORDINGS_ID, status = "recordings",
         clips = clips, selectedModelIds = emptyList(), installedBefore = emptyList()))
+
+    /** Adds a recording to the kept ones. [original] is what Listen plays and stays next to the converted audio. */
+    fun keep(id: String, samples: FloatArray, original: File, reference: String, language: String, conversion: String,
+        createdAtMs: Long = System.currentTimeMillis(), verified: Boolean = true): BenchmarkClip {
+        val canonicalHash = saveAudio(RECORDINGS_ID, id, samples)
+        try {
+            val clip = BenchmarkClip(id, hashFile(original), canonicalHash, samples.size, reference, hash(reference.toByteArray()),
+                language = language, conversion = conversion, referenceVerified = verified, createdAtMs = createdAtMs)
+            saveRecordings(listOf(clip) + recordings())
+            return clip
+        } catch (failure: Throwable) {
+            audioFile(RECORDINGS_ID, id).delete()
+            throw failure
+        }
+    }
+
+    /** [keep] for 16 kHz mono PCM16, saved as a WAV. A failure leaves neither file behind. */
+    fun keepPcm(pcm: ByteArray, reference: String, language: String, conversion: String,
+        createdAtMs: Long = System.currentTimeMillis(), verified: Boolean = true): BenchmarkClip {
+        val wav = wav(pcm)
+        val id = "clip-${UUID.randomUUID()}"
+        val original = originalFile(RECORDINGS_ID, id)
+        try {
+            original.writeBytes(wav)
+            val buffer = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
+            return keep(id, FloatArray(pcm.size / 2) { buffer.short / 32768f }, original, reference, language, conversion,
+                createdAtMs, verified)
+        } catch (failure: Throwable) {
+            original.delete()
+            throw failure
+        }
+    }
 
     fun deleteRecording(id: String) {
         saveRecordings(recordings().filterNot { it.id == id })
@@ -195,6 +228,10 @@ class BenchmarkStore(val root: File) {
     companion object {
         const val RECORDINGS_ID = "00000000-0000-0000-0000-000000000000"
         private val writeLock = Any()
+        fun wav(pcm: ByteArray): ByteArray = ByteBuffer.allocate(44 + pcm.size).order(ByteOrder.LITTLE_ENDIAN)
+            .put("RIFF".toByteArray()).putInt(36 + pcm.size).put("WAVEfmt ".toByteArray())
+            .putInt(16).putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16)
+            .put("data".toByteArray()).putInt(pcm.size).put(pcm).array()
         fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         fun hashFile(file: File): String = file.inputStream().use { input ->
             val digest = MessageDigest.getInstance("SHA-256")
