@@ -205,7 +205,7 @@ Each TinyASR download covers one group of languages. If it has more than one,
 choose the language under **Speech model → Recognition language**.
 If you switch to a download without your saved language, the app uses the first
 language of that download. Text appears as you speak, and the last words can
-still change until a sentence ends. In 1.4.11 and older, text appears only
+still change until a sentence ends. In 1.4.13 and older, text appears only
 after Stop. TinyASR publishes more language groups; this app has four.
 
 ### Phonon 2 experimental option
