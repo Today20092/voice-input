@@ -13,3 +13,7 @@ add_executable(s1_speculation_proof proof.cpp "${S1_NGRAM_IMPLEMENTATION}"
     "${LLAMA_SOURCE}/common/ngram-mod.cpp")
 target_include_directories(s1_speculation_proof PRIVATE ../../app/src/main/cpp "${LLAMA_SOURCE}/common")
 target_link_libraries(s1_speculation_proof PRIVATE llama)
+# Fast mode: the app's own s1mini_fast.cpp against plain greedy decoding.
+add_executable(s1_fast_proof fast_proof.cpp ../../app/src/main/cpp/s1mini_fast.cpp)
+target_include_directories(s1_fast_proof PRIVATE ../../app/src/main/cpp)
+target_link_libraries(s1_fast_proof PRIVATE llama)
