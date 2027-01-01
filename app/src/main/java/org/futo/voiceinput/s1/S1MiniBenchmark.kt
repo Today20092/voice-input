@@ -215,18 +215,14 @@ object S1MiniBenchmark {
 
         val cpuWinner = measurements.filterKeys { it.startsWith("cpu/") }.minByOrNull { it.value }
             ?: return null
-        val openClWinner = measurements.filterKeys { it.startsWith("opencl/") }.minByOrNull { it.value }
-        val winner = if (openClWinner != null && openClWinner.value * 100 <= cpuWinner.value * 85) {
-            openClWinner
-        } else {
-            cpuWinner
-        }
-        val (backend, threadsText) = winner.key.split('/')
+        // OpenCL is measured for diagnostics only. The times above leave out its slow start:
+        // about 6 seconds in each new process on an Adreno 840, and 25 the first time.
+        val (backend, threadsText) = cpuWinner.key.split('/')
         val threads = threadsText.toInt()
         context.setSetting(S1_MINI_AUTO_BACKEND, backend)
         context.setSetting(S1_MINI_AUTO_THREADS, threads)
         context.setSetting(S1_MINI_BENCHMARK_FINGERPRINT, fingerprint())
         S1MiniClient.unload(context)
-        return S1MiniBenchmarkResult(backend, threads, winner.value, measurements)
+        return S1MiniBenchmarkResult(backend, threads, cpuWinner.value, measurements)
     }
 }

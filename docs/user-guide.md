@@ -87,7 +87,7 @@ Enable **S1-mini by Superwhisper** under **Clean up text** for local English rew
 
 Known non-English input bypasses cleanup. For recognizers that cannot report a language, enabled cleanup assumes English; turn it off for non-English dictation on those paths.
 
-The first cleanup run benchmarks CPU configurations and experimental OpenCL. Auto chooses OpenCL only when its output passes validation and it is at least 15% faster than the best CPU result. Runtime controls and content-free S1 diagnostics are available in settings.
+The first cleanup run benchmarks CPU configurations and experimental OpenCL. Auto uses the fastest CPU result, because OpenCL starts slowly. To use the GPU, set **Advanced → Run S1-mini on** to **OpenCL**. Its first start can take longer than the cleanup time limit, and the app then keeps the raw transcript. Runtime controls and content-free S1 diagnostics are available in settings.
 
 ## Audio history and recovery
 

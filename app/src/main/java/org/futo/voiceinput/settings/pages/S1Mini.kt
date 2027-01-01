@@ -188,7 +188,7 @@ fun S1MiniRuntimeOptions() {
     SettingsCard {
         SettingItem(
             title = if (benchmarking.value) "Optimizing S1-mini…" else "Rerun optimization test",
-            subtitle = "Validates CPU and OpenCL output, then selects the fastest stable runtime.",
+            subtitle = "Tests CPU and OpenCL, then selects the fastest stable CPU setting for Auto.",
             disabled = !installed || benchmarking.value,
             onClick = {
                 lifecycleOwner.lifecycleScope.launch {
