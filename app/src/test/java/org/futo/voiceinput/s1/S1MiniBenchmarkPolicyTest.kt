@@ -62,7 +62,8 @@ class S1MiniBenchmarkPolicyTest {
     fun cpuOnlyDeviceDoesNotScheduleOpenCl() {
         val candidates = S1MiniBenchmarkPolicy.candidates(
             availableProcessors = 8,
-            discoveredDevices = listOf("cpu:CPU")
+            discoveredDevices = listOf("cpu:CPU"),
+            includeGpu = true
         )
 
         assertEquals(listOf("cpu/2", "cpu/4", "cpu/6"), candidates.map { it.key })
@@ -72,9 +73,21 @@ class S1MiniBenchmarkPolicyTest {
     fun discoveredGpuSchedulesOpenClAfterCpuCandidates() {
         val candidates = S1MiniBenchmarkPolicy.candidates(
             availableProcessors = 8,
-            discoveredDevices = listOf("cpu:CPU", "gpu:Adreno")
+            discoveredDevices = listOf("cpu:CPU", "gpu:Adreno"),
+            includeGpu = true
         )
 
         assertEquals(listOf("cpu/2", "cpu/4", "cpu/6", "opencl/4"), candidates.map { it.key })
+    }
+
+    @Test
+    fun automaticTestSkipsAGpuLeftLoadedByAnEarlierCleanup() {
+        val candidates = S1MiniBenchmarkPolicy.candidates(
+            availableProcessors = 8,
+            discoveredDevices = listOf("cpu:CPU", "gpu:Adreno"),
+            includeGpu = false
+        )
+
+        assertEquals(listOf("cpu/2", "cpu/4", "cpu/6"), candidates.map { it.key })
     }
 }

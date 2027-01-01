@@ -96,7 +96,7 @@ object S1MiniTranscriptCleaner {
                 .filter { it.startsWith("libggml-") || it.startsWith("libs1") || it == "libllama.so" }
                 .sorted()
             val backendDiscovery = if (!collectRuntimeDetails) S1MiniBackendDiscovery(emptyList(), emptyList()) else try {
-                withTimeout(2_000L) { S1MiniClient.discoverBackends(context, selectedRuntime == "opencl") }
+                withTimeout(2_000L) { S1MiniClient.discoverBackends(context) }
             } catch (_: TimeoutCancellationException) {
                 S1MiniBackendDiscovery(emptyList(), emptyList())
             } catch (cancelled: CancellationException) {

@@ -53,13 +53,15 @@ object S1MiniBenchmarkPolicy {
 
     fun candidates(
         availableProcessors: Int,
-        discoveredDevices: List<String>
+        discoveredDevices: List<String>,
+        includeGpu: Boolean
     ): List<S1MiniBenchmarkCandidate> = buildList {
         val available = availableProcessors.coerceAtLeast(1)
         listOf(2, 4, 6).filter { it <= available }
             .forEach { add(S1MiniBenchmarkCandidate("cpu", it)) }
         if (none { it.backend == "cpu" }) add(S1MiniBenchmarkCandidate("cpu", 1))
-        if (discoveredDevices.any { it.startsWith("gpu:") }) {
+        // An earlier OpenCL cleanup leaves the GPU listed until the cleanup process ends.
+        if (includeGpu && discoveredDevices.any { it.startsWith("gpu:") }) {
             add(S1MiniBenchmarkCandidate("opencl", minOf(4, available)))
         }
     }
@@ -137,7 +139,8 @@ object S1MiniBenchmark {
             }
         val candidates = S1MiniBenchmarkPolicy.candidates(
             Runtime.getRuntime().availableProcessors(),
-            backendDiscovery.devices
+            backendDiscovery.devices,
+            includeGpu = force
         )
         val measurements = linkedMapOf<String, Long>()
         val failures = linkedMapOf<String, String>()
@@ -195,7 +198,7 @@ object S1MiniBenchmark {
                 S1MiniBenchmarkDiagnostic(
                     measurementsMs = measurements,
                     failures = failures,
-                    skippedCandidates = if (backendDiscovery.devices.none { it.startsWith("gpu:") }) {
+                    skippedCandidates = if (candidates.none { it.backend == "opencl" }) {
                         mapOf("opencl" to if (force) "no_discovered_gpu" else "not_requested")
                     } else {
                         emptyMap()

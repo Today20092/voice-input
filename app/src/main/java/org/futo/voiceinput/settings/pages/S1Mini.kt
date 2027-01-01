@@ -197,7 +197,7 @@ fun S1MiniRuntimeOptions() {
                     benchmarking.value = false
                     Toast.makeText(
                         context,
-                        result?.let { "Selected ${it.backend} (${it.threads} threads, ${it.medianMs} ms)" }
+                        result?.let { "Auto will use ${it.backend} (${it.threads} threads, ${it.medianMs} ms)" }
                             ?: "No valid benchmark result; export standard diagnostics for details",
                         Toast.LENGTH_LONG
                     ).show()
