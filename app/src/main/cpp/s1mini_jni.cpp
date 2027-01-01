@@ -251,11 +251,12 @@ Java_org_futo_voiceinput_s1_S1MiniNative_normalize(
         long prefill_ms = 0;
         long decode_ms = 0;
         std::ostringstream extra;
-        // Fast mode is only proven on the CPU runtime; OpenCL keeps the normal path.
-        if (fast_mode && lower(runtime) != "opencl") {
-            context_params.n_ubatch = 32;
+        if (fast_mode) {
+            // Tuned on one phone: an Adreno 840 was fastest with long drafts, its CPU with short ones.
+            const bool opencl = lower(runtime) == "opencl";
+            if (!opencl) context_params.n_ubatch = 32;
             const auto generated = g_fast.run(
-                loaded.model, context_params, prompt, tokens, max_new_tokens, g_cancelled);
+                loaded.model, context_params, prompt, tokens, max_new_tokens, g_cancelled, opencl ? 31 : 7);
             for (const auto token : generated.tokens) output += token_piece(vocab, token);
             output_tokens = static_cast<int>(generated.tokens.size());
             prefill_ms = generated.prefill_ms;

@@ -8,7 +8,6 @@
 #include <stdexcept>
 
 namespace {
-constexpr int MAX_DRAFT = 7;
 constexpr size_t MAX_MATCH = 16, MIN_MATCH = 3;
 
 using Clock = std::chrono::steady_clock;
@@ -100,7 +99,7 @@ std::vector<llama_token> draft(
 
 S1FastResult S1FastSession::run(
         llama_model * model, const llama_context_params & params, const std::string & prompt,
-        std::vector<llama_token> tokens, int max_new_tokens, const std::atomic_bool & cancelled) {
+        std::vector<llama_token> tokens, int max_new_tokens, const std::atomic_bool & cancelled, int max_draft) {
     // The context is owned locally until the request succeeds, so a failed one is never reused.
     auto context = std::move(context_);
     auto cached = std::move(cached_);
@@ -154,9 +153,10 @@ S1FastResult S1FastSession::run(
     } sampler;
     if (!sampler.value) throw std::runtime_error("sampler_init_failed");
     struct Batch {
-        llama_batch value = llama_batch_init(MAX_DRAFT + 1, 0, 1);
+        llama_batch value;
+        explicit Batch(int size) : value(llama_batch_init(size, 0, 1)) {}
         ~Batch() { llama_batch_free(value); }
-    } batch;
+    } batch(max_draft + 1);
 
     Words source, output;
     for (size_t i = 0; i < transcript.size(); ++i) source.add(piece(vocab, transcript[i]), static_cast<int>(i));
@@ -174,7 +174,7 @@ S1FastResult S1FastSession::run(
         const int room = static_cast<int>(llama_n_ctx(ctx)) - n_past;
         if (room <= 0) throw std::runtime_error("decode_failed");
         emit(pending);
-        const int cap = std::min({MAX_DRAFT, room - 1,
+        const int cap = std::min({max_draft, room - 1,
                                   max_new_tokens - static_cast<int>(result.tokens.size())});
         const auto guess = cap > 0 ? draft(vocab, output, source, transcript, cursor, cap)
                                    : std::vector<llama_token>();
