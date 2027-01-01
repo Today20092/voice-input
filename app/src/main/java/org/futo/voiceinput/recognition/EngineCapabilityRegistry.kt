@@ -27,7 +27,7 @@ class EngineCapabilityRegistry(private val engines: Map<String, Engine>) {
     companion object {
         val shipped = EngineCapabilityRegistry(mapOf(
             "transcribe_cpp" to Engine("0.6.0", setOf("offline", "streaming")),
-            "tinyasr" to Engine("0.1.0", setOf("offline")),
+            "tinyasr" to Engine("0.1.0", setOf("offline", "streaming")),
             "sherpa_offline_transducer" to Engine(BuildConfig.SHERPA_ONNX_VERSION, setOf("offline")),
             "sherpa_online_transducer" to Engine(BuildConfig.SHERPA_ONNX_VERSION, setOf("streaming")),
             "sherpa_offline_cohere" to Engine(BuildConfig.SHERPA_ONNX_VERSION, setOf("offline")),

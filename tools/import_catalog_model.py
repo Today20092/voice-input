@@ -279,14 +279,15 @@ def tinyasr_model(listing, variant, codes):
         familyGroup="TinyASR",
         engine="tinyasr",
         minEngineVersion=None,
+        requiredCapabilities=["streaming"],
         runtimeId="tinyasr",
         variantId=variant,
         version=listing["sha"],
         directoryName=f"tinyasr-{variant}",
         displayName=f"TinyASR {languages}",
-        description=f"Turns {languages} speech into text after you stop recording. {choice}"
+        description=f"Shows {languages} text as you speak. {choice}"
         f"Among the smallest models here, it needs little storage. {UNTESTED}",
-        transcription="final_only",
+        transcription="live",
         source="TinyASR by Telegram Messenger",
         licenseAttribution="Apache 2.0, trained mainly on YODAS (CC BY 3.0); Silero VAD MIT",
         infoUrl=f"https://huggingface.co/{TINYASR_REPOSITORY}",
