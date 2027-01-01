@@ -29,6 +29,8 @@
         android:name=".CrashLoggingApplication"
         android:largeHeap="true"
         tools:targetApi="31" >
+        <!-- The phone's own GPU driver for S1-mini. Apps targeting API 31+ must ask for vendor libraries. -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <service
             android:name=".history.AudioHistoryCleanupService"
             android:permission="android.permission.BIND_JOB_SERVICE"

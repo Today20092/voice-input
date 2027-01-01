@@ -20,9 +20,11 @@ struct S1FastResult {
 // Not thread safe. reset() must run before the model is freed.
 class S1FastSession {
 public:
-    // tokens is the tokenized prompt. Any throw leaves the session without a context.
+    // tokens is the tokenized prompt. max_draft is the most transcript tokens checked in one decode.
+    // Any throw leaves the session without a context.
     S1FastResult run(llama_model * model, const llama_context_params & params, const std::string & prompt,
-                     std::vector<llama_token> tokens, int max_new_tokens, const std::atomic_bool & cancelled);
+                     std::vector<llama_token> tokens, int max_new_tokens, const std::atomic_bool & cancelled,
+                     int max_draft = 7);
     void reset() { context_.reset(); cached_.clear(); }
 
 private:

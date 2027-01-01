@@ -11,7 +11,6 @@ import zipfile
 
 # Library set shipped by signed releases, including every CPU variant and runtime.
 REQUIRED = {
-    "libOpenCL.so",
     "libandroidx.graphics.path.so",
     "libc++_shared.so",
     "libdatastore_shared_counter.so",
@@ -25,7 +24,7 @@ REQUIRED = {
     "libggml-cpu-android_armv9.0_1.so",
     "libggml-cpu-android_armv9.2_1.so",
     "libggml-cpu-android_armv9.2_2.so",
-    "libggml-opencl.so",
+    "libs1-opencl.so",
     "libggml.so",
     "libharper.so",
     "libllama.so",

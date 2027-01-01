@@ -226,6 +226,8 @@ android {
             useLegacyPackaging true
             // Preserve hash-pinned payloads; the Moonshine runtime already has debug sections removed.
             keepDebugSymbols += ['**/libwhistle_runner.so', '**/libonnxruntime.so']
+            // Link-time only. A packaged copy would hide the phone's own OpenCL driver.
+            excludes += ['**/libOpenCL.so']
         }
     }
 

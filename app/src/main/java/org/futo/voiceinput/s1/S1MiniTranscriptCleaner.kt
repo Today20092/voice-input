@@ -9,7 +9,6 @@ import org.futo.voiceinput.recognition.RecognitionModel
 import org.futo.voiceinput.settings.LANGUAGE_TOGGLES
 import org.futo.voiceinput.settings.NEMOTRON_MULTILINGUAL_LANGUAGE
 import org.futo.voiceinput.settings.NEMOTRON_PROFILE
-import org.futo.voiceinput.settings.S1_MINI_AUTO_BACKEND
 import org.futo.voiceinput.settings.S1_MINI_AUTO_THREADS
 import org.futo.voiceinput.settings.S1_MINI_CONTEXT
 import org.futo.voiceinput.settings.S1_MINI_ENABLED
@@ -73,10 +72,7 @@ object S1MiniTranscriptCleaner {
         val structure = context.getSetting(S1_MINI_STRUCTURE).toS1MiniStructure()
         val cleanupContext = context.getSetting(S1_MINI_CONTEXT).toS1MiniContext()
         val requestedRuntime = context.getSetting(S1_MINI_RUNTIME).toS1MiniRuntime()
-        val selectedRuntime = when (requestedRuntime) {
-            org.futo.voiceinput.settings.S1MiniRuntime.Auto -> context.getSetting(S1_MINI_AUTO_BACKEND)
-            else -> requestedRuntime.id
-        }
+        val selectedRuntime = requestedRuntime.backend
         val threads = if (requestedRuntime == org.futo.voiceinput.settings.S1MiniRuntime.Auto) {
             context.getSetting(S1_MINI_AUTO_THREADS)
         } else {
@@ -97,7 +93,7 @@ object S1MiniTranscriptCleaner {
             val packagedBackendLibraries = (if (collectRuntimeDetails) File(nativeLibraryDir).listFiles().orEmpty()
                 else emptyArray())
                 .map { it.name }
-                .filter { it.startsWith("libggml-") || it == "libs1mini.so" || it == "libllama.so" }
+                .filter { it.startsWith("libggml-") || it.startsWith("libs1") || it == "libllama.so" }
                 .sorted()
             val backendDiscovery = if (!collectRuntimeDetails) S1MiniBackendDiscovery(emptyList(), emptyList()) else try {
                 withTimeout(2_000L) { S1MiniClient.discoverBackends(context) }

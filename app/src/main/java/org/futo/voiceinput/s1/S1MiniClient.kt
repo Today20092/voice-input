@@ -134,7 +134,8 @@ object S1MiniClient {
         sendOneWay(context, S1MiniProtocol.MSG_UNLOAD)
     }
 
-    suspend fun discoverBackends(context: Context): S1MiniBackendDiscovery =
+    /** [includeGpu] opens the phone's GPU driver, which can end the cleanup process if the driver is faulty. */
+    suspend fun discoverBackends(context: Context, includeGpu: Boolean = false): S1MiniBackendDiscovery =
         suspendCancellableCoroutine { continuation ->
             val appContext = context.applicationContext
             lateinit var connection: ServiceConnection
@@ -156,6 +157,7 @@ object S1MiniClient {
                 override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                     runCatching {
                         Messenger(service).send(Message.obtain(null, S1MiniProtocol.MSG_BACKENDS).apply {
+                            arg1 = if (includeGpu) 1 else 0
                             replyTo = replies
                         })
                     }.onFailure { finish(S1MiniBackendDiscovery(emptyList(), listOf("service_send_failed"))) }
