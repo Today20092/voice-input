@@ -50,6 +50,7 @@ import org.futo.voiceinput.settings.S1MiniStyling
 import org.futo.voiceinput.settings.S1MiniWarmDuration
 import org.futo.voiceinput.settings.S1_MINI_CONTEXT
 import org.futo.voiceinput.settings.S1_MINI_ENABLED
+import org.futo.voiceinput.settings.S1_MINI_FAST_MODE
 import org.futo.voiceinput.settings.S1_MINI_RUNTIME
 import org.futo.voiceinput.settings.S1_MINI_SKIP_SHORT_TRANSCRIPTS
 import org.futo.voiceinput.settings.S1_MINI_STRUCTURE
@@ -80,6 +81,7 @@ fun S1MiniOptions(showTitle: Boolean = true) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val enabled = useDataStore(S1_MINI_ENABLED)
     val skipShort = useDataStore(S1_MINI_SKIP_SHORT_TRANSCRIPTS)
+    val fastMode = useDataStore(S1_MINI_FAST_MODE)
     // Wait for the saved selection: the options below can start a benchmark.
     val selection = useModelSelection() ?: return
     val selectedModel = RecognitionCatalogRepository.getInstance(context).resolveSelection(selection)
@@ -149,6 +151,11 @@ fun S1MiniOptions(showTitle: Boolean = true) {
         MoreDetails("Rewrite preferences") {
             CleanupToggle("Skip short transcripts", skipShort.value) { skipShort.setValue(it) }
             BodyText("Skips AI rewrite for fewer than 10 words unless they contain a filler, a correction phrase, or a repeated word. May miss other useful edits. Off by default.")
+            CleanupToggle("Faster rewrite (experimental)", fastMode.value) {
+                fastMode.setValue(it)
+                lifecycleOwner.lifecycleScope.launch { S1MiniClient.unload(context) }
+            }
+            BodyText("Faster on longer dictations. Results can differ slightly and may sometimes change meaning. CPU only. Off by default.")
             CleanupRadio("Tone", S1MiniStyling.entries.map { it.id to it.label }, S1_MINI_STYLING)
             CleanupRadio("Structure", S1MiniStructure.entries.map { it.id to it.label }, S1_MINI_STRUCTURE)
             CleanupRadio("Context", S1MiniContext.entries.map { it.id to it.label }, S1_MINI_CONTEXT)

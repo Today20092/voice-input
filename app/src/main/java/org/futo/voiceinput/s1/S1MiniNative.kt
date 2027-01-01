@@ -13,7 +13,8 @@ internal object S1MiniNative {
         contextSize: Int,
         maxNewTokens: Int,
         threads: Int,
-        runtime: String
+        runtime: String,
+        fastMode: Boolean
     ): Array<String>
 
     external fun cancel()

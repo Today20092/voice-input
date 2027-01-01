@@ -15,7 +15,8 @@ object StandardS1Reports {
         "inputApproxWords", "outputCharacters", "chunkCount", "totalMs", "pssKb", "nativeHeapBytes",
         "javaUsedBytes", "thermalStatus", "warmTimeoutMs")
     private val nativeNumbers = setOf("loadMs", "tokenizeMs", "prefillMs", "decodeMs", "totalMs",
-        "inputTokens", "outputTokens", "threads", "draftedTokens", "acceptedDraftTokens", "decodeCalls", "ngramPoolBytes")
+        "inputTokens", "outputTokens", "threads", "draftedTokens", "acceptedDraftTokens", "decodeCalls", "ngramPoolBytes",
+        "reusedPromptTokens", "transcriptDraftedTokens", "transcriptAcceptedTokens", "fastDecodeCalls")
     private val categories = mapOf(
         "runtimeRequested" to setOf("auto", "cpu", "opencl"),
         "runtimeSelected" to setOf("cpu", "opencl"),
@@ -66,7 +67,9 @@ object StandardS1Reports {
                             nativeNumbers.forEach { key ->
                                 (chunk[key] as? JsonPrimitive)?.longOrNull?.let { put(key, it) }
                             }
-                            (chunk["warm"] as? JsonPrimitive)?.booleanOrNull?.let { put("warm", it) }
+                            listOf("warm", "fastMode").forEach { key ->
+                                (chunk[key] as? JsonPrimitive)?.booleanOrNull?.let { put(key, it) }
+                            }
                             (chunk["backend"] as? JsonPrimitive)?.content?.takeIf {
                                 it in setOf("cpu", "opencl")
                             }?.let { put("backend", it) }
